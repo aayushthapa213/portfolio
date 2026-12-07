@@ -48,7 +48,7 @@ export function ExperienceHost({ route }: { route: Route }) {
 
   if (!show) return <WorldNotice />;
   return (
-    <section ref={stage} data-stage tabIndex={-1} aria-label="3D journey" className="stage">
+    <section ref={stage} data-stage tabIndex={-1} aria-label="3D journey" aria-busy={!ready} className="stage">
       <ErrorBoundary onError={() => experienceStore.getState().fail3d('load-failed')}>
         <Suspense fallback={null}>
           <ExperienceCanvas
@@ -58,7 +58,7 @@ export function ExperienceHost({ route }: { route: Route }) {
           />
         </Suspense>
       </ErrorBoundary>
-      {!ready && <LoadingVeil />}
+      {!ready && <LoadingVeil onContinue={exitTo2d} />}
       <button type="button" className="btn hud-btn fixed right-3 bottom-3 z-20 max-[479px]:absolute max-[479px]:top-3 max-[479px]:bottom-auto" onClick={exitTo2d}>
         Exit 3D
       </button>
