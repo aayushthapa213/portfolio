@@ -1,6 +1,6 @@
 /** The lazy 3D chunk: one canvas, the active scene and its HTML controls. */
 import { ContactShadows } from '@react-three/drei';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { addAfterEffect, Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { content } from '../data/content.ts';
 import type { ChapterId } from '../data/types.ts';
@@ -9,6 +9,7 @@ import { openProject } from '../utils/nav.ts';
 import { journeyReducer, startJourney, STOPS, stopForChapter, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
 import { onContextLost } from './contextLoss.ts';
 import { JourneyHud, type Panel } from './JourneyHud.tsx';
+import { mark } from './perf.ts';
 import { CameraRig } from './scene/CameraRig.tsx';
 import { GalleryScene } from './scene/GalleryScene.tsx';
 import { Kiri } from './scene/Kiri.tsx';
@@ -17,20 +18,38 @@ import { Ticker } from './scene/Ticker.tsx';
 import { ValleyScene } from './scene/ValleyScene.tsx';
 import { renderBudget } from './tiers.ts';
 
+mark('chunk-loaded');
+
+/** Records which GPU and which settings the canvas actually started with. */
+function onCreated({ gl }: RootState) {
+  const ctx = gl.getContext();
+  const info = ctx.getExtension('WEBGL_debug_renderer_info');
+  const renderer = String(ctx.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : ctx.RENDERER));
+  const { tier, quality } = experienceStore.getState();
+  mark('canvas-created', { renderer, tier, quality, dpr: gl.getPixelRatio() });
+}
+
 /** How long the screen takes to darken before the next scene is mounted. */
 const FADE_MS = 550;
 
 const SHADOW_AT: Record<SceneId, Vec3> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1], gallery: [0, 0.02, -1] };
 
-/** Reports the first drawn frame, so the loading veil can lift. */
+/** Reports the first drawn frame, so the veil can lift. `useFrame` runs before a draw, the after-effect once it is done. */
 function SceneReady() {
-  const done = useRef(false);
-  useFrame(() => {
-    if (done.current) return;
-    done.current = true;
-    experienceStore.getState().setSceneReady(true);
-  });
-  useEffect(() => () => experienceStore.getState().setSceneReady(false), []);
+  const drawing = useRef(false);
+  useFrame(() => void (drawing.current = true));
+  useEffect(() => {
+    const stop = addAfterEffect(() => {
+      if (!drawing.current) return;
+      stop();
+      mark('first-frame');
+      experienceStore.getState().setSceneReady(true);
+    });
+    return () => {
+      stop();
+      experienceStore.getState().setSceneReady(false);
+    };
+  }, []);
   return null;
 }
 
@@ -54,6 +73,11 @@ interface Props {
 
 export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Props) {
   const quality = useExperience((s) => s.quality);
+  const ready = useExperience((s) => s.sceneReady);
+  // The veil is gone by the time this effect runs.
+  useEffect(() => {
+    if (ready) mark('veil-lifted');
+  }, [ready]);
   const reducedMotion = useExperience((s) => s.reducedMotion);
   const budget = renderBudget(quality);
   const [journey, send] = useReducer(journeyReducer, startJourney((chapter && stopForChapter(chapter)) || 0));
@@ -95,6 +119,7 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
         <Canvas
           key={quality}
           frameloop="demand"
+          onCreated={onCreated}
           dpr={budget.dpr}
           gl={{ antialias: budget.antialias, powerPreference: 'high-performance' }}
           camera={{ position: STOPS[shown]!.position, fov: 42, near: 0.1, far: 300 }}
