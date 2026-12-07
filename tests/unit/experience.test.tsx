@@ -280,6 +280,15 @@ describe('mounting the 3D stage', () => {
     expect(await screen.findByTestId('canvas')).toBeTruthy();
   });
 
+  it('moves the text under the stage with the camera', async () => {
+    go('#journey');
+    await screen.findByTestId('canvas');
+    act(() => state().setStopChapter('creations'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Gallery of Creations');
+    act(() => state().setStopChapter(null));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Entrance');
+  });
+
   it('never mounts 3D from a chapter deep link', () => {
     go('#chapters/origins');
     expect(stage()).toBeNull();

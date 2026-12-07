@@ -138,20 +138,6 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
         )}
         {/* Under 480px the controls collapse to one short bar, so they stay clear of the focal object. */}
         <div role="group" aria-label="Journey controls" className="flex flex-wrap gap-2">
-          {(shot.cards || shot.id === 'pedestal') && (
-            <div className="flex w-full flex-wrap gap-2 min-[480px]:contents">
-              {shot.cards?.map((id) => (
-                <button key={id} data-opener={id} type="button" className="btn hud-btn" aria-expanded={panel === id} onClick={() => setPanel(id)}>
-                  {CARDS[id].button}
-                </button>
-              ))}
-              {shot.id === 'pedestal' && (
-                <ProjectLink slug={exhibit.slug} className="btn btn-primary">
-                  Open case study: {textOf(exhibit.name)}
-                </ProjectLink>
-              )}
-            </div>
-          )}
           <button type="button" className="btn hud-btn" aria-disabled={stop === 0} onClick={() => dispatch({ type: 'previous' })}>
             <span aria-hidden="true">←</span>
             <span className="max-[479px]:sr-only">&nbsp;Previous view</span>
@@ -160,10 +146,23 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
             <span className="max-[479px]:sr-only">Next view&nbsp;</span>
             <span aria-hidden="true">→</span>
           </button>
+          {/* The exhibit's action stays on the bar; on a phone its label is shortened to fit. */}
+          {shot.id === 'pedestal' && (
+            <ProjectLink slug={exhibit.slug} className="btn btn-primary">
+              <span className="max-[479px]:sr-only">Open&nbsp;</span>
+              <span className="max-[479px]:capitalize">case study</span>
+              <span className="max-[479px]:sr-only">: {textOf(exhibit.name)}</span>
+            </ProjectLink>
+          )}
           <button data-more type="button" className="btn hud-btn min-[480px]:hidden" aria-expanded={more} onClick={() => setMore(!more)}>
             More
           </button>
           <div className={`${more ? 'flex' : 'hidden'} order-first w-full flex-wrap gap-2 min-[480px]:order-none min-[480px]:contents`}>
+            {shot.cards?.map((id) => (
+              <button key={id} data-opener={id} type="button" className="btn hud-btn" aria-expanded={panel === id} onClick={() => choose(id)}>
+                {CARDS[id].button}
+              </button>
+            ))}
             <button data-opener="kiri" type="button" className="btn hud-btn" aria-expanded={panel === 'kiri'} onClick={() => choose('kiri')}>
               Talk to Kiri
             </button>

@@ -12,6 +12,8 @@ export type Notice = 'unavailable' | 'context-lost' | 'load-failed';
 
 export interface ExperienceState {
   chapter: ChapterId;
+  /** Chapter of the shot the 3D camera is on; null without a scene. The text under the stage follows it. */
+  stopChapter: ChapterId | null;
   introDone: boolean;
   /** Muted by default. There is no audio yet. */
   muted: boolean;
@@ -33,6 +35,7 @@ export interface ExperienceState {
   dismissNotice(): void;
   setSceneReady(ready: boolean): void;
   setChapter(chapter: ChapterId): void;
+  setStopChapter(chapter: ChapterId | null): void;
   setIntroDone(done: boolean): void;
   setMuted(muted: boolean): void;
   setQuality(quality: Quality): void;
@@ -95,6 +98,7 @@ export const allows3d = (quality: Quality, tier: Tier, fallback2d: boolean): boo
 
 export const experienceStore = createStore<ExperienceState>((set) => ({
   chapter: 'prologue',
+  stopChapter: null,
   introDone: true, // there is no intro yet
   muted: true,
   quality: 'balanced',
@@ -114,6 +118,7 @@ export const experienceStore = createStore<ExperienceState>((set) => ({
   dismissNotice: () => set({ notice: null }),
   setSceneReady: (sceneReady) => set({ sceneReady }),
   setChapter: (chapter) => set({ chapter }),
+  setStopChapter: (stopChapter) => set((s) => ({ stopChapter, chapter: stopChapter ?? s.chapter })),
   setIntroDone: (introDone) => set({ introDone }),
   setMuted: (muted) => {
     write(MUTED_KEY, String(muted));

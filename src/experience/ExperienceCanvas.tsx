@@ -78,7 +78,8 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
     return () => window.clearTimeout(timer);
   }, [stop, shown]);
 
-  useEffect(() => experienceStore.getState().setChapter(STOPS[stop]!.chapter), [stop]);
+  useEffect(() => experienceStore.getState().setStopChapter(STOPS[stop]!.chapter), [stop]);
+  useEffect(() => () => experienceStore.getState().setStopChapter(null), []);
 
   // Story cards belong to their shot (Kiri and the map carry over), and nothing stays open under a case study.
   useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' ? p : null)), [stop]);
