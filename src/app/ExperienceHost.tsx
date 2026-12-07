@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { LoadingVeil } from '../components/overlays/LoadingVeil.tsx';
 import { WorldNotice } from '../components/overlays/WorldNotice.tsx';
+import { BUILT_3D } from '../data/chapters.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { chapterHash, replaceHash, type Route } from '../utils/nav.ts';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
@@ -8,8 +9,11 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 // three, R3F, drei and gsap live behind this import and nowhere else.
 const ExperienceCanvas = lazy(() => import('../experience/ExperienceCanvas.tsx'));
 
-/** The 3D stage stays for the journey, chapter routes, and a case study opened over them. */
-const keeps3d = (r: Route) => r.view === 'journey' || r.view === 'chapters' || (r.view === 'projects' && r.slug !== null);
+/** The 3D stage stays for the journey, the map, built chapters, and a case study opened over them. */
+const keeps3d = (r: Route) =>
+  r.view === 'journey' ||
+  (r.view === 'chapters' && (r.chapter === null || BUILT_3D.includes(r.chapter))) ||
+  (r.view === 'projects' && r.slug !== null);
 
 function exitTo2d() {
   const { chapter, exit3d } = experienceStore.getState();

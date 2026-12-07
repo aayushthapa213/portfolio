@@ -1,13 +1,15 @@
 /** The HTML controls over the canvas. No 3D imports: every interaction here works without the pointer. */
 import { useEffect, useRef } from 'react';
 import { TodoMark } from '../components/accessibility/Value.tsx';
+import { MuteToggle } from '../components/navigation/Settings.tsx';
+import { BUILT_3D } from '../data/chapters.ts';
 import { content } from '../data/content.ts';
 import { kiriLines } from '../data/kiri.ts';
 import { textOf } from '../data/select.ts';
 import { ProjectLink } from '../features/projects/ProjectLink.tsx';
 import { uiStore } from '../stores/uiStore.ts';
 import { chapterHash } from '../utils/nav.ts';
-import { keyCommand, STOPS, type CameraAction, type CardId } from './cameraStops.ts';
+import { keyCommand, STOPS, stopForChapter, type CameraAction, type CardId } from './cameraStops.ts';
 import { CARDS } from './StoryCard.tsx';
 
 export type Panel = 'kiri' | 'map' | CardId | null;
@@ -109,8 +111,18 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
             <ol>
               {content.chapters.map((c) => (
                 <li key={c.id}>
-                  <a className="link inline-flex min-h-11 items-center" href={chapterHash(c.id)} onClick={() => setPanel(null)}>
+                  <a
+                    className="link inline-flex min-h-11 items-center"
+                    href={chapterHash(c.id)}
+                    onClick={() => {
+                      setPanel(null);
+                      // The hash may already name this chapter, so move the camera here too.
+                      const index = stopForChapter(c.id);
+                      if (index !== null) dispatch({ type: 'goto', index });
+                    }}
+                  >
                     {c.label}: {c.title}
+                    {!BUILT_3D.includes(c.id) && ' (3D scene coming)'}
                   </a>
                 </li>
               ))}
@@ -143,6 +155,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
           <button data-opener="map" type="button" className="btn hud-btn" aria-expanded={panel === 'map'} onClick={() => setPanel(panel === 'map' ? null : 'map')}>
             Map (M)
           </button>
+          <MuteToggle className="hud-btn rounded-sm border border-stone px-3" />
         </div>
         <p className="hidden rounded-sm bg-void/85 px-2 text-sm text-mist sm:block">
           Keys while the 3D view is focused: ← → change view, M map. Esc closes a panel, then exits 3D.

@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
 import { Page } from '../../components/Page.tsx';
+import { BUILT_3D } from '../../data/chapters.ts';
 import { content } from '../../data/content.ts';
 import { valueOf } from '../../data/select.ts';
 import type { Approved, ChapterId } from '../../data/types.ts';
-import { experienceStore } from '../../stores/experienceStore.ts';
+import { experienceStore, useExperience } from '../../stores/experienceStore.ts';
 import { chapterHash } from '../../utils/nav.ts';
 import { Contact } from '../contact/Contact.tsx';
 import { ProjectGrid } from '../projects/ProjectGrid.tsx';
@@ -115,10 +116,21 @@ export function ChapterView({ id }: { id: ChapterId }) {
   const first = content.chapters[0];
 
   useEffect(() => experienceStore.getState().setChapter(id), [id]);
+  const canRender3d = useExperience((s) => s.canRender3d);
 
   if (!chapter) return null;
   return (
     <Page eyebrow={chapter.label} title={chapter.title} intro={chapter.purpose}>
+      {!BUILT_3D.includes(id) && (
+        <p className="hud-panel mb-8">
+          3D scene coming. This chapter is text for now.{' '}
+          {canRender3d && (
+            <a className="link inline-flex min-h-11 items-center" href="#journey">
+              Go to the 3D journey
+            </a>
+          )}
+        </p>
+      )}
       <Body id={id} />
       <nav aria-label="Chapters" className="mt-14 flex flex-wrap gap-3 border-t border-line pt-6">
         {previous && (

@@ -170,6 +170,13 @@ describe('journey controls', () => {
     expect(onExit).toHaveBeenCalledOnce();
   });
 
+  it('has a labelled mute control wired to the store', async () => {
+    experienceStore.setState({ muted: true });
+    render(<Hud onExit={() => {}} />);
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mute sound' }));
+    expect(state().muted).toBe(false);
+  });
+
   it('changes view with arrows and opens the map with M', async () => {
     const user = userEvent.setup();
     render(<Hud onExit={() => {}} />);
@@ -224,6 +231,19 @@ describe('mounting the 3D stage', () => {
     await user.click(screen.getByRole('link', { name: 'Contact' }));
     await waitFor(() => expect(stage()).toBeNull());
     expect(state().mode).toBe('2d');
+  });
+
+  it('shows an unbuilt chapter as HTML with a way back', async () => {
+    const user = userEvent.setup();
+    go('#journey');
+    await screen.findByTestId('canvas');
+    act(() => {
+      location.hash = '#chapters/craft';
+    });
+    await waitFor(() => expect(stage()).toBeNull());
+    expect(screen.getByText(/3D scene coming/)).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: 'Go to the 3D journey' }));
+    expect(await screen.findByTestId('canvas')).toBeTruthy();
   });
 
   it('never mounts 3D from a chapter deep link', () => {

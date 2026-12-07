@@ -6,10 +6,25 @@ const QUALITIES: ReadonlyArray<{ id: Quality; label: string }> = [
   { id: 'lite', label: 'Lite / 2D' },
 ];
 
+/** The one sound control, shared by the footer settings and the journey controls. */
+export function MuteToggle({ className = '' }: { className?: string }) {
+  const muted = useExperience((s) => s.muted);
+  return (
+    <label className={`flex min-h-11 items-center gap-2 ${className}`}>
+      <input
+        type="checkbox"
+        className="size-4 accent-cobalt"
+        checked={muted}
+        onChange={(e) => experienceStore.getState().setMuted(e.target.checked)}
+      />
+      Mute sound
+    </label>
+  );
+}
+
 /** Quality drives the 3D scene. There is no sound yet, and the text says so. */
 export function Settings() {
   const quality = useExperience((s) => s.quality);
-  const muted = useExperience((s) => s.muted);
   return (
     <div className="flex flex-col gap-2">
       <fieldset className="flex flex-wrap items-center gap-x-5">
@@ -27,15 +42,7 @@ export function Settings() {
           </label>
         ))}
       </fieldset>
-      <label className="flex min-h-11 items-center gap-2">
-        <input
-          type="checkbox"
-          className="size-4 accent-cobalt"
-          checked={muted}
-          onChange={(e) => experienceStore.getState().setMuted(e.target.checked)}
-        />
-        Mute sound
-      </label>
+      <MuteToggle />
       <p className="text-sm text-mist">Quality applies to the 3D journey; Lite keeps the site in 2D. Sound is not built yet.</p>
     </div>
   );
