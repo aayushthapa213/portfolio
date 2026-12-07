@@ -16,7 +16,7 @@ export function Contact() {
     [
       'Email',
       email && (
-        <a className="link" href={`mailto:${email}`}>
+        <a className="link inline-flex min-h-11 items-center" href={`mailto:${email}`}>
           {email}
         </a>
       ),
