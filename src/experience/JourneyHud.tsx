@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react';
 import { TodoMark } from '../components/accessibility/Value.tsx';
 import { content } from '../data/content.ts';
 import { kiriLines } from '../data/kiri.ts';
+import { textOf } from '../data/select.ts';
+import { ProjectLink } from '../features/projects/ProjectLink.tsx';
 import { uiStore } from '../stores/uiStore.ts';
 import { chapterHash } from '../utils/nav.ts';
 import { keyCommand, STOPS, type CameraAction, type CardId } from './cameraStops.ts';
@@ -24,6 +26,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
   const card = useRef<HTMLElement>(null);
   const shot = STOPS[stop]!;
   const chapter = content.chapters.find((c) => c.id === shot.chapter)!;
+  const exhibit = content.projects[0]!;
   const open = panel && panel !== 'kiri' && panel !== 'map' ? CARDS[panel] : null;
 
   useEffect(() => {
@@ -129,6 +132,11 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
               {CARDS[id].button}
             </button>
           ))}
+          {shot.id === 'pedestal' && (
+            <ProjectLink slug={exhibit.slug} className="btn btn-primary">
+              Open case study: {textOf(exhibit.name)}
+            </ProjectLink>
+          )}
           <button data-opener="kiri" type="button" className="btn hud-btn" aria-expanded={panel === 'kiri'} onClick={() => setPanel('kiri')}>
             Talk to Kiri
           </button>

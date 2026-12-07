@@ -1,7 +1,7 @@
 /** Guided camera: which shot is on screen, and what the keys do. Pure, so it is tested without WebGL. */
 import type { ChapterId } from '../data/types.ts';
 
-export type SceneId = 'prologue' | 'valley';
+export type SceneId = 'prologue' | 'valley' | 'gallery';
 export type StopId = 'mouth' | 'signal' | 'valley' | 'terrace' | 'pedestal';
 export type CardId = 'origin' | 'education' | 'interests';
 export type Vec3 = [number, number, number];
@@ -46,12 +46,18 @@ export const STOPS: readonly Stop[] = [
     caption: 'On the terrace, a viewing instrument points toward the ridges.',
     position: [0.8, 4.4, -6.4], target: [0, 2.9, -13], kiri: [-1.5, 2.45, -11.8], cards: ['interests'],
   },
+  {
+    id: 'pedestal', scene: 'gallery', chapter: 'creations', title: 'The first exhibit',
+    caption: 'One pedestal in a quiet room holds an abstract artefact for the first featured project.',
+    position: [0, 2.1, 4.2], target: [0, 1.35, -1], kiri: [-1.2, 0.45, -0.2],
+  },
 ];
 
 /** The threshold of each scene: the camera leaves through it and arrives from it. */
 export const DOORS: Record<SceneId, Pose> = {
   prologue: { position: [0, 2, -0.5], target: [0, 2.2, -14] },
   valley: { position: [0, 2.6, 14], target: [0, 1.6, 0] },
+  gallery: { position: [0, 2.2, 7], target: [0, 1.5, -1] },
 };
 
 export type CameraAction = { type: 'next' } | { type: 'previous' } | { type: 'goto'; index: number };

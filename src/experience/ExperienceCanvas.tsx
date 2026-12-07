@@ -2,12 +2,15 @@
 import { ContactShadows } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { content } from '../data/content.ts';
 import type { ChapterId } from '../data/types.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
+import { openProject } from '../utils/nav.ts';
 import { journeyReducer, startJourney, STOPS, stopForChapter, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
 import { onContextLost } from './contextLoss.ts';
 import { JourneyHud, type Panel } from './JourneyHud.tsx';
 import { CameraRig } from './scene/CameraRig.tsx';
+import { GalleryScene } from './scene/GalleryScene.tsx';
 import { Kiri } from './scene/Kiri.tsx';
 import { PrologueScene } from './scene/PrologueScene.tsx';
 import { Ticker } from './scene/Ticker.tsx';
@@ -17,7 +20,7 @@ import { renderBudget } from './tiers.ts';
 /** How long the screen takes to darken before the next scene is mounted. */
 const FADE_MS = 550;
 
-const SHADOW_AT: Record<SceneId, Vec3> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1] };
+const SHADOW_AT: Record<SceneId, Vec3> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1], gallery: [0, 0.02, -1] };
 
 /** Reports the first drawn frame, so the loading veil can lift. */
 function SceneReady() {
@@ -99,6 +102,7 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
           {/* Only the active scene is mounted; leaving it disposes its geometry and materials. */}
           {scene === 'prologue' && <PrologueScene />}
           {scene === 'valley' && <ValleyScene onCard={setPanel} />}
+          {scene === 'gallery' && <GalleryScene onOpen={() => openProject(content.projects[0]!.slug)} />}
           <Kiri animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
           {budget.contactShadow && (
             <ContactShadows key={scene} position={SHADOW_AT[scene]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />

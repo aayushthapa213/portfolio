@@ -9,6 +9,7 @@ import { cameraReducer, journeyReducer, keyCommand, startJourney, STOPS, stopFor
 import { onContextLost } from '../../src/experience/contextLoss.ts';
 import { JourneyHud, type Panel } from '../../src/experience/JourneyHud.tsx';
 import { renderBudget } from '../../src/experience/tiers.ts';
+import { content } from '../../src/data/content.ts';
 import { experienceStore, readSavedFallback } from '../../src/stores/experienceStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
 
@@ -94,7 +95,7 @@ describe('camera stops', () => {
     expect(stopForChapter('finale')).toBeNull();
   });
 
-  it('walks the Prologue, Valley and Terrace and back, fading only between scenes', () => {
+  it('walks Prologue, Valley, Terrace, pedestal and back, fading only between scenes', () => {
     let j = startJourney(0);
     const ids = () => [STOPS[j.stop]!.id, STOPS[j.shown]!.id];
     const act = (a: JourneyAction) => (j = journeyReducer(j, a));
@@ -111,6 +112,12 @@ describe('camera stops', () => {
     expect(ids()).toEqual(['signal', 'valley']);
     act({ type: 'next' }); // turning back mid-fade cancels it
     expect(ids()).toEqual(['valley', 'valley']);
+    act({ type: 'goto', index: 99 });
+    act({ type: 'swap' });
+    expect(ids()).toEqual(['pedestal', 'pedestal']);
+    act({ type: 'previous' });
+    act({ type: 'swap' });
+    expect(ids()).toEqual(['terrace', 'terrace']);
   });
 
   it('cuts instantly under reduced motion', () => {
@@ -171,6 +178,26 @@ describe('journey controls', () => {
     expect(screen.getByText(/view 2 of/)).toBeTruthy();
     await user.keyboard('m');
     expect(screen.getByRole('navigation', { name: 'Journey map' })).toBeTruthy();
+  });
+});
+
+describe('gallery pedestal', () => {
+  it('opens the existing case study for the first project and returns focus', async () => {
+    const user = userEvent.setup();
+    const { slug } = content.projects[0]!;
+    render(
+      <JourneyHud stop={STOPS.length - 1} dispatch={() => {}} panel={null} setPanel={() => {}} caseStudyOpen={false} onExit={() => {}} />,
+    );
+    const open = screen.getByRole('link', { name: /Open case study/ });
+    expect(open.getAttribute('href')).toBe(`#projects/${slug}`);
+    await user.click(open);
+    expect(location.hash).toBe(`#projects/${slug}`);
+  });
+
+  it('shows the case study from the deep link without 3D', () => {
+    go(`#projects/${content.projects[0]!.slug}`);
+    expect(screen.getByRole('dialog').textContent).toContain('BuildMyPC');
+    expect(stage()).toBeNull();
   });
 });
 
