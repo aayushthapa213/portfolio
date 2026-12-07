@@ -2,6 +2,16 @@ import { Value } from '../components/accessibility/Value.tsx';
 import { ButtonLink } from '../components/buttons/ButtonLink.tsx';
 import { content } from '../data/content.ts';
 import { textOf } from '../data/select.ts';
+import { experienceStore } from '../stores/experienceStore.ts';
+
+/** Explore goes to the 3D journey when this device allows it, and to the 2D chapter map otherwise. */
+function exploreJourney(e: React.MouseEvent) {
+  const { canRender3d, enter3d } = experienceStore.getState();
+  if (!canRender3d || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  enter3d();
+  location.hash = 'journey';
+}
 
 /** Opening screen. Static by design: nothing to skip, nothing to wait for. */
 export function Home() {
@@ -24,7 +34,7 @@ export function Home() {
           <Value field={profile.summary} />
         </p>
         <div className="mt-10 flex flex-wrap gap-3">
-          <ButtonLink href="#chapters" primary>
+          <ButtonLink href="#chapters" primary onClick={exploreJourney}>
             Explore the Journey
           </ButtonLink>
           <ButtonLink href="#projects">View Projects</ButtonLink>

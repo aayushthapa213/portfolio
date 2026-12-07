@@ -1,7 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
-/** No 3D code in Phase 1. In Phase 2 only src/experience/** may import these. */
+/** Only src/experience/** may import these, and the app loads that folder's canvas lazily. */
 const THREE = ['three', 'three/*', '@react-three/*'];
 const dir = (name) => [`**/${name}`, `**/${name}/**`];
 const restrict = (patterns, message) => ({
@@ -46,6 +46,10 @@ export default tseslint.config(
   },
   {
     files: ['src/app/**'],
-    rules: restrict([...THREE, '**/schema', '**/schema.ts', 'zod'], 'no 3D in Phase 1; zod stays out of the bundle'),
+    rules: restrict([...THREE, '**/schema', '**/schema.ts', 'zod'], '3D stays in src/experience; zod stays out of the bundle'),
+  },
+  {
+    files: ['src/experience/**'],
+    rules: restrict([...dir('app'), '**/schema', '**/schema.ts', 'zod'], '3D never imports app or zod'),
   },
 );

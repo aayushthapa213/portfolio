@@ -23,5 +23,8 @@ export function RouteView({ route }: { route: Route }) {
       return route.print ? <ResumePrint /> : <ResumeView />;
     case 'contact':
       return <ContactView />;
+    case 'journey':
+      // The text of the Prologue. The 3D stage, when allowed, sits above it (ExperienceHost).
+      return <ChapterView id="prologue" />;
   }
 }

@@ -8,6 +8,7 @@ import { CaseStudy } from '../features/projects/CaseStudy.tsx';
 import { useRoute } from '../hooks/useRoute.ts';
 import { uiStore } from '../stores/uiStore.ts';
 import type { Route } from '../utils/nav.ts';
+import { ExperienceHost } from './ExperienceHost.tsx';
 import { RouteView } from './routes.tsx';
 
 const viewKey = (r: Route) =>
@@ -28,7 +29,9 @@ export function App() {
     uiStore.getState().setMenuOpen(false);
     if (hasPanel(from) || hasPanel(route)) return;
     window.scrollTo(0, 0);
-    main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    // Entering the journey focuses the 3D stage (if there is one), so its keys work at once.
+    const stage = route.view === 'journey' ? main.current?.querySelector<HTMLElement>('[data-stage]') : null;
+    (stage ?? main.current?.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true });
   }, [route]);
 
   return (
@@ -37,6 +40,7 @@ export function App() {
         <SkipLink target={main} />
         <SiteHeader route={route} />
         <main id="content" ref={main} tabIndex={-1} className="flex-1">
+          <ExperienceHost route={route} />
           <RouteView route={route} />
         </main>
         <SiteFooter />
