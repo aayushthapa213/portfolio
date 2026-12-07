@@ -76,7 +76,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
 
   return (
     <div ref={root} className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-2 p-3 sm:p-5 [&>*]:pointer-events-auto">
-      <div className="hud-panel max-w-sm self-start" aria-live="polite">
+      <div className="hud-panel max-w-sm self-start max-[479px]:max-w-[calc(100%-7.5rem)]" aria-live="polite">
         <p className="eyebrow">
           {chapter.label} · view {stop + 1} of {STOPS.length}
         </p>

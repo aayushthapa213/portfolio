@@ -59,7 +59,7 @@ export function ExperienceHost({ route }: { route: Route }) {
         </Suspense>
       </ErrorBoundary>
       {!ready && <LoadingVeil />}
-      <button type="button" className="btn hud-btn fixed right-3 bottom-3 z-20" onClick={exitTo2d}>
+      <button type="button" className="btn hud-btn fixed right-3 bottom-3 z-20 max-[479px]:absolute max-[479px]:top-3 max-[479px]:bottom-auto" onClick={exitTo2d}>
         Exit 3D
       </button>
     </section>
