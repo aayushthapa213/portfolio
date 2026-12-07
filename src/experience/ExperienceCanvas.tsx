@@ -1,5 +1,5 @@
 /** The lazy 3D chunk: one canvas, the active scene and its HTML controls. */
-import { ContactShadows } from '@react-three/drei';
+import { ContactShadows, useGLTF } from '@react-three/drei';
 import { addAfterEffect, Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { content } from '../data/content.ts';
@@ -13,6 +13,7 @@ import { mark } from './perf.ts';
 import { CameraRig } from './scene/CameraRig.tsx';
 import { GalleryScene } from './scene/GalleryScene.tsx';
 import { Kiri } from './scene/Kiri.tsx';
+import { kiriUrl } from './scene/KiriModel.tsx';
 import { PrologueScene } from './scene/PrologueScene.tsx';
 import { Ticker } from './scene/Ticker.tsx';
 import { ValleyScene } from './scene/ValleyScene.tsx';
@@ -84,6 +85,9 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
   const [panel, setPanel] = useState<Panel>(null);
   const { stop, shown } = journey;
   const scene = STOPS[shown]!.scene;
+
+  // Entering 3D starts the model download beside the scene build, with the same loader options as KiriModel.
+  useState(() => useGLTF.preload(kiriUrl(), false, true));
 
   const dispatch = useCallback((action: CameraAction) => send({ ...action, instant: reducedMotion }), [reducedMotion]);
 
