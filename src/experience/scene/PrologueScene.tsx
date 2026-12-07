@@ -3,9 +3,9 @@
  * Warm key from the valley, cool fill from the cave, a faint rim, light fog. One red beacon.
  * R3F disposes the geometries and materials declared in JSX when the scene unmounts.
  */
-import { useLayoutEffect, useMemo } from 'react';
-import { BackSide, Color, Float32BufferAttribute, SphereGeometry } from 'three';
+import { useMemo } from 'react';
 import { Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
+import { Sky } from './Sky.tsx';
 
 const HAZE = '#a9b4bd';
 const SIGNAL = '#e5483b';
@@ -50,31 +50,6 @@ function valleyTrees(): Item[] {
   });
 }
 
-/** Gradient sky: warm at the horizon, cool overhead. */
-export function Sky() {
-  const geometry = useMemo(() => {
-    const g = new SphereGeometry(180, 24, 16);
-    const horizon = new Color('#f3d3a4');
-    const zenith = new Color('#4d6f9e');
-    const c = new Color();
-    const position = g.getAttribute('position');
-    const colors: number[] = [];
-    for (let i = 0; i < position.count; i++) {
-      c.lerpColors(horizon, zenith, Math.min(1, Math.max(0, position.getY(i) / 75)));
-      colors.push(c.r, c.g, c.b);
-    }
-    g.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    return g;
-  }, []);
-  // Built by hand, so disposed by hand.
-  useLayoutEffect(() => () => geometry.dispose(), [geometry]);
-  return (
-    <mesh geometry={geometry}>
-      <meshBasicMaterial vertexColors side={BackSide} fog={false} depthWrite={false} />
-    </mesh>
-  );
-}
-
 /** [x, z, height, radius, colour]: three layers that leave a V open down the middle. */
 const RIDGES = [
   [-17, -30, 11, 12, '#4f6150'], [18, -34, 13, 13, '#55664f'],
@@ -85,7 +60,7 @@ const RIDGES = [
 /** [height, radius, thickness] of the cairn stones under the beacon. */
 const CAIRN = [[0.2, 0.62, 0.4], [0.56, 0.46, 0.32], [0.86, 0.32, 0.26]] as const;
 
-export function PrologueScene() {
+export default function PrologueScene() {
   const rocks = useMemo(caveRocks, []);
   const trees = useMemo(valleyTrees, []);
   const material = useSharedMaterial();

@@ -6,17 +6,16 @@ import { content } from '../data/content.ts';
 import type { ChapterId } from '../data/types.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { openProject } from '../utils/nav.ts';
-import { journeyReducer, startJourney, STOPS, stopForChapter, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
+import { cameraReducer, journeyReducer, startJourney, STOPS, stopForChapter, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
 import { onContextLost } from './contextLoss.ts';
 import { JourneyHud, type Panel } from './JourneyHud.tsx';
 import { mark } from './perf.ts';
 import { CameraRig } from './scene/CameraRig.tsx';
-import { GalleryScene } from './scene/GalleryScene.tsx';
 import { Kiri } from './scene/Kiri.tsx';
 import { kiriUrl } from './scene/KiriModel.tsx';
-import { PrologueScene } from './scene/PrologueScene.tsx';
 import { Ticker } from './scene/Ticker.tsx';
-import { ValleyScene } from './scene/ValleyScene.tsx';
+import { loadedScene, loadScene, neighbourScenes } from './scene/registry.ts';
+import { useScene } from './scene/useScene.ts';
 import { renderBudget } from './tiers.ts';
 
 mark('chunk-loaded');
@@ -85,11 +84,19 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
   const [panel, setPanel] = useState<Panel>(null);
   const { stop, shown } = journey;
   const scene = STOPS[shown]!.scene;
+  const { Scene, fail } = useScene(scene);
 
   // Entering 3D starts the model download beside the scene build, with the same loader options as KiriModel.
   useState(() => useGLTF.preload(kiriUrl(), false, true));
 
-  const dispatch = useCallback((action: CameraAction) => send({ ...action, instant: reducedMotion }), [reducedMotion]);
+  // Reduced motion cuts, except to a scene still downloading: that one waits behind the threshold.
+  const dispatch = useCallback(
+    (action: CameraAction) => {
+      const next = STOPS[cameraReducer(stop, action)]!.scene;
+      send({ ...action, instant: reducedMotion && loadedScene(next) !== undefined });
+    },
+    [stop, reducedMotion],
+  );
 
   // Returning from a case study restores the same chapter, which must not move the camera.
   const routed = useRef(chapter);
@@ -102,9 +109,19 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
 
   useEffect(() => {
     if (stop === shown) return;
-    const timer = window.setTimeout(() => send({ type: 'swap' }), FADE_MS);
-    return () => window.clearTimeout(timer);
-  }, [stop, shown]);
+    let cancelled = false;
+    const faded = new Promise((done) => window.setTimeout(done, reducedMotion ? 0 : FADE_MS));
+    Promise.all([loadScene(STOPS[stop]!.scene), faded]).then(
+      () => !cancelled && send({ type: 'swap' }),
+      (error: Error) => !cancelled && fail(error),
+    );
+    return () => void (cancelled = true);
+  }, [stop, shown, reducedMotion, fail]);
+
+  // Reaching a stop fetches the scenes either side of it. A failure here is left for the real visit to report.
+  useEffect(() => {
+    if (Scene) for (const id of neighbourScenes(shown)) loadScene(id).catch(() => {});
+  }, [Scene, shown]);
 
   useEffect(() => experienceStore.getState().setStopChapter(STOPS[stop]!.chapter), [stop]);
   useEffect(() => () => experienceStore.getState().setStopChapter(null), []);
@@ -130,16 +147,14 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
         >
           <CameraRig journey={journey} reducedMotion={reducedMotion} />
           {/* Only the active scene is mounted; leaving it disposes its geometry and materials. */}
-          {scene === 'prologue' && <PrologueScene />}
-          {scene === 'valley' && <ValleyScene onCard={setPanel} />}
-          {scene === 'gallery' && <GalleryScene onOpen={() => openProject(content.projects[0]!.slug)} />}
+          {Scene && <Scene onCard={setPanel} onOpen={() => openProject(content.projects[0]!.slug)} />}
           <Kiri at={STOPS[shown]!.kiri} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
-          {budget.contactShadow && (
+          {Scene && budget.contactShadow && (
             <ContactShadows key={scene} position={SHADOW_AT[scene]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
           )}
           {!reducedMotion && <Ticker />}
           <ContextLossGuard />
-          <SceneReady />
+          {Scene && <SceneReady />}
         </Canvas>
       </div>
       {/* The threshold between scenes fades through dark, never through white. */}

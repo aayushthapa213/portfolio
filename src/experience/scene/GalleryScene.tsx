@@ -1,12 +1,13 @@
 /** A stub Gallery room with one pedestal. The artefact is abstract on purpose: it depicts no project feature. */
 import { Hotspot } from './parts.tsx';
+import type { SceneProps } from './registry.ts';
 
 const SIGNAL = '#e5483b';
 
 /** [x, y, size, turn] */
 const FORM = [[0, 0, 0.46, 0.3], [0.2, 0.34, 0.3, 0.9], [-0.1, 0.58, 0.2, 0.2]] as const;
 
-export function GalleryScene({ onOpen }: { onOpen: () => void }) {
+export default function GalleryScene({ onOpen }: SceneProps) {
   return (
     <>
       <color attach="background" args={['#0d1422']} />

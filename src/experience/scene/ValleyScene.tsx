@@ -3,9 +3,10 @@
  * Earth and moss colours, warm key, cool fill. The cave mouth the visitor arrives through is behind.
  */
 import { useMemo } from 'react';
-import type { CardId, Vec3 } from '../cameraStops.ts';
+import type { Vec3 } from '../cameraStops.ts';
 import { Hotspot, Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
-import { Sky } from './PrologueScene.tsx';
+import type { SceneProps } from './registry.ts';
+import { Sky } from './Sky.tsx';
 
 const SIGNAL = '#e5483b';
 const TIMBER = '#7a5436';
@@ -87,7 +88,7 @@ function Instrument({ onSelect }: { onSelect: () => void }) {
   );
 }
 
-export function ValleyScene({ onCard }: { onCard: (card: CardId) => void }) {
+export default function ValleyScene({ onCard }: SceneProps) {
   const pines = useMemo(trees, []);
   const stones = useMemo(rocks, []);
   const material = useSharedMaterial();
