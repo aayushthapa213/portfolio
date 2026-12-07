@@ -73,10 +73,14 @@ Runtime: `react`, `react-dom`, `zustand`, and for the lazily loaded 3D journey o
 
 ```sh
 blender -b --python tools/blender/kiri.py
+npx -y @gltf-transform/cli optimize public/models/kiri.glb public/models/kiri.optimized.glb --compress false --simplify false --flatten false --join false --instance false --palette false --texture-compress false
+node -e "const fs=require('node:fs'); fs.copyFileSync('public/models/kiri.optimized.glb','public/models/kiri.glb'); fs.unlinkSync('public/models/kiri.optimized.glb')"
 ```
 
 The export contract is a single `Kiri` root, feet at the origin, front facing glTF +Z, +Y up, applied
 transforms, a six-joint skin and the `Idle` and `Look` animation clips. The model stays within 8,000
-triangles and 300 KB. The script creates and embeds a 128×128 metallic-roughness map; all geometry,
+triangles and 300 KB. Its restrained red core uses `KHR_materials_emissive_strength`. The script
+creates and embeds a 128×128 metallic-roughness map; all geometry,
 materials and previews are original and script-generated, with no third-party assets. The asset is
-self-made and carries no third-party licence.
+self-made and carries no third-party licence. Optimization leaves compression and simplification off
+and preserves the single root node.
