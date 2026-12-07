@@ -1,5 +1,5 @@
-/** Capability detection. Phase 1 always renders 2D; the results are stored for the 3D phase. */
-import { experienceStore, readSavedMuted, readSavedQuality, type Quality, type Tier } from '../stores/experienceStore.ts';
+/** Capability detection. Decides whether the 3D journey is offered; the page always starts in 2D. */
+import { allows3d, experienceStore, readSavedFallback, readSavedMuted, readSavedQuality, type Quality, type Tier } from '../stores/experienceStore.ts';
 
 export interface GpuSignals {
   webgl2: boolean;
@@ -70,12 +70,14 @@ export function boot(): () => void {
     liteParam: new URLSearchParams(location.search).get('lite') === '1',
     saved: readSavedQuality(),
   });
+  const fallback2d = readSavedFallback();
   experienceStore.setState({
     tier,
+    fallback2d,
     quality,
     muted: readSavedMuted(),
     reducedMotion: mq.matches,
-    canRender3d: quality !== 'lite' && tier > 0,
+    canRender3d: allows3d(quality, tier, fallback2d),
   });
   const onChange = (e: MediaQueryListEvent) => experienceStore.setState({ reducedMotion: e.matches });
   mq.addEventListener('change', onChange);

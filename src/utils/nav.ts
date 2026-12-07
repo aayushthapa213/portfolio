@@ -6,6 +6,7 @@
  *   #chapters          #chapters/ID
  *   #resume            #resume/print
  *   #contact
+ *   #journey           the 3D journey; shows the 2D Prologue when 3D is not available
  */
 import { CHAPTER_IDS, type ChapterId } from '../data/types.ts';
 
@@ -15,7 +16,8 @@ export type Route =
   | { view: 'skills' }
   | { view: 'chapters'; chapter: ChapterId | null }
   | { view: 'resume'; print: boolean }
-  | { view: 'contact' };
+  | { view: 'contact' }
+  | { view: 'journey' };
 
 export const HASH_EVENT = 'fa:hash';
 
@@ -31,6 +33,7 @@ export function parseHash(hash: string): Route {
       return { view, print: sub === 'print' };
     case 'skills':
     case 'contact':
+    case 'journey':
       return { view };
     default:
       return { view: 'home' };
@@ -61,6 +64,12 @@ export function closeProject(): void {
     history.replaceState(null, '', '#projects');
     announce();
   }
+}
+
+/** Changes the view without adding a history entry. */
+export function replaceHash(hash: string): void {
+  history.replaceState(null, '', hash);
+  announce();
 }
 
 export function subscribeHash(fn: () => void): () => void {

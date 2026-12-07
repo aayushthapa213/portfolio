@@ -77,6 +77,20 @@
     @apply size-2.5 rounded-full bg-signal;
     box-shadow: 0 0 24px 8px rgb(229 72 59 / 45%);
   }
+  .stage {
+    @apply relative isolate overflow-hidden border-b border-line bg-void;
+    height: 78dvh;
+    min-height: 26rem;
+  }
+  .stage:focus-visible {
+    outline-offset: -3px;
+  }
+  .hud-btn {
+    @apply bg-void/85;
+  }
+  .hud-panel {
+    @apply rounded-sm border border-line bg-panel/95 p-4;
+  }
   .cv h2 {
     @apply mt-8 mb-3 border-b border-line pb-1 font-display text-2xl;
   }
@@ -106,6 +120,7 @@
   .site-header,
   .site-footer,
   .skip-link,
+  .stage,
   .no-print {
     display: none !important;
   }

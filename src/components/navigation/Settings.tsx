@@ -6,7 +6,7 @@ const QUALITIES: ReadonlyArray<{ id: Quality; label: string }> = [
   { id: 'lite', label: 'Lite / 2D' },
 ];
 
-/** Saved for the 3D scene. Nothing visual or audible changes yet, and the text says so. */
+/** Quality drives the 3D scene. There is no sound yet, and the text says so. */
 export function Settings() {
   const quality = useExperience((s) => s.quality);
   const muted = useExperience((s) => s.muted);
@@ -36,7 +36,7 @@ export function Settings() {
         />
         Mute sound
       </label>
-      <p className="text-sm text-mist">The 3D scene and sound are not built yet. These choices are saved for later.</p>
+      <p className="text-sm text-mist">Quality applies to the 3D journey; Lite keeps the site in 2D. Sound is not built yet.</p>
     </div>
   );
 }
