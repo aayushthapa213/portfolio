@@ -1,0 +1,22 @@
+/** Read helpers. UI code reads owner content through these, so unapproved data cannot leak into links. */
+import { TODO, type Approved, type EvidenceLabel, type Project, type Skill } from './types.ts';
+
+/** The approved value, or null while the field is TODO. */
+export function valueOf<T>(field: Approved<T>): T | null {
+  return field === TODO ? null : field.value;
+}
+
+/** The approved text, or the visible TODO literal. */
+export const textOf = (field: Approved<string>): string => valueOf(field) ?? TODO;
+
+/** A repository link only for a public repository. */
+export function repoUrl(project: Project): string | null {
+  const repo = valueOf(project.repo);
+  return repo?.visibility === 'public' ? (repo.url ?? null) : null;
+}
+
+export const findProject = (projects: readonly Project[], slug: string): Project | undefined =>
+  projects.find((p) => p.slug === slug);
+
+export const skillsByEvidence = (skills: readonly Skill[], label: EvidenceLabel): Skill[] =>
+  skills.filter((s) => s.evidence === label);
