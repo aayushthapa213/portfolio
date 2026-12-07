@@ -80,7 +80,8 @@ node -e "const fs=require('node:fs'); fs.copyFileSync('public/models/kiri.optimi
 The export contract is a single `Kiri` root, feet at the origin, front facing glTF +Z, +Y up, applied
 transforms, a six-joint skin and the `Idle` and `Look` animation clips. The model stays within 8,000
 triangles and 300 KB. Its restrained red core uses `KHR_materials_emissive_strength`. The script
-creates and embeds a 128×128 metallic-roughness map; all geometry,
+creates one embedded 128×128 map for 0.55–0.85 roughness variation and samples it for subtle body
+speckle; all geometry,
 materials and previews are original and script-generated, with no third-party assets. The asset is
 self-made and carries no third-party licence. Optimization leaves compression and simplification off
 and preserves the single root node.

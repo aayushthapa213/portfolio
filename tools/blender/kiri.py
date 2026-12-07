@@ -16,7 +16,8 @@ from mathutils import Vector
 
 
 FPS = 24
-BODY = (0.301, 0.258, 0.216, 1.0)
+DARK_STONE = (0.164, 0.139, 0.114, 1.0)
+BODY = (0.279, 0.242, 0.202, 1.0)
 COPPER = (0.52, 0.25, 0.13, 1.0)
 IVORY = (0.88, 0.86, 0.79, 1.0)
 INK = (0.075, 0.035, 0.02, 1.0)
@@ -68,17 +69,27 @@ def srgb_to_linear(channel: float) -> float:
 def generated_roughness_image() -> bpy.types.Image:
     size = 128
     image = bpy.data.images.new("Kiri_MetallicRoughness", width=size, height=size, alpha=True)
+    image.colorspace_settings.name = "Non-Color"
     randomizer = random.Random(731)
-    pixels = []
+    cell_size = 2
+    cells_per_row = size // cell_size
+    speckles = [0.25 + 0.75 * randomizer.random() for _ in range(cells_per_row**2)]
+    raw_roughness = []
     for y in range(size):
         for x in range(size):
             grain = (
-                0.035 * math.sin(x * 0.21 + y * 0.14) * math.cos(y * 0.19 - x * 0.09)
-                + (randomizer.random() - 0.5) * 0.065
-            )
-            roughness = min(0.82, max(0.48, 0.65 + grain))
-            metallic = min(0.9, max(0.5, 0.72 + grain * 0.6))
-            pixels.extend((1.0, roughness, metallic, 1.0))
+                math.sin(x * 0.13 + y * 0.17)
+                + math.sin(x * 0.11 - y * 0.07)
+                + math.sin(x * 0.25 + y * 0.09)
+            ) / 3.0
+            raw_roughness.append(grain)
+    low, high = min(raw_roughness), max(raw_roughness)
+    pixels = []
+    for index, grain in enumerate(raw_roughness):
+        cell = (index // size // cell_size) * cells_per_row + (index % size // cell_size)
+        speckle = speckles[cell]
+        roughness = 0.55 + (grain - low) / (high - low) * 0.30
+        pixels.extend((speckle, roughness, 0.72, 1.0))
     image.pixels.foreach_set(pixels)
     image.pack()
     return image
@@ -91,6 +102,7 @@ def material(
     metallic: float,
     mr_image: bpy.types.Image | None,
     emission: float = 0.0,
+    vertex_colors: bool = False,
 ) -> bpy.types.Material:
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = color
@@ -99,6 +111,10 @@ def material(
     links = mat.node_tree.links
     shader = nodes.get("Principled BSDF")
     shader.inputs["Base Color"].default_value = color
+    if vertex_colors:
+        vertex_color = nodes.new("ShaderNodeVertexColor")
+        vertex_color.layer_name = "Color"
+        links.new(vertex_color.outputs["Color"], shader.inputs["Base Color"])
     shader.inputs["Roughness"].default_value = roughness
     shader.inputs["Metallic"].default_value = metallic
     if mr_image:
@@ -124,6 +140,7 @@ def mesh_object(
     bone_weights: dict[str, list[tuple[int, float]]] | None = None,
     face_materials: list[int] | None = None,
     subdiv: int = 0,
+    color_values: list[tuple[float, float, float, float]] | None = None,
 ) -> bpy.types.Object:
     mesh = bpy.data.meshes.new(name + "_Mesh")
     mesh.from_pydata(vertices, [], faces)
@@ -139,6 +156,10 @@ def mesh_object(
         if face_materials:
             polygon.material_index = face_materials[polygon.index]
         polygon.use_smooth = True
+    if color_values:
+        colors = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
+        for index, color in enumerate(color_values):
+            colors.data[index].color = color
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.children.get("Kiri").objects.link(obj)
     if bone_weights:
@@ -190,7 +211,17 @@ def uv_sphere(
     return mesh_object(name, vertices, faces, [mat], weights)
 
 
-def body_mesh(stone: bpy.types.Material) -> bpy.types.Object:
+def add_arm_tip_material(obj: bpy.types.Object, mat: bpy.types.Material, direction: int) -> None:
+    center_x = sum(vertex.co.x for vertex in obj.data.vertices) / len(obj.data.vertices)
+    radius = max(abs(vertex.co.x - center_x) for vertex in obj.data.vertices)
+    obj.data.materials.append(mat)
+    for polygon in obj.data.polygons:
+        x = sum(obj.data.vertices[index].co.x for index in polygon.vertices) / len(polygon.vertices)
+        if direction * (x - center_x) > radius * 0.55:
+            polygon.material_index = 1
+
+
+def body_mesh(stone: bpy.types.Material, mr_image: bpy.types.Image) -> bpy.types.Object:
     profile = [
         (0.000, 0.038, 0.033),
         (0.045, 0.071, 0.061),
@@ -233,7 +264,25 @@ def body_mesh(stone: bpy.types.Material) -> bpy.types.Object:
                 weights["body"].append((index, 1.0))
             else:
                 weights["head"].append((index, 1.0))
-    return mesh_object("Kiri_Body", vertices, faces, [stone], weights, subdiv=1)
+    body = mesh_object(
+        "Kiri_Body",
+        vertices,
+        faces,
+        [stone],
+        weights,
+        subdiv=1,
+        color_values=[BODY] * len(vertices),
+    )
+    pixels = mr_image.pixels
+    size = mr_image.size[0]
+    colors = body.data.color_attributes["Color"]
+    for index, vertex in enumerate(body.data.vertices):
+        u = min(size - 1, max(0, int((vertex.co.x + 0.28) / 0.56 * size)))
+        v = min(size - 1, max(0, int(vertex.co.z / 0.65 * size)))
+        speckle = pixels[(v * size + u) * 4]
+        multiplier = 0.66 + 0.34 * speckle
+        colors.data[index].color = (BODY[0] * multiplier, BODY[1] * multiplier, BODY[2] * multiplier, 1.0)
+    return body
 
 
 def curved_tube(
@@ -245,6 +294,7 @@ def curved_tube(
     cap_start: bool = True,
     tip_material: bpy.types.Material | None = None,
     tip_from: float = 0.76,
+    subdiv: int = 1,
 ) -> bpy.types.Object:
     sides = 10
     vertices = []
@@ -288,7 +338,7 @@ def curved_tube(
         face_materials.append(1 if tip_material else 0)
     all_mats = [mat, tip_material] if tip_material else [mat]
     weights = {bone: [(index, 1.0) for index in range(len(vertices))]}
-    return mesh_object(name, vertices, faces, all_mats, weights, face_materials, subdiv=1)
+    return mesh_object(name, vertices, faces, all_mats, weights, face_materials, subdiv=subdiv)
 
 
 def torus(
@@ -615,7 +665,9 @@ def build(output: Path, preview_dir: Path) -> None:
     kiri_collection = bpy.data.collections["Kiri"]
     set_collection(kiri_collection)
     mr_image = generated_roughness_image()
-    stone = material("Warm weathered stone", BODY, 0.66, 0.0, mr_image)
+    stone = material("Warm stone accents", BODY, 0.66, 0.0, mr_image)
+    speckled_stone = material("Speckled warm stone", BODY, 0.66, 0.0, mr_image, vertex_colors=True)
+    dark_stone = material("Darker stone accents", DARK_STONE, 0.72, 0.0, mr_image)
     copper = material("Soft aged copper", COPPER, 0.36, 0.65, mr_image)
     ivory = material("Warm ivory eyes", IVORY, 0.27, 0.0, mr_image)
     ink = material("Deep umber pupils", INK, 0.23, 0.0, mr_image)
@@ -626,11 +678,13 @@ def build(output: Path, preview_dir: Path) -> None:
     root.empty_display_type = "PLAIN_AXES"
     root.empty_display_size = 0.04
     kiri_collection.objects.link(root)
-    body_mesh(stone)
-    uv_sphere("Kiri_Foot_Left", (-0.052, -0.003, 0.025), (0.038, 0.043, 0.025), stone, "root", 12, 8)
-    uv_sphere("Kiri_Foot_Right", (0.052, -0.003, 0.025), (0.038, 0.043, 0.025), stone, "root", 12, 8)
-    uv_sphere("Kiri_Arm_Left", (-0.150, -0.005, 0.190), (0.041, 0.045, 0.031), stone, "body", 12, 8)
-    uv_sphere("Kiri_Arm_Right", (0.150, -0.005, 0.190), (0.041, 0.045, 0.031), stone, "body", 12, 8)
+    body_mesh(speckled_stone, mr_image)
+    uv_sphere("Kiri_Foot_Left", (-0.052, -0.003, 0.025), (0.038, 0.043, 0.025), dark_stone, "root", 12, 8)
+    uv_sphere("Kiri_Foot_Right", (0.052, -0.003, 0.025), (0.038, 0.043, 0.025), dark_stone, "root", 12, 8)
+    arm_left = uv_sphere("Kiri_Arm_Left", (-0.150, -0.005, 0.190), (0.041, 0.045, 0.031), stone, "body", 12, 8)
+    arm_right = uv_sphere("Kiri_Arm_Right", (0.150, -0.005, 0.190), (0.041, 0.045, 0.031), stone, "body", 12, 8)
+    add_arm_tip_material(arm_left, dark_stone, -1)
+    add_arm_tip_material(arm_right, dark_stone, 1)
 
     curved_tube(
         "Kiri_Ear_Left",
@@ -652,30 +706,38 @@ def build(output: Path, preview_dir: Path) -> None:
     )
     curved_tube(
         "Kiri_Tail",
-        [(0.0, 0.092, 0.115), (-0.040, 0.111, 0.127), (-0.092, 0.128, 0.151), (-0.144, 0.123, 0.178)],
-        [0.027, 0.023, 0.017, 0.006],
+        [
+            (0.0, 0.092, 0.115),
+            (-0.055, 0.115, 0.138),
+            (-0.120, 0.142, 0.168),
+            (-0.185, 0.166, 0.220),
+            (-0.205, 0.184, 0.274),
+            (-0.175, 0.190, 0.300),
+        ],
+        [0.027, 0.024, 0.020, 0.015, 0.009, 0.003],
         stone,
         "tail",
     )
 
     torus("Kiri_Collar", (0.0, 0.006, 0.145), 0.100, 0.007, copper, "body", front_gap=True)
-    for side, x, scale in (("L", -0.051, 1.0), ("R", 0.052, 0.91)):
+    for side, x, scale, outer_direction in (("L", -0.051, 1.0, -1), ("R", 0.052, 0.91, 1)):
         uv_sphere("Kiri_Eye_" + side, (x, -0.073, 0.333), (0.045 * scale, 0.027, 0.051 * scale), ivory, "head")
         uv_sphere("Kiri_Pupil_" + side, (x + 0.004, -0.096, 0.334), (0.023 * scale, 0.010, 0.029 * scale), ink, "head")
         uv_sphere("Kiri_Glint_" + side, (x - 0.004, -0.105, 0.349), (0.007, 0.004, 0.008), glint, "head")
         curved_tube(
             "Kiri_Upper_Lid_" + side,
             [
-                (x - 0.042, -0.092, 0.336),
-                (x - 0.032, -0.098, 0.355),
-                (x - 0.015, -0.101, 0.369),
-                (x + 0.010, -0.101, 0.371),
-                (x + 0.031, -0.097, 0.358),
-                (x + 0.042, -0.091, 0.337),
+                (x + outer_direction * 0.042, -0.092, 0.353),
+                (x + outer_direction * 0.032, -0.098, 0.361),
+                (x + outer_direction * 0.015, -0.101, 0.364),
+                (x - outer_direction * 0.010, -0.101, 0.363),
+                (x - outer_direction * 0.031, -0.097, 0.359),
+                (x - outer_direction * 0.042, -0.091, 0.354),
             ],
             [0.003, 0.006, 0.007, 0.007, 0.006, 0.003],
             stone,
             "head",
+            subdiv=0,
         )
 
     torus("Kiri_Core_Ring", (0.0, -0.096, 0.145), 0.018, 0.003, copper, "body", vertical=True)
