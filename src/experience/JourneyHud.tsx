@@ -148,10 +148,9 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
           </button>
           {/* The exhibit's action stays on the bar; on a phone its label is shortened to fit. */}
           {shot.id === 'pedestal' && (
-            <ProjectLink slug={exhibit.slug} className="btn btn-primary">
-              <span className="max-[479px]:sr-only">Open&nbsp;</span>
-              <span className="max-[479px]:capitalize">case study</span>
-              <span className="max-[479px]:sr-only">: {textOf(exhibit.name)}</span>
+            <ProjectLink slug={exhibit.slug} className="btn btn-primary" label={`Open case study: ${textOf(exhibit.name)}`}>
+              <span className="min-[480px]:hidden">Case study</span>
+              <span className="max-[479px]:hidden">Open case study: {textOf(exhibit.name)}</span>
             </ProjectLink>
           )}
           <button data-more type="button" className="btn hud-btn min-[480px]:hidden" aria-expanded={more} onClick={() => setMore(!more)}>
