@@ -9,10 +9,11 @@ portfolio itself: projects, skills, background, résumé and contact, readable a
 |---|---|---|
 | 1 | 2D portfolio shell | Built; most owner content still pending |
 | 2 | 3D foundation (canvas, one grey-box scene, fallback) | Built; not yet tested across devices |
-| 3 to 5 | Vertical slice, remaining chapters, polish and release | Not started |
+| 3 | Vertical slice (Prologue, Valley and Terrace, one Gallery pedestal) | Built; not tested on a physical phone |
+| 4 to 5 | Remaining chapters, polish and release | Not started |
 
 Unapproved content shows as `TODO — OWNER INPUT REQUIRED`. The site is not ready for release while any of
-those remain. The only 3D scene is a grey-box Prologue, and there is no audio yet. Accessibility has not been
+those remain. The 3D scenes are grey-boxes, and there is no audio yet. Accessibility has not been
 checked with automated tooling or assistive technology.
 
 ## The 3D journey
