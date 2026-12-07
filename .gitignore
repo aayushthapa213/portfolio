@@ -1,0 +1,21 @@
+# crew workspace and planning notes (contain private-repo audit details)
+.firstmate/
+docs/aayushPlan_v3.md
+
+# deps / build
+node_modules/
+dist/
+*.log
+
+# secrets
+.env
+.env.*
+.dev.vars
+!.env.example
+!.dev.vars.example
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
