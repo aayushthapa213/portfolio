@@ -45,7 +45,7 @@ same data in CI.
 - **URL:** current view and open case study.
 - **experienceStore:** current chapter, intro done, mute, quality, device tier, reduced motion, whether 3D is
   allowed, 2D/3D mode, session fallback, notice, scene ready.
-- **ExperienceCanvas:** camera stop and open panel.
+- **ExperienceCanvas:** the journey (requested and shown stop) and the open panel.
 - **uiStore:** mobile menu.
 - Everything else is local component state.
 
@@ -53,12 +53,16 @@ same data in CI.
 
 - `app/ExperienceHost.tsx` lazy-loads `experience/ExperienceCanvas.tsx`. Nothing else pulls in 3D packages,
   so they stay out of the initial bundle.
-- Only `#journey` or the Explore button enters 3D. While it is on, chapter links move the camera; fast-lane
-  pages end it. The HTML view is always rendered below the stage.
+- Only `#journey` or the Explore button enters 3D. While it is on, links to built chapters (`BUILT_3D`) move
+  the camera; unbuilt chapters and fast-lane pages end it. The HTML view is always rendered below the stage.
+- Three scenes (Prologue, Valley, Gallery stub); only the active one is mounted. Changing scene fades through
+  dark while the camera passes a door; reduced motion cuts. They share the one lazy chunk.
+- `public/models/kiri.glb` is optional. `ModelFallback` keeps the placeholder if it is missing or broken.
+  Draco stays off, and `vite.config.ts` strips drei's unused decoder CDN address.
 - A lost WebGL context sets a fallback that lasts for the browser tab. A failed load lasts until reload.
 - The canvas draws on demand. A 30 fps ticker drives Kiri's idle and stops under reduced motion, in a hidden
   tab, or when the stage is scrolled away.
-- No external assets: the grey-box is built from primitives. Any asset added later must resolve through
+- No external assets: the scenes are grey-boxes built from primitives. Any asset added later must resolve through
   `import.meta.env.BASE_URL`, and must not come from a CDN.
 
 ## Deploy target

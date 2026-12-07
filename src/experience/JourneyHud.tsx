@@ -1,5 +1,5 @@
 /** The HTML controls over the canvas. No 3D imports: every interaction here works without the pointer. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TodoMark } from '../components/accessibility/Value.tsx';
 import { MuteToggle } from '../components/navigation/Settings.tsx';
 import { BUILT_3D } from '../data/chapters.ts';
@@ -27,6 +27,12 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
   const root = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const shot = STOPS[stop]!;
+  const [more, setMore] = useState(false);
+  /** On a phone the extra controls fold away again once one is used. */
+  const choose = (next: Panel) => {
+    setMore(false);
+    setPanel(next);
+  };
   const chapter = content.chapters.find((c) => c.id === shot.chapter)!;
   const exhibit = content.projects[0]!;
   const open = panel && panel !== 'kiri' && panel !== 'map' ? CARDS[panel] : null;
@@ -39,6 +45,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
     const opener = root.current?.querySelector<HTMLElement>(`[data-opener="${panel}"]`);
     setPanel(null);
     opener?.focus({ preventScroll: true });
+    if (document.activeElement !== opener) root.current?.querySelector<HTMLElement>('[data-more]')?.focus({ preventScroll: true });
   };
 
   const latest = useRef({ panel, close, caseStudyOpen, onExit, dispatch, setPanel });
@@ -74,7 +81,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
           {chapter.label} · view {stop + 1} of {STOPS.length}
         </p>
         <p className="font-display text-xl">{shot.title}</p>
-        <p className="text-sm text-mist">{shot.caption}</p>
+        <p className="text-sm text-mist max-[479px]:sr-only">{shot.caption}</p>
       </div>
 
       <div className="flex min-h-0 flex-col items-start gap-2">
@@ -129,30 +136,42 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
             </button>
           </nav>
         )}
+        {/* Under 480px the controls collapse to one short bar, so they stay clear of the focal object. */}
         <div role="group" aria-label="Journey controls" className="flex flex-wrap gap-2">
+          {(shot.cards || shot.id === 'pedestal') && (
+            <div className="flex w-full flex-wrap gap-2 min-[480px]:contents">
+              {shot.cards?.map((id) => (
+                <button key={id} data-opener={id} type="button" className="btn hud-btn" aria-expanded={panel === id} onClick={() => setPanel(id)}>
+                  {CARDS[id].button}
+                </button>
+              ))}
+              {shot.id === 'pedestal' && (
+                <ProjectLink slug={exhibit.slug} className="btn btn-primary">
+                  Open case study: {textOf(exhibit.name)}
+                </ProjectLink>
+              )}
+            </div>
+          )}
           <button type="button" className="btn hud-btn" aria-disabled={stop === 0} onClick={() => dispatch({ type: 'previous' })}>
-            <span aria-hidden="true">←&nbsp;</span>Previous view
+            <span aria-hidden="true">←</span>
+            <span className="max-[479px]:sr-only">&nbsp;Previous view</span>
           </button>
           <button type="button" className="btn hud-btn" aria-disabled={stop === STOPS.length - 1} onClick={() => dispatch({ type: 'next' })}>
-            Next view<span aria-hidden="true">&nbsp;→</span>
+            <span className="max-[479px]:sr-only">Next view&nbsp;</span>
+            <span aria-hidden="true">→</span>
           </button>
-          {shot.cards?.map((id) => (
-            <button key={id} data-opener={id} type="button" className="btn hud-btn" aria-expanded={panel === id} onClick={() => setPanel(id)}>
-              {CARDS[id].button}
+          <button data-more type="button" className="btn hud-btn min-[480px]:hidden" aria-expanded={more} onClick={() => setMore(!more)}>
+            More
+          </button>
+          <div className={`${more ? 'flex' : 'hidden'} order-first w-full flex-wrap gap-2 min-[480px]:order-none min-[480px]:contents`}>
+            <button data-opener="kiri" type="button" className="btn hud-btn" aria-expanded={panel === 'kiri'} onClick={() => choose('kiri')}>
+              Talk to Kiri
             </button>
-          ))}
-          {shot.id === 'pedestal' && (
-            <ProjectLink slug={exhibit.slug} className="btn btn-primary">
-              Open case study: {textOf(exhibit.name)}
-            </ProjectLink>
-          )}
-          <button data-opener="kiri" type="button" className="btn hud-btn" aria-expanded={panel === 'kiri'} onClick={() => setPanel('kiri')}>
-            Talk to Kiri
-          </button>
-          <button data-opener="map" type="button" className="btn hud-btn" aria-expanded={panel === 'map'} onClick={() => setPanel(panel === 'map' ? null : 'map')}>
-            Map (M)
-          </button>
-          <MuteToggle className="hud-btn rounded-sm border border-stone px-3" />
+            <button data-opener="map" type="button" className="btn hud-btn" aria-expanded={panel === 'map'} onClick={() => choose(panel === 'map' ? null : 'map')}>
+              Map (M)
+            </button>
+            <MuteToggle className="hud-btn rounded-sm border border-stone px-3" />
+          </div>
         </div>
         <p className="hidden rounded-sm bg-void/85 px-2 text-sm text-mist sm:block">
           Keys while the 3D view is focused: ← → change view, M map. Esc closes a panel, then exits 3D.
