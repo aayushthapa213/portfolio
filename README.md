@@ -66,3 +66,17 @@ Runtime: `react`, `react-dom`, `zustand`, and for the lazily loaded 3D journey o
 | `zod` | Content validation in scripts and tests; never shipped to the browser |
 | `vitest`, `jsdom` | Unit tests |
 | `@testing-library/react`, `/dom`, `/user-event` | Render tests for keyboard behaviour: Esc, focus trap, focus return |
+
+## 3D assets
+
+`public/models/kiri.glb` is generated from `tools/blender/kiri.py` with Blender 4.5 or newer:
+
+```sh
+blender -b --python tools/blender/kiri.py
+```
+
+The export contract is a single `Kiri` root, feet at the origin, front facing glTF +Z, +Y up, applied
+transforms, a six-joint skin and the `Idle` and `Look` animation clips. The model stays within 8,000
+triangles and 300 KB. The script creates and embeds a 128×128 metallic-roughness map; all geometry,
+materials and previews are original and script-generated, with no third-party assets. The asset is
+self-made and carries no third-party licence.
