@@ -11,12 +11,21 @@ import { JourneyHud, type Panel } from '../../src/experience/JourneyHud.tsx';
 import { renderBudget } from '../../src/experience/tiers.ts';
 import { kiriLines, linesFor } from '../../src/data/kiri.ts';
 import { content } from '../../src/data/content.ts';
+import { KiriModel } from '../../src/experience/scene/KiriModel.tsx';
+import { ModelFallback } from '../../src/experience/scene/ModelFallback.tsx';
 import { experienceStore, readSavedFallback } from '../../src/stores/experienceStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
 
 vi.mock('../../src/experience/ExperienceCanvas.tsx', () => ({
   default: ({ chapter }: { chapter: string | null }) => <div data-testid="canvas">{chapter}</div>,
 }));
+
+const useGLTF = vi.hoisted(() =>
+  vi.fn(() => {
+    throw new Error('404 models/kiri.glb');
+  }),
+);
+vi.mock('@react-three/drei', () => ({ useGLTF }));
 
 const state = () => experienceStore.getState();
 const capable = () =>
@@ -194,6 +203,22 @@ describe('Kiri lines', () => {
     for (const s of STOPS) expect(linesFor(s.id)).toHaveLength(1);
     expect(kiriLines.filter((l) => l.approved).map((l) => l.stopId)).toEqual(['mouth']);
     expect(linesFor('nowhere')).toEqual([]);
+  });
+});
+
+describe('missing kiri.glb', () => {
+  it('shows the placeholder, keeps 3D on, and never asks for Draco', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    state().enter3d();
+    render(
+      <ModelFallback fallback={<p>placeholder</p>}>
+        <KiriModel animate cue="a" />
+      </ModelFallback>,
+    );
+    expect(screen.getByText('placeholder')).toBeTruthy();
+    expect(useGLTF).toHaveBeenCalledWith('/models/kiri.glb', false, true);
+    expect(state()).toMatchObject({ mode: '3d', fallback2d: false });
+    vi.restoreAllMocks();
   });
 });
 

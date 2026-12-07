@@ -41,4 +41,8 @@ console.log(`Total:   ${kb(total)} (limit ${TOTAL_LIMIT / 1024} KB)`);
 let failed = false;
 if (initialTotal > INITIAL_LIMIT) { console.error('FAIL: initial JS over budget'); failed = true; }
 if (total > TOTAL_LIMIT) { console.error('FAIL: total JS over budget'); failed = true; }
+if (files.some((f) => readFileSync(join(DIST, f), 'utf8').includes('gstatic'))) {
+  console.error('FAIL: a CDN address (gstatic) is in the build');
+  failed = true;
+}
 process.exit(failed ? 1 : 0);
