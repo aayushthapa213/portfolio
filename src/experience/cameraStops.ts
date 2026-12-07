@@ -44,12 +44,12 @@ export const STOPS: readonly Stop[] = [
   {
     id: 'terrace', scene: 'valley', chapter: 'origins', title: 'The observation terrace',
     caption: 'On the terrace, a viewing instrument points toward the ridges.',
-    position: [0.8, 4.4, -6.4], target: [0, 2.9, -13], kiri: [-1.5, 2.45, -11.8], cards: ['interests'],
+    position: [0.8, 4.4, -6.4], target: [0, 2.9, -13], kiri: [-1.05, 2.45, -12.2], cards: ['interests'],
   },
   {
     id: 'pedestal', scene: 'gallery', chapter: 'creations', title: 'The first exhibit',
     caption: 'One pedestal in a quiet room holds an abstract artefact for the first featured project.',
-    position: [0, 2.1, 4.2], target: [0, 1.35, -1], kiri: [-1.2, 0.45, -0.2],
+    position: [0, 2.1, 4.2], target: [0, 1.35, -1], kiri: [-1.05, 0.45, -0.8],
   },
 ];
 
