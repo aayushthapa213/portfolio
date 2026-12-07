@@ -9,7 +9,7 @@ export interface RenderBudget {
   contactShadow: boolean;
 }
 
-const BALANCED: RenderBudget = { dpr: [1, 1.5], antialias: false, contactShadow: false };
+const BALANCED: RenderBudget = { dpr: [1, 1.25], antialias: false, contactShadow: false };
 const HIGH: RenderBudget = { dpr: [1, 2], antialias: true, contactShadow: true };
 
 export const renderBudget = (quality: Quality): RenderBudget => (quality === 'high' ? HIGH : BALANCED);
