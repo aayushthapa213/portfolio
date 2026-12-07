@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
+import { decideQuality, tierFromSignals } from '../../src/app/boot.ts';
 import { cameraReducer, journeyReducer, keyCommand, startJourney, STOPS, stopForChapter, type JourneyAction } from '../../src/experience/cameraStops.ts';
 import { onContextLost } from '../../src/experience/contextLoss.ts';
 import { JourneyHud, type Panel } from '../../src/experience/JourneyHud.tsx';
@@ -86,8 +87,14 @@ describe('experience store', () => {
     expect(readSavedFallback()).toBe(false);
   });
 
+  it('starts a phone on Balanced unless the visitor saved a choice', () => {
+    const tier = tierFromSignals({ webgl2: true, renderer: 'Adreno (TM) 740', hardwareConcurrency: 8, coarsePointer: true, screenWidth: 390 });
+    expect(decideQuality({ tier, liteParam: false, saved: null })).toBe('balanced');
+    expect(decideQuality({ tier, liteParam: false, saved: 'high' })).toBe('high');
+  });
+
   it('gives each tier a pixel ratio cap', () => {
-    expect(renderBudget('balanced').dpr[1]).toBe(1.5);
+    expect(renderBudget('balanced')).toMatchObject({ dpr: [1, 1.25], antialias: false });
     expect(renderBudget('high').dpr[1]).toBe(2);
   });
 });
@@ -171,7 +178,7 @@ describe('journey controls', () => {
     const talk = screen.getByRole('button', { name: 'Talk to Kiri' });
     await user.click(talk);
     expect(screen.getByRole('region', { name: 'Kiri' }).textContent).toContain('Others begin with a question.');
-    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).not.toContain('TODO');
+    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).toContain('TODO');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('region', { name: 'Kiri' })).toBeNull();
     expect(document.activeElement).toBe(talk);
@@ -199,9 +206,9 @@ describe('journey controls', () => {
 });
 
 describe('Kiri lines', () => {
-  it('gives every stop its own line, all marked unapproved except the plan line', () => {
+  it('gives every stop its own line, all marked unapproved', () => {
     for (const s of STOPS) expect(linesFor(s.id)).toHaveLength(1);
-    expect(kiriLines.filter((l) => l.approved).map((l) => l.stopId)).toEqual(['mouth']);
+    expect(kiriLines.filter((l) => l.approved).map((l) => l.stopId)).toEqual([]);
     expect(linesFor('nowhere')).toEqual([]);
   });
 });
@@ -219,6 +226,22 @@ describe('missing kiri.glb', () => {
     expect(useGLTF).toHaveBeenCalledWith('/models/kiri.glb', false, true);
     expect(state()).toMatchObject({ mode: '3d', fallback2d: false });
     vi.restoreAllMocks();
+  });
+});
+
+describe('slow first frame', () => {
+  it('keeps the veil busy and offers 2D after ten seconds', async () => {
+    vi.useFakeTimers();
+    go('#journey');
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(stage()!.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('status').textContent).toContain('Loading the journey');
+    expect(screen.queryByRole('button', { name: 'Continue in 2D' })).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    act(() => screen.getByRole('button', { name: 'Continue in 2D' }).click());
+    expect(stage()).toBeNull();
+    expect(state().mode).toBe('2d');
+    vi.useRealTimers();
   });
 });
 
