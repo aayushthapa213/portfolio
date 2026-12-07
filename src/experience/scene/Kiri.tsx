@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { gsap } from 'gsap/gsap-core';
 import { useLayoutEffect, useRef } from 'react';
 import type { Group } from 'three';
+import { useExperience } from '../../stores/experienceStore.ts';
 import type { SceneId, Vec3 } from '../cameraStops.ts';
 import { KiriModel } from './KiriModel.tsx';
 import { ModelFallback } from './ModelFallback.tsx';
@@ -70,6 +71,8 @@ export function Kiri({ at, scene, animate, onSelect }: KiriProps) {
   const root = useRef<Group>(null);
   const placed = useRef<SceneId | null>(null);
   const invalidate = useThree((s) => s.invalidate);
+  // The model downloads early but joins after the first frame, so its upload and shaders do not hold the veil.
+  const ready = useExperience((s) => s.sceneReady);
 
   // Glides to the next shot within a scene; appears in place on a new scene or under reduced motion.
   useLayoutEffect(() => {
@@ -92,9 +95,13 @@ export function Kiri({ at, scene, animate, onSelect }: KiriProps) {
       <Hotspot radius={0.8} onSelect={onSelect}>
         {/* A small soft fill so the stone and copper read against the backlight. */}
         <pointLight position={[-0.5, 0.6, 1.1]} color="#ffe2c4" intensity={2.4} distance={3} decay={2} />
-        <ModelFallback fallback={<Primitive animate={animate} />}>
-          <KiriModel animate={animate} cue={at.join()} />
-        </ModelFallback>
+        {ready ? (
+          <ModelFallback fallback={<Primitive animate={animate} />}>
+            <KiriModel animate={animate} cue={at.join()} />
+          </ModelFallback>
+        ) : (
+          <Primitive animate={animate} />
+        )}
       </Hotspot>
     </group>
   );

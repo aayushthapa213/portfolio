@@ -56,7 +56,12 @@ same data in CI.
 - Only `#journey` or the Explore button enters 3D. While it is on, links to built chapters (`BUILT_3D`) move
   the camera; unbuilt chapters and fast-lane pages end it. The HTML view is always rendered below the stage.
 - Three scenes (Prologue, Valley, Gallery stub); only the active one is mounted. Changing scene fades through
-  dark while the camera passes a door; reduced motion cuts. They share the one lazy chunk.
+  dark while the camera passes a door; reduced motion cuts.
+- Each scene is its own chunk, listed in `experience/scene/registry.ts`; a new scene adds one line there. The
+  scenes either side of a stop are fetched in advance, and the old scene stays behind the dark threshold until
+  the next has arrived. three and the shared parts stay in the main 3D chunk.
+- The loading veil lifts after the first drawn frame and offers 2D after ten seconds. `kiri.glb` is preloaded
+  but joins after that frame. `?perf` records `fa:*` performance marks.
 - `public/models/kiri.glb` is optional. `ModelFallback` keeps the placeholder if it is missing or broken.
   Draco stays off, and `vite.config.ts` strips drei's unused decoder CDN address.
 - A lost WebGL context sets a fallback that lasts for the browser tab. A failed load lasts until reload.
