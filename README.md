@@ -8,12 +8,18 @@ portfolio itself: projects, skills, background, résumé and contact, readable a
 | Phase | Scope | State |
 |---|---|---|
 | 1 | 2D portfolio shell | Built; most owner content still pending |
-| 2 | 3D foundation (canvas, one grey-box scene, fallback) | Not started |
+| 2 | 3D foundation (canvas, one grey-box scene, fallback) | Built; not yet tested across devices |
 | 3 to 5 | Vertical slice, remaining chapters, polish and release | Not started |
 
 Unapproved content shows as `TODO — OWNER INPUT REQUIRED`. The site is not ready for release while any of
-those remain. There is no 3D scene and no audio yet. Accessibility has not been checked with automated
-tooling or on real devices.
+those remain. The only 3D scene is a grey-box Prologue, and there is no audio yet. Accessibility has not been
+checked with automated tooling or assistive technology.
+
+## The 3D journey
+
+**Explore the Journey** (or `#journey`) opens it when the device has hardware WebGL2 and quality is not Lite.
+Otherwise the same content shows in 2D. On-screen buttons change the view, talk to Kiri, open the map and exit.
+While the 3D view is focused, the arrow keys and `M` also work; `Esc` closes one layer, then exits.
 
 ## Run
 
@@ -43,11 +49,18 @@ for facts the owner has approved. A private repository never carries a URL.
 
 ## Dependencies
 
-Runtime: `react`, `react-dom`, `zustand`.
+Runtime: `react`, `react-dom`, `zustand`, and for the lazily loaded 3D journey only:
+
+| 3D dependency | Why |
+|---|---|
+| `three` | WebGL renderer and scene graph |
+| `@react-three/fiber` | The scene as React components, with disposal on unmount |
+| `@react-three/drei` | `ContactShadows`, the soft ground shadow on High quality |
+| `gsap` | Camera moves between shots (core only). GreenSock's standard "no charge" licence, not an OSI licence |
 
 | Dev dependency | Why |
 |---|---|
-| `vite`, `@vitejs/plugin-react`, `typescript`, `@types/*` | Build and type checking |
+| `vite`, `@vitejs/plugin-react`, `typescript`, `@types/*` | Build and type checking (`@types/three` for the scene) |
 | `tailwindcss`, `@tailwindcss/vite` | Styling and design tokens |
 | `eslint`, `@eslint/js`, `typescript-eslint` | Lint and import boundaries |
 | `zod` | Content validation in scripts and tests; never shipped to the browser |

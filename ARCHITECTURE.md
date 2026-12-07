@@ -6,7 +6,8 @@ A static single-page app. No backend, no router library.
 
 ```text
 src/
-  app/          entry, App, routes, opening screen, capability detection, error boundary
+  app/          entry, App, routes, opening screen, capability detection, error boundary, ExperienceHost
+  experience/   the lazy 3D chunk: canvas, scene, camera stops, HTML journey controls
   components/   navigation, overlays (dialog), buttons, accessibility helpers, page frame
   features/     projects, skills, resume, contact, chapter-map
   data/         typed content, read helpers (select.ts), validation schema (schema.ts)
@@ -19,7 +20,7 @@ tests/unit/     content, state, routes, render smoke tests
 ```
 
 ESLint enforces the direction of imports: `data` imports nothing else, `stores` and `utils` may read `data`,
-UI folders never import `app`, 3D packages or the zod schema.
+UI folders never import `app`, 3D packages or the zod schema. Only `experience` imports 3D packages.
 
 ## Data flow
 
@@ -37,23 +38,28 @@ same data in CI.
 | `#chapters`, `#chapters/ID` | Chapter map, 2D chapter view |
 | `#resume`, `#resume/print` | Résumé, printable résumé |
 | `#contact` | Contact |
+| `#journey` | 3D stage above the Prologue text; the text alone when 3D is not allowed |
 
 ## State boundaries
 
 - **URL:** current view and open case study.
-- **experienceStore:** current chapter, intro done, mute, quality, device tier, reduced motion, whether 3D is allowed.
+- **experienceStore:** current chapter, intro done, mute, quality, device tier, reduced motion, whether 3D is
+  allowed, 2D/3D mode, session fallback, notice, scene ready.
+- **ExperienceCanvas:** camera stop and open panel.
 - **uiStore:** mobile menu.
 - Everything else is local component state.
 
-## Where 3D plugs in (Phase 2)
+## The 3D layer
 
-- New code goes in `src/experience/`, loaded with `React.lazy` after first paint, and only when
-  `experienceStore.canRender3d` is true. It is the only folder that will import 3D packages.
-- The scene reads the chapter from the route or `experienceStore`, using the same chapter IDs
-  (`data/types.ts`) and hash routes as the 2D views.
-- The HTML views stay as the fallback and the source of all text.
-- `app/boot.ts` already detects WebGL2, weak or software renderers, `?lite=1` and reduced motion.
-- A lost WebGL context or failed chunk load must leave the 2D views working.
+- `app/ExperienceHost.tsx` lazy-loads `experience/ExperienceCanvas.tsx`. Nothing else pulls in 3D packages,
+  so they stay out of the initial bundle.
+- Only `#journey` or the Explore button enters 3D. While it is on, chapter links move the camera; fast-lane
+  pages end it. The HTML view is always rendered below the stage.
+- A lost WebGL context sets a fallback that lasts for the browser tab. A failed load lasts until reload.
+- The canvas draws on demand. A 30 fps ticker drives Kiri's idle and stops under reduced motion, in a hidden
+  tab, or when the stage is scrolled away.
+- No external assets: the grey-box is built from primitives. Any asset added later must resolve through
+  `import.meta.env.BASE_URL`, and must not come from a CDN.
 
 ## Deploy target
 
