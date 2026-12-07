@@ -3,27 +3,12 @@
  * Warm key from the valley, cool fill from the cave, a faint rim, light fog. One red beacon.
  * R3F disposes the geometries and materials declared in JSX when the scene unmounts.
  */
-import { useThree } from '@react-three/fiber';
-import { useLayoutEffect, useMemo, useRef } from 'react';
-import { BackSide, Color, Float32BufferAttribute, Object3D, SphereGeometry, type InstancedMesh } from 'three';
+import { useLayoutEffect, useMemo } from 'react';
+import { BackSide, Color, Float32BufferAttribute, SphereGeometry } from 'three';
+import { Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
 
 const HAZE = '#a9b4bd';
 const SIGNAL = '#e5483b';
-
-interface Item {
-  position: [number, number, number];
-  scale: [number, number, number];
-  rotation: [number, number, number];
-}
-
-/** Fixed seed: the composition is the same on every visit. */
-function seeded(seed: number) {
-  let s = seed;
-  return (min = 0, max = 1) => {
-    s = (s * 16807) % 2147483647;
-    return min + ((s - 1) / 2147483646) * (max - min);
-  };
-}
 
 function caveRocks(): Item[] {
   const r = seeded(7);
@@ -65,34 +50,8 @@ function valleyTrees(): Item[] {
   });
 }
 
-function Instances({ items, color, shape }: { items: Item[]; color: string; shape: 'rock' | 'tree' }) {
-  const mesh = useRef<InstancedMesh>(null);
-  const invalidate = useThree((s) => s.invalidate);
-  useLayoutEffect(() => {
-    const m = mesh.current;
-    if (!m) return;
-    const o = new Object3D();
-    items.forEach((item, i) => {
-      o.position.set(...item.position);
-      o.scale.set(...item.scale);
-      o.rotation.set(...item.rotation);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.instanceMatrix.needsUpdate = true;
-    m.computeBoundingSphere();
-    invalidate();
-  }, [items, invalidate]);
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, items.length]}>
-      {shape === 'rock' ? <dodecahedronGeometry args={[1]} /> : <coneGeometry args={[1, 1, 6]} />}
-      <meshStandardMaterial color={color} roughness={0.95} flatShading />
-    </instancedMesh>
-  );
-}
-
 /** Gradient sky: warm at the horizon, cool overhead. */
-function Sky() {
+export function Sky() {
   const geometry = useMemo(() => {
     const g = new SphereGeometry(180, 24, 16);
     const horizon = new Color('#f3d3a4');
@@ -129,6 +88,7 @@ const CAIRN = [[0.2, 0.62, 0.4], [0.56, 0.46, 0.32], [0.86, 0.32, 0.26]] as cons
 export function PrologueScene() {
   const rocks = useMemo(caveRocks, []);
   const trees = useMemo(valleyTrees, []);
+  const material = useSharedMaterial();
   return (
     <>
       <color attach="background" args={['#080b12']} />
@@ -163,8 +123,8 @@ export function PrologueScene() {
         </mesh>
       ))}
 
-      <Instances items={rocks} color="#3a3e4a" shape="rock" />
-      <Instances items={trees} color="#31462f" shape="tree" />
+      <Instances items={rocks} color="#3a3e4a" shape="rock" material={material} />
+      <Instances items={trees} color="#31462f" shape="tree" material={material} />
 
       {RIDGES.map(([x, z, height, radius, color]) => (
         <mesh key={`${x}:${z}`} position={[x, height / 2 - 0.5, z]} rotation={[0, x, 0]}>

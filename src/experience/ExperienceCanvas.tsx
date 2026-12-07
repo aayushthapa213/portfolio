@@ -1,17 +1,23 @@
-/** The lazy 3D chunk: one canvas, the Prologue scene and its HTML controls. */
+/** The lazy 3D chunk: one canvas, the active scene and its HTML controls. */
 import { ContactShadows } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ChapterId } from '../data/types.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
-import { cameraReducer, STOPS, stopForChapter } from './cameraStops.ts';
+import { journeyReducer, startJourney, STOPS, stopForChapter, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
 import { onContextLost } from './contextLoss.ts';
 import { JourneyHud, type Panel } from './JourneyHud.tsx';
 import { CameraRig } from './scene/CameraRig.tsx';
 import { Kiri } from './scene/Kiri.tsx';
 import { PrologueScene } from './scene/PrologueScene.tsx';
 import { Ticker } from './scene/Ticker.tsx';
+import { ValleyScene } from './scene/ValleyScene.tsx';
 import { renderBudget } from './tiers.ts';
+
+/** How long the screen takes to darken before the next scene is mounted. */
+const FADE_MS = 550;
+
+const SHADOW_AT: Record<SceneId, Vec3> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1] };
 
 /** Reports the first drawn frame, so the loading veil can lift. */
 function SceneReady() {
@@ -37,7 +43,7 @@ function ContextLossGuard() {
 }
 
 interface Props {
-  /** Chapter named by the route; null leaves the camera where it is. */
+  /** Chapter named by the route; null (a case study) leaves the camera where it is. */
   chapter: ChapterId | null;
   caseStudyOpen: boolean;
   onExit: () => void;
@@ -47,13 +53,32 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
   const quality = useExperience((s) => s.quality);
   const reducedMotion = useExperience((s) => s.reducedMotion);
   const budget = renderBudget(quality);
-  const [stop, dispatch] = useReducer(cameraReducer, chapter ? stopForChapter(chapter) : 0);
+  const [journey, send] = useReducer(journeyReducer, startJourney((chapter && stopForChapter(chapter)) || 0));
   const [panel, setPanel] = useState<Panel>(null);
+  const { stop, shown } = journey;
+  const scene = STOPS[shown]!.scene;
+
+  const dispatch = useCallback((action: CameraAction) => send({ ...action, instant: reducedMotion }), [reducedMotion]);
+
+  // Returning from a case study restores the same chapter, which must not move the camera.
+  const routed = useRef(chapter);
+  useEffect(() => {
+    if (!chapter || chapter === routed.current) return;
+    routed.current = chapter;
+    const index = stopForChapter(chapter);
+    if (index !== null) dispatch({ type: 'goto', index });
+  }, [chapter, dispatch]);
 
   useEffect(() => {
-    if (chapter) dispatch({ type: 'goto', index: stopForChapter(chapter) });
-  }, [chapter]);
+    if (stop === shown) return;
+    const timer = window.setTimeout(() => send({ type: 'swap' }), FADE_MS);
+    return () => window.clearTimeout(timer);
+  }, [stop, shown]);
 
+  useEffect(() => experienceStore.getState().setChapter(STOPS[stop]!.chapter), [stop]);
+
+  // Cards belong to their shot, and nothing stays open under a case study.
+  useEffect(() => setPanel((p) => (p === 'map' ? p : null)), [stop]);
   useEffect(() => {
     if (caseStudyOpen) setPanel(null);
   }, [caseStudyOpen]);
@@ -68,17 +93,27 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
           frameloop="demand"
           dpr={budget.dpr}
           gl={{ antialias: budget.antialias, powerPreference: 'high-performance' }}
-          camera={{ position: STOPS[stop]!.position, fov: 42, near: 0.1, far: 300 }}
+          camera={{ position: STOPS[shown]!.position, fov: 42, near: 0.1, far: 300 }}
         >
-          <CameraRig stop={stop} reducedMotion={reducedMotion} />
-          <PrologueScene />
+          <CameraRig journey={journey} reducedMotion={reducedMotion} />
+          {/* Only the active scene is mounted; leaving it disposes its geometry and materials. */}
+          {scene === 'prologue' && <PrologueScene />}
+          {scene === 'valley' && <ValleyScene onCard={setPanel} />}
           <Kiri animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
-          {budget.contactShadow && <ContactShadows position={[1.5, 0.05, -2]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />}
+          {budget.contactShadow && (
+            <ContactShadows key={scene} position={SHADOW_AT[scene]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
+          )}
           {!reducedMotion && <Ticker />}
           <ContextLossGuard />
           <SceneReady />
         </Canvas>
       </div>
+      {/* The threshold between scenes fades through dark, never through white. */}
+      <div
+        aria-hidden="true"
+        data-testid="threshold"
+        className={`pointer-events-none absolute inset-0 bg-void transition-opacity duration-500 ${stop === shown ? 'opacity-0' : 'opacity-100'}`}
+      />
       <JourneyHud stop={stop} dispatch={dispatch} panel={panel} setPanel={setPanel} caseStudyOpen={caseStudyOpen} onExit={onExit} />
     </>
   );

@@ -5,9 +5,10 @@ import { content } from '../data/content.ts';
 import { kiriLines } from '../data/kiri.ts';
 import { uiStore } from '../stores/uiStore.ts';
 import { chapterHash } from '../utils/nav.ts';
-import { keyCommand, STOPS, type CameraAction } from './cameraStops.ts';
+import { keyCommand, STOPS, type CameraAction, type CardId } from './cameraStops.ts';
+import { CARDS } from './StoryCard.tsx';
 
-export type Panel = 'kiri' | 'map' | null;
+export type Panel = 'kiri' | 'map' | CardId | null;
 
 interface Props {
   stop: number;
@@ -20,14 +21,19 @@ interface Props {
 
 export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onExit }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const kiriButton = useRef<HTMLButtonElement>(null);
-  const mapButton = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLElement>(null);
   const shot = STOPS[stop]!;
+  const chapter = content.chapters.find((c) => c.id === shot.chapter)!;
+  const open = panel && panel !== 'kiri' && panel !== 'map' ? CARDS[panel] : null;
+
+  useEffect(() => {
+    if (open) card.current?.focus({ preventScroll: true });
+  }, [open]);
 
   const close = () => {
-    const opener = panel === 'kiri' ? kiriButton : mapButton;
+    const opener = root.current?.querySelector<HTMLElement>(`[data-opener="${panel}"]`);
     setPanel(null);
-    opener.current?.focus({ preventScroll: true });
+    opener?.focus({ preventScroll: true });
   };
 
   const latest = useRef({ panel, close, caseStudyOpen, onExit, dispatch, setPanel });
@@ -60,7 +66,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
     <div ref={root} className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-2 p-3 sm:p-5 [&>*]:pointer-events-auto">
       <div className="hud-panel max-w-sm self-start" aria-live="polite">
         <p className="eyebrow">
-          Prologue · view {stop + 1} of {STOPS.length}
+          {chapter.label} · view {stop + 1} of {STOPS.length}
         </p>
         <p className="font-display text-xl">{shot.title}</p>
         <p className="text-sm text-mist">{shot.caption}</p>
@@ -86,6 +92,15 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
             </section>
           )}
         </div>
+        {open && (
+          <section ref={card} tabIndex={-1} aria-label={open.title} className="hud-panel min-h-0 max-w-md overflow-y-auto">
+            <p className="font-display text-xl">{open.title}</p>
+            {open.body()}
+            <button type="button" className="btn mt-2" onClick={close}>
+              Close card
+            </button>
+          </section>
+        )}
         {panel === 'map' && (
           <nav aria-label="Journey map" className="hud-panel min-h-0 overflow-y-auto">
             <ol>
@@ -109,10 +124,15 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
           <button type="button" className="btn hud-btn" aria-disabled={stop === STOPS.length - 1} onClick={() => dispatch({ type: 'next' })}>
             Next view<span aria-hidden="true">&nbsp;→</span>
           </button>
-          <button ref={kiriButton} type="button" className="btn hud-btn" aria-expanded={panel === 'kiri'} onClick={() => setPanel('kiri')}>
+          {shot.cards?.map((id) => (
+            <button key={id} data-opener={id} type="button" className="btn hud-btn" aria-expanded={panel === id} onClick={() => setPanel(id)}>
+              {CARDS[id].button}
+            </button>
+          ))}
+          <button data-opener="kiri" type="button" className="btn hud-btn" aria-expanded={panel === 'kiri'} onClick={() => setPanel('kiri')}>
             Talk to Kiri
           </button>
-          <button ref={mapButton} type="button" className="btn hud-btn" aria-expanded={panel === 'map'} onClick={() => setPanel(panel === 'map' ? null : 'map')}>
+          <button data-opener="map" type="button" className="btn hud-btn" aria-expanded={panel === 'map'} onClick={() => setPanel(panel === 'map' ? null : 'map')}>
             Map (M)
           </button>
         </div>

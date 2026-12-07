@@ -9,3 +9,6 @@ export const chapters: Chapter[] = [
   { id: 'horizon', label: 'Chapter 05', title: 'The Quiet Horizon', purpose: 'Values, interests and future direction.' },
   { id: 'finale', label: 'Finale', title: 'The Meeting Place', purpose: 'Summary, résumé, contact and social links.' },
 ];
+
+/** Chapters that have a 3D scene so far. The others are read as HTML. */
+export const BUILT_3D: readonly Chapter['id'][] = ['prologue', 'origins', 'creations'];

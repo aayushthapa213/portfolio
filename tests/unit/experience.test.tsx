@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
-import { cameraReducer, keyCommand, STOPS, stopForChapter } from '../../src/experience/cameraStops.ts';
+import { cameraReducer, journeyReducer, keyCommand, startJourney, STOPS, stopForChapter, type JourneyAction } from '../../src/experience/cameraStops.ts';
 import { onContextLost } from '../../src/experience/contextLoss.ts';
 import { JourneyHud, type Panel } from '../../src/experience/JourneyHud.tsx';
 import { renderBudget } from '../../src/experience/tiers.ts';
@@ -91,7 +91,30 @@ describe('camera stops', () => {
 
   it('maps chapters to shots', () => {
     expect(stopForChapter('prologue')).toBe(0);
-    expect(stopForChapter('finale')).toBe(STOPS.length - 1);
+    expect(stopForChapter('finale')).toBeNull();
+  });
+
+  it('walks the Prologue, Valley and Terrace and back, fading only between scenes', () => {
+    let j = startJourney(0);
+    const ids = () => [STOPS[j.stop]!.id, STOPS[j.shown]!.id];
+    const act = (a: JourneyAction) => (j = journeyReducer(j, a));
+    act({ type: 'next' });
+    expect(ids()).toEqual(['signal', 'signal']);
+    act({ type: 'next' });
+    expect(ids()).toEqual(['valley', 'signal']); // the scene has not swapped yet
+    act({ type: 'swap' });
+    expect(ids()).toEqual(['valley', 'valley']);
+    act({ type: 'next' });
+    expect(ids()).toEqual(['terrace', 'terrace']);
+    act({ type: 'previous' });
+    act({ type: 'previous' });
+    expect(ids()).toEqual(['signal', 'valley']);
+    act({ type: 'next' }); // turning back mid-fade cancels it
+    expect(ids()).toEqual(['valley', 'valley']);
+  });
+
+  it('cuts instantly under reduced motion', () => {
+    expect(journeyReducer(startJourney(1), { type: 'next', instant: true })).toEqual({ stop: 2, shown: 2 });
   });
 
   it('keeps arrows and M to the focused stage, and ignores modifiers, fields and dialogs', () => {
@@ -145,7 +168,7 @@ describe('journey controls', () => {
     render(<Hud onExit={() => {}} />);
     screen.getByRole('button', { name: 'Talk to Kiri' }).focus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByText(/view 2 of 3/)).toBeTruthy();
+    expect(screen.getByText(/view 2 of/)).toBeTruthy();
     await user.keyboard('m');
     expect(screen.getByRole('navigation', { name: 'Journey map' })).toBeTruthy();
   });
