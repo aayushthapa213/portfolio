@@ -1,0 +1,22 @@
+import { TodoMark } from '../../components/accessibility/Value.tsx';
+import { ButtonLink } from '../../components/buttons/ButtonLink.tsx';
+import { content } from '../../data/content.ts';
+import { valueOf } from '../../data/select.ts';
+
+export function ResumeActions() {
+  const pdf = valueOf(content.profile.resumePdf);
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      {pdf ? (
+        <ButtonLink href={pdf} primary>
+          Download résumé (PDF)
+        </ButtonLink>
+      ) : (
+        <p>
+          Résumé PDF: <TodoMark />
+        </p>
+      )}
+      <ButtonLink href="#resume/print">Printable résumé</ButtonLink>
+    </div>
+  );
+}

@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-void font-sans text-warm antialiased;
+    line-height: 1.6;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-cobalt-tint);
+    outline-offset: 3px;
+  }
+  /* Headings and main take focus on view changes; they are not controls. */
+  h1:focus,
+  main:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-5xl px-5 sm:px-8;
+  }
+  .eyebrow {
+    @apply mb-1 text-xs tracking-[0.2em] text-mist uppercase;
+  }
+  .section-heading {
+    @apply mt-12 mb-4 border-l-2 border-signal pl-3 font-display text-2xl;
+  }
+  .sub-heading {
+    @apply mb-2 font-display text-lg;
+  }
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-sm border border-stone px-5 py-2 text-warm transition-colors hover:border-warm hover:bg-midnight;
+  }
+  .btn-primary {
+    @apply border-warm bg-warm font-semibold text-void hover:bg-cobalt-tint hover:text-void;
+  }
+  .nav-link {
+    @apply flex min-h-11 items-center border-b-2 border-transparent px-3 text-mist hover:text-warm aria-[current=page]:border-cobalt aria-[current=page]:text-warm;
+  }
+  .link {
+    @apply text-cobalt-tint underline underline-offset-4 hover:text-warm;
+  }
+  .card {
+    @apply rounded-sm border border-line bg-panel p-6;
+  }
+  a.card {
+    @apply transition-colors hover:border-cobalt;
+  }
+  .status {
+    @apply inline-block rounded-sm border border-stone px-2 py-1 text-sm;
+  }
+  .todo {
+    @apply text-signal-tint;
+    font-size: max(0.75em, 0.875rem);
+    overflow-wrap: anywhere;
+  }
+  .scrim {
+    @apply fixed inset-0 z-30 flex justify-end bg-black/70;
+  }
+  .panel {
+    @apply h-full w-full max-w-2xl overflow-y-auto border-l border-line bg-panel;
+  }
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-40 focus:bg-warm focus:px-4 focus:py-3 focus:text-void;
+  }
+  .hero-sky {
+    background:
+      radial-gradient(ellipse 70% 60% at 82% 62%, #1c2e55 0%, transparent 70%),
+      linear-gradient(#080b12, #0d1422);
+  }
+  .beacon {
+    @apply size-2.5 rounded-full bg-signal;
+    box-shadow: 0 0 24px 8px rgb(229 72 59 / 45%);
+  }
+  .cv h2 {
+    @apply mt-8 mb-3 border-b border-line pb-1 font-display text-2xl;
+  }
+  .cv h3 {
+    @apply mt-4 font-semibold;
+  }
+  .cv dt {
+    @apply mt-3 font-semibold;
+  }
+  .cv-line {
+    @apply mt-3 text-sm text-mist;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  .cv,
+  .cv * {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #999 !important;
+  }
+}

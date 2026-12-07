@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../src/app/App.tsx';
+import { content } from '../../src/data/content.ts';
+import { uiStore } from '../../src/stores/uiStore.ts';
+
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', () => {}); // not implemented by jsdom
+  history.replaceState(null, '', '/');
+  uiStore.setState({ menuOpen: false });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const h1s = () => screen.getAllByRole('heading', { level: 1 });
+const go = (hash: string) => {
+  history.replaceState(null, '', hash);
+  render(<App />);
+};
+
+describe('shell', () => {
+  it('shows the name and the five fast-lane destinations', () => {
+    render(<App />);
+    expect(h1s().map((h) => h.textContent)).toEqual(['Aayush Thapa']);
+    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Projects', '#projects'],
+      ['Skills & Background', '#skills'],
+      ['Chapter Map', '#chapters'],
+      ['Résumé', '#resume'],
+      ['Contact', '#contact'],
+    ]);
+    expect(screen.getByRole('link', { name: 'Explore the Journey' }).getAttribute('href')).toBe('#chapters');
+  });
+
+  it('opens a case study and closes it with Esc, returning focus to the trigger', async () => {
+    const user = userEvent.setup();
+    go('#projects');
+    const trigger = screen.getByRole('link', { name: /Open case study.*todo-1/ });
+    await user.click(trigger);
+    const dialog = await screen.findByRole('dialog');
+    expect(location.hash).toBe('#projects/todo-1');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.getAttribute('aria-labelledby')).toBe('case-study-title');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    await user.tab({ shift: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(location.hash).toBe('#projects');
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('opens a deep-linked case study and closes back to the grid', async () => {
+    const user = userEvent.setup();
+    go('#projects/todo-2');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement?.getAttribute('data-project-link')).toBe('todo-2');
+  });
+
+  it('closes the mobile menu on Esc and returns focus to its button', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const button = screen.getByRole('button', { name: 'Menu' });
+    await user.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    await user.keyboard('{Escape}');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('renders approved contact details as links', () => {
+    go('#contact');
+    const hrefs = within(screen.getByRole('main'))
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual([
+      'https://github.com/aayushthapa213',
+      'https://www.linkedin.com/in/aayushthapaa/',
+      'mailto:aayushthapaa213@gmail.com',
+    ]);
+  });
+
+  it.each([
+    '',
+    '#projects',
+    '#skills',
+    '#chapters',
+    ...content.chapters.map((c) => `#chapters/${c.id}`),
+    '#resume',
+    '#resume/print',
+    '#contact',
+  ])('view "%s" has exactly one h1 and no empty or TODO links', (hash) => {
+    go(hash);
+    expect(h1s()).toHaveLength(1);
+    for (const a of document.querySelectorAll('a')) {
+      const href = a.getAttribute('href');
+      expect(href).toBeTruthy();
+      expect(href).not.toMatch(/TODO/);
+    }
+  });
+});

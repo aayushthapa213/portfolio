@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { content } from '../../src/data/content.ts';
+import { countTodos, validateContent } from '../../src/data/schema.ts';
+import { repoUrl, valueOf } from '../../src/data/select.ts';
+import { TODO, type Content } from '../../src/data/types.ts';
+
+const clone = (): Content => structuredClone(content);
+const ok = <T>(value: T) => ({ value, verified: true as const });
+
+describe('content validation', () => {
+  it('accepts the shipped data, TODO placeholders included', () => {
+    expect(validateContent(content)).toEqual([]);
+    expect(countTodos(content)).toBeGreaterThan(0);
+  });
+
+  it('ships only the owner-approved profile facts', () => {
+    const approved = Object.entries(content.profile).filter(([, v]) => v !== TODO);
+    expect(approved.map(([k]) => k).sort()).toEqual(['email', 'github', 'linkedin', 'name']);
+  });
+
+  it('has the Prologue, five chapters and the Finale, in order', () => {
+    expect(content.chapters.map((c) => c.label)).toEqual([
+      'Prologue',
+      'Chapter 01',
+      'Chapter 02',
+      'Chapter 03',
+      'Chapter 04',
+      'Chapter 05',
+      'Finale',
+    ]);
+    const c = clone();
+    c.chapters.pop();
+    expect(validateContent(c).join()).toMatch(/chapters must be exactly/);
+  });
+
+  it('rejects a private repo with a url and never selects it', () => {
+    const c = clone();
+    c.projects[0]!.repo = ok({ visibility: 'private', url: 'https://github.com/x/y' });
+    expect(validateContent(c).join()).toMatch(/private repo/);
+    expect(repoUrl(c.projects[0]!)).toBeNull();
+  });
+
+  it('rejects a liveUrl on a todo-* entry', () => {
+    const c = clone();
+    c.projects[0]!.liveUrl = ok('https://example.com');
+    expect(validateContent(c).join()).toMatch(/placeholder must not carry a liveUrl/);
+  });
+
+  it('rejects unverified wrappers, unknown statuses, unsafe urls and missing evidence', () => {
+    const a = clone() as unknown as { profile: { headline: unknown } };
+    a.profile.headline = { value: 'x', verified: false };
+    expect(validateContent(a)).not.toEqual([]);
+
+    const b = clone() as unknown as { projects: { status: unknown }[] };
+    b.projects[0]!.status = ok('Shipped');
+    expect(validateContent(b)).not.toEqual([]);
+
+    const c = clone();
+    c.profile.linkedin = ok('javascript:alert(1)');
+    expect(validateContent(c)).not.toEqual([]);
+
+    const d = clone();
+    d.skills = [{ name: 'x', evidence: 'Built with', projects: ['nope'], verified: true }];
+    expect(validateContent(d).join()).toMatch(/evidence slug/);
+  });
+
+  it('reads TODO as no value', () => {
+    expect(valueOf(TODO)).toBeNull();
+    expect(valueOf(ok('a'))).toBe('a');
+  });
+});

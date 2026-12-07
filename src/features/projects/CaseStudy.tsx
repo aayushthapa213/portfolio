@@ -1,0 +1,79 @@
+import { ExternalLink } from '../../components/accessibility/ExternalLink.tsx';
+import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
+import { Dialog } from '../../components/overlays/Dialog.tsx';
+import { repoUrl, textOf, valueOf } from '../../data/select.ts';
+import type { Project } from '../../data/types.ts';
+import { closeProject } from '../../utils/nav.ts';
+
+const SECTIONS = [
+  ['summary', 'Purpose'],
+  ['contribution', 'My contribution'],
+  ['stack', 'Technology'],
+  ['problem', 'Problem'],
+  ['implementation', 'Implementation'],
+  ['architecture', 'Architecture'],
+  ['decisions', 'Key decisions'],
+  ['tradeoffs', 'Trade-offs'],
+  ['limitations', 'Limitations'],
+  ['nextSteps', 'Next steps'],
+] as const;
+
+function Links({ project }: { project: Project }) {
+  const code = repoUrl(project);
+  const live = valueOf(project.liveUrl);
+  const isPrivate = valueOf(project.repo)?.visibility === 'private';
+  return (
+    <ul className="mt-4 flex flex-wrap gap-x-6">
+      <li className="flex min-h-11 flex-wrap items-center gap-2">
+        {code ? <ExternalLink href={code}>Repository</ExternalLink> : <>Repository: {isPrivate ? 'private' : <TodoMark />}</>}
+      </li>
+      <li className="flex min-h-11 flex-wrap items-center gap-2">
+        {live ? (
+          <ExternalLink href={live}>Live demo</ExternalLink>
+        ) : (
+          <>
+            Live demo: <TodoMark />
+          </>
+        )}
+      </li>
+    </ul>
+  );
+}
+
+export function CaseStudy({ project }: { project: Project }) {
+  const media = valueOf(project.media);
+  return (
+    <Dialog
+      titleId="case-study-title"
+      onClose={closeProject}
+      returnFocus={() => document.querySelector<HTMLElement>(`[data-project-link="${project.slug}"]`)}
+    >
+      <p className="eyebrow">Case study · {project.slug}</p>
+      <h2 id="case-study-title" className="font-display text-3xl sm:text-4xl">
+        {textOf(project.name)}
+      </h2>
+      <p className="mt-3">
+        <span className="status">Status: {textOf(project.status)}</span>
+      </p>
+      <Links project={project} />
+      <section className="mt-8">
+        <h3 className="sub-heading">Screenshots</h3>
+        {media ? (
+          media.map((m) => (
+            <img key={m.src} src={m.src} alt={m.alt} width={m.width} height={m.height} loading="lazy" className="mb-4 h-auto w-full" />
+          ))
+        ) : (
+          <TodoMark />
+        )}
+      </section>
+      {SECTIONS.map(([key, title]) => (
+        <section key={key} className="mt-8">
+          <h3 className="sub-heading">{title}</h3>
+          <p>
+            <Value field={project[key]} />
+          </p>
+        </section>
+      ))}
+    </Dialog>
+  );
+}

@@ -1,0 +1,16 @@
+@theme {
+  --color-void: #080b12;
+  --color-midnight: #17243b;
+  --color-cobalt: #315cff;
+  --color-signal: #e5483b;
+  --color-warm: #f1f0ea;
+  --color-stone: #777b83;
+  /* Lightened tints for text: the base accents are below 4.5:1 on Void Black. */
+  --color-mist: #b4b8c2;
+  --color-cobalt-tint: #a9baff;
+  --color-signal-tint: #ff9d94;
+  --color-panel: #0f1624;
+  --color-line: #2a3750;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

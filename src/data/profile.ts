@@ -14,8 +14,8 @@ export const profile: Profile = {
   certificates: TODO,
   portrait: TODO,
   github: { value: 'https://github.com/aayushthapa213', verified: true },
-  linkedin: TODO,
-  email: TODO,
+  linkedin: { value: 'https://www.linkedin.com/in/aayushthapaa/', verified: true },
+  email: { value: 'aayushthapaa213@gmail.com', verified: true },
   resumePdf: TODO,
 };
 
