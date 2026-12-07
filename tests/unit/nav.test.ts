@@ -5,7 +5,7 @@ describe('hash routes', () => {
   it('parses the scheme', () => {
     expect(parseHash('')).toEqual({ view: 'home' });
     expect(parseHash('#projects')).toEqual({ view: 'projects', slug: null });
-    expect(parseHash(projectHash('todo-1'))).toEqual({ view: 'projects', slug: 'todo-1' });
+    expect(parseHash(projectHash('buildmypc'))).toEqual({ view: 'projects', slug: 'buildmypc' });
     expect(parseHash('#skills')).toEqual({ view: 'skills' });
     expect(parseHash('#chapters')).toEqual({ view: 'chapters', chapter: null });
     expect(parseHash(chapterHash('craft'))).toEqual({ view: 'chapters', chapter: 'craft' });

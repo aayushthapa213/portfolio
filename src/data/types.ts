@@ -40,6 +40,11 @@ export interface EducationEntry {
   end: Approved<string>;
 }
 
+export interface RepoLink {
+  name: string;
+  url: string;
+}
+
 export const PROJECT_STATUSES = ['Completed', 'Prototype', 'Experiment', 'Concept'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
@@ -52,8 +57,8 @@ export interface Project {
   contribution: Approved<string>;
   stack: Approved<string[]>;
   media: Approved<Media[]>;
-  /** A private repository never carries a url. */
-  repo: Approved<{ visibility: 'public' | 'private'; url?: string }>;
+  /** Private repositories never carry URLs. A grouped project may link multiple public repositories. */
+  repo: Approved<{ visibility: 'public' | 'private'; url?: string; links?: RepoLink[] }>;
   /** Only for a deployment that works. */
   liveUrl: Approved<string>;
   problem: Approved<string>;

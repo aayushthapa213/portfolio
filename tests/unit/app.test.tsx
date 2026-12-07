@@ -40,13 +40,14 @@ describe('shell', () => {
   it('opens a case study and closes it with Esc, returning focus to the trigger', async () => {
     const user = userEvent.setup();
     go('#projects');
-    const trigger = screen.getByRole('link', { name: /Open case study.*todo-1/ });
+    const trigger = screen.getByRole('link', { name: /Open case study.*buildmypc/ });
     await user.click(trigger);
     const dialog = await screen.findByRole('dialog');
-    expect(location.hash).toBe('#projects/todo-1');
+    expect(location.hash).toBe('#projects/buildmypc');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.getAttribute('aria-labelledby')).toBe('case-study-title');
     expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(dialog.textContent).toContain('Private repository');
 
     await user.tab({ shift: true });
     expect(dialog.contains(document.activeElement)).toBe(true);
@@ -59,11 +60,22 @@ describe('shell', () => {
 
   it('opens a deep-linked case study and closes back to the grid', async () => {
     const user = userEvent.setup();
-    go('#projects/todo-2');
+    go('#projects/lamjung-drop');
     expect(screen.getByRole('dialog')).toBeTruthy();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(document.activeElement?.getAttribute('data-project-link')).toBe('todo-2');
+    expect(document.activeElement?.getAttribute('data-project-link')).toBe('lamjung-drop');
+  });
+
+  it('links all public repositories in the ML experiments case study', () => {
+    go('#projects/ml-data-experiments');
+    const dialog = screen.getByRole('dialog');
+    const links = within(dialog).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      'https://github.com/aayushthapa213/Sentiment_Analysis',
+      'https://github.com/aayushthapa213/TimeSeries-Forecasting-ARIMA-LSTM',
+      'https://github.com/aayushthapa213/Handwritten-Letter-Classifier',
+    ]);
   });
 
   it('closes the mobile menu on Esc and returns focus to its button', async () => {

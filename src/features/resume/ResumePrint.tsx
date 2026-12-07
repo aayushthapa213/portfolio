@@ -1,6 +1,6 @@
 import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
 import { content } from '../../data/content.ts';
-import { findProject, repoUrl, skillsByEvidence, textOf, valueOf } from '../../data/select.ts';
+import { findProject, repoLinks, skillsByEvidence, textOf, valueOf } from '../../data/select.ts';
 import { EVIDENCE_LABELS } from '../../data/types.ts';
 
 /** The résumé as one printable page, built from the same data as the site. */
@@ -58,7 +58,7 @@ export function ResumePrint() {
             <p>
               <Value field={p.stack} />
             </p>
-            {[repoUrl(p), valueOf(p.liveUrl)].map((url) => url && <p key={url}>{url}</p>)}
+            {[...repoLinks(p).map(({ url }) => url), valueOf(p.liveUrl)].map((url) => url && <p key={url}>{url}</p>)}
           </section>
         ))}
 

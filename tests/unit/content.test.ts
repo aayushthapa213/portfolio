@@ -38,10 +38,20 @@ describe('content validation', () => {
     c.projects[0]!.repo = ok({ visibility: 'private', url: 'https://github.com/x/y' });
     expect(validateContent(c).join()).toMatch(/private repo/);
     expect(repoUrl(c.projects[0]!)).toBeNull();
+
+    c.projects[0]!.repo = ok({ visibility: 'private', links: [{ name: 'Repository', url: 'https://github.com/x/y' }] });
+    expect(validateContent(c).join()).toMatch(/private repo/);
+  });
+
+  it('keeps every private project repository URL-free', () => {
+    const privateProjects = content.projects.filter((project) => valueOf(project.repo)?.visibility === 'private');
+    expect(privateProjects.length).toBeGreaterThan(0);
+    expect(privateProjects.every((project) => repoUrl(project) === null)).toBe(true);
   });
 
   it('rejects a liveUrl on a todo-* entry', () => {
     const c = clone();
+    c.projects[0]!.slug = 'todo-test';
     c.projects[0]!.liveUrl = ok('https://example.com');
     expect(validateContent(c).join()).toMatch(/placeholder must not carry a liveUrl/);
   });

@@ -37,6 +37,7 @@ const profile = z
   .strict();
 
 const education = z.object({ id: text, qualification: t, institution: t, place: t, start: t, end: t }).strict();
+const repoLink = z.object({ name: text, url: https }).strict();
 
 const project = z
   .object({
@@ -47,7 +48,15 @@ const project = z
     contribution: t,
     stack: list,
     media: approved(z.array(media).min(1)),
-    repo: approved(z.object({ visibility: z.enum(['public', 'private']), url: https.optional() }).strict()),
+    repo: approved(
+      z
+        .object({
+          visibility: z.enum(['public', 'private']),
+          url: https.optional(),
+          links: z.array(repoLink).min(1).optional(),
+        })
+        .strict(),
+    ),
     liveUrl: approved(https),
     problem: t,
     implementation: t,
@@ -93,7 +102,11 @@ export function validateContent(raw: unknown): string[] {
       if (!slugs.has(slug)) errs.push(`skill "${s.name}": evidence slug "${slug}" is not a project`);
 
   for (const p of c.projects) {
-    if (p.repo !== TODO && p.repo.value.visibility === 'private' && p.repo.value.url)
+    if (
+      p.repo !== TODO &&
+      p.repo.value.visibility === 'private' &&
+      (p.repo.value.url || p.repo.value.links?.length)
+    )
       errs.push(`${p.slug}: private repo must not carry a url`);
     if (p.slug.startsWith('todo-') && p.liveUrl !== TODO) errs.push(`${p.slug}: placeholder must not carry a liveUrl`);
   }

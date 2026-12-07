@@ -1,7 +1,7 @@
 import { ExternalLink } from '../../components/accessibility/ExternalLink.tsx';
 import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
 import { Dialog } from '../../components/overlays/Dialog.tsx';
-import { repoUrl, textOf, valueOf } from '../../data/select.ts';
+import { repoLinks, textOf, valueOf } from '../../data/select.ts';
 import type { Project } from '../../data/types.ts';
 import { closeProject } from '../../utils/nav.ts';
 
@@ -19,13 +19,19 @@ const SECTIONS = [
 ] as const;
 
 function Links({ project }: { project: Project }) {
-  const code = repoUrl(project);
+  const code = repoLinks(project);
   const live = valueOf(project.liveUrl);
   const isPrivate = valueOf(project.repo)?.visibility === 'private';
   return (
     <ul className="mt-4 flex flex-wrap gap-x-6">
       <li className="flex min-h-11 flex-wrap items-center gap-2">
-        {code ? <ExternalLink href={code}>Repository</ExternalLink> : <>Repository: {isPrivate ? 'private' : <TodoMark />}</>}
+        {code.length ? (
+          code.map((link) => <ExternalLink key={link.url} href={link.url}>{link.name}</ExternalLink>)
+        ) : isPrivate ? (
+          'Private repository'
+        ) : (
+          <TodoMark />
+        )}
       </li>
       <li className="flex min-h-11 flex-wrap items-center gap-2">
         {live ? (
