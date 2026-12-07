@@ -1,12 +1,41 @@
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { gsap } from 'gsap/gsap-core';
+import { useLayoutEffect, useRef } from 'react';
 import type { Group } from 'three';
+import type { SceneId, Vec3 } from '../cameraStops.ts';
+import { Hotspot } from './parts.tsx';
 
-const HOME: [number, number, number] = [0.9, 0.62, -1.4];
-const setCursor = (pointer: boolean) => void (document.body.style.cursor = pointer ? 'pointer' : '');
+
+interface KiriProps {
+  at: Vec3;
+  scene: SceneId;
+  /** False under reduced motion: Kiri holds a still pose. */
+  animate: boolean;
+  onSelect: () => void;
+}
 
 /** Placeholder companion: a lopsided stone-and-copper creature with a small warm-red core. */
-export function Kiri({ animate, onSelect }: { animate: boolean; onSelect: () => void }) {
+export function Kiri({ at, scene, animate, onSelect }: KiriProps) {
+  const root = useRef<Group>(null);
+  const placed = useRef<SceneId | null>(null);
+  const invalidate = useThree((s) => s.invalidate);
+
+  // Glides to the next shot within a scene; appears in place on a new scene or under reduced motion.
+  useLayoutEffect(() => {
+    const g = root.current;
+    if (!g) return;
+    const [x, y, z] = at;
+    const jump = !animate || placed.current !== scene;
+    placed.current = scene;
+    if (jump) {
+      g.position.set(x, y, z);
+      invalidate();
+      return;
+    }
+    const tween = gsap.to(g.position, { x, y, z, duration: 1.8, ease: 'power2.inOut', onUpdate: () => invalidate() });
+    return () => void tween.kill();
+  }, [at, scene, animate, invalidate]);
+
   const body = useRef<Group>(null);
 
   useFrame(({ clock }) => {
@@ -18,25 +47,11 @@ export function Kiri({ animate, onSelect }: { animate: boolean; onSelect: () => 
     g.rotation.z = Math.sin(t * 0.9) * 0.04;
   });
 
-  useEffect(() => () => setCursor(false), []);
-
   return (
-    <group
-      position={HOME}
-      onClick={(e: ThreeEvent<MouseEvent>) => {
-        e.stopPropagation();
-        onSelect();
-      }}
-      onPointerOver={() => setCursor(true)}
-      onPointerOut={() => setCursor(false)}
-    >
+    <group ref={root}>
+      <Hotspot radius={0.8} onSelect={onSelect}>
       {/* A small soft fill so the stone and copper read against the backlight. */}
       <pointLight position={[-0.5, 0.6, 1.1]} color="#ffe2c4" intensity={2.4} distance={3} decay={2} />
-      {/* A larger invisible target for fingers. */}
-      <mesh>
-        <sphereGeometry args={[0.8, 8, 8]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
       <group ref={body}>
         <mesh scale={[1, 0.86, 0.9]}>
           <icosahedronGeometry args={[0.42, 1]} />
@@ -70,6 +85,7 @@ export function Kiri({ animate, onSelect }: { animate: boolean; onSelect: () => 
           <meshStandardMaterial color="#e5483b" emissive="#e5483b" emissiveIntensity={1.6} />
         </mesh>
       </group>
+      </Hotspot>
     </group>
   );
 }

@@ -80,8 +80,8 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
 
   useEffect(() => experienceStore.getState().setChapter(STOPS[stop]!.chapter), [stop]);
 
-  // Cards belong to their shot, and nothing stays open under a case study.
-  useEffect(() => setPanel((p) => (p === 'map' ? p : null)), [stop]);
+  // Story cards belong to their shot (Kiri and the map carry over), and nothing stays open under a case study.
+  useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' ? p : null)), [stop]);
   useEffect(() => {
     if (caseStudyOpen) setPanel(null);
   }, [caseStudyOpen]);
@@ -103,7 +103,7 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
           {scene === 'prologue' && <PrologueScene />}
           {scene === 'valley' && <ValleyScene onCard={setPanel} />}
           {scene === 'gallery' && <GalleryScene onOpen={() => openProject(content.projects[0]!.slug)} />}
-          <Kiri animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
+          <Kiri at={STOPS[shown]!.kiri} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
           {budget.contactShadow && (
             <ContactShadows key={scene} position={SHADOW_AT[scene]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
           )}

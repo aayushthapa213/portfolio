@@ -9,6 +9,7 @@ import { cameraReducer, journeyReducer, keyCommand, startJourney, STOPS, stopFor
 import { onContextLost } from '../../src/experience/contextLoss.ts';
 import { JourneyHud, type Panel } from '../../src/experience/JourneyHud.tsx';
 import { renderBudget } from '../../src/experience/tiers.ts';
+import { kiriLines, linesFor } from '../../src/data/kiri.ts';
 import { content } from '../../src/data/content.ts';
 import { experienceStore, readSavedFallback } from '../../src/stores/experienceStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
@@ -160,8 +161,8 @@ describe('journey controls', () => {
     render(<Hud onExit={onExit} />);
     const talk = screen.getByRole('button', { name: 'Talk to Kiri' });
     await user.click(talk);
-    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).toContain('Some journeys begin with a question.');
-    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).toContain('TODO');
+    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).toContain('Others begin with a question.');
+    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).not.toContain('TODO');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('region', { name: 'Kiri' })).toBeNull();
     expect(document.activeElement).toBe(talk);
@@ -185,6 +186,14 @@ describe('journey controls', () => {
     expect(screen.getByText(/view 2 of/)).toBeTruthy();
     await user.keyboard('m');
     expect(screen.getByRole('navigation', { name: 'Journey map' })).toBeTruthy();
+  });
+});
+
+describe('Kiri lines', () => {
+  it('gives every stop its own line, all marked unapproved except the plan line', () => {
+    for (const s of STOPS) expect(linesFor(s.id)).toHaveLength(1);
+    expect(kiriLines.filter((l) => l.approved).map((l) => l.stopId)).toEqual(['mouth']);
+    expect(linesFor('nowhere')).toEqual([]);
   });
 });
 

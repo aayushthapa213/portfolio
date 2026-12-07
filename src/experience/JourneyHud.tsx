@@ -4,7 +4,7 @@ import { TodoMark } from '../components/accessibility/Value.tsx';
 import { MuteToggle } from '../components/navigation/Settings.tsx';
 import { BUILT_3D } from '../data/chapters.ts';
 import { content } from '../data/content.ts';
-import { kiriLines } from '../data/kiri.ts';
+import { linesFor } from '../data/kiri.ts';
 import { textOf } from '../data/select.ts';
 import { ProjectLink } from '../features/projects/ProjectLink.tsx';
 import { uiStore } from '../stores/uiStore.ts';
@@ -83,14 +83,11 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
           {panel === 'kiri' && (
             <section aria-label="Kiri" className="hud-panel">
               <p className="eyebrow">Kiri</p>
-              {kiriLines.map((line) => (
-                <p key={line.text}>{line.text}</p>
-              ))}
-              {kiriLines.some((line) => !line.approved) && (
-                <p>
-                  <TodoMark />
+              {linesFor(shot.id).map((line) => (
+                <p key={line.text}>
+                  {line.text} {!line.approved && <TodoMark />}
                 </p>
-              )}
+              ))}
               <button type="button" className="btn mt-2" onClick={close}>
                 Close Kiri
               </button>

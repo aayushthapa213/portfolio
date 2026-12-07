@@ -1,8 +1,19 @@
 /**
- * TODO — OWNER APPROVAL: draft companion lines. The first is the suggestion from plan §4.1.
- * `approved` stays false until the owner signs off; the panel shows a TODO mark while any line is unapproved.
+ * Kiri's lines, one set per camera stop. The first is the opening line from plan §4.1.
+ * TODO — OWNER APPROVAL: every other line is draft copy. The panel shows a TODO mark on unapproved lines.
  */
-export const kiriLines: ReadonlyArray<{ text: string; approved: boolean }> = [
-  { text: 'Some journeys begin with a question.', approved: false },
-  { text: 'Follow the red light. The valley is just ahead.', approved: false },
+export interface KiriLine {
+  stopId: string;
+  text: string;
+  approved: boolean;
+}
+
+export const kiriLines: readonly KiriLine[] = [
+  { stopId: 'mouth', text: 'Some journeys begin with a destination. Others begin with a question.', approved: true },
+  { stopId: 'signal', text: 'Follow the red light. The valley is just ahead.', approved: false },
+  { stopId: 'valley', text: 'The markers along the trail tell where this started.', approved: false },
+  { stopId: 'terrace', text: 'Look through the instrument. It points at what holds interest.', approved: false },
+  { stopId: 'pedestal', text: 'This is the first exhibit. Open it to read the case study.', approved: false },
 ];
+
+export const linesFor = (stopId: string): KiriLine[] => kiriLines.filter((line) => line.stopId === stopId);
