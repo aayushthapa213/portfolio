@@ -16,6 +16,7 @@ import { textOf } from '../../src/data/select.ts';
 import GalleryScene from '../../src/experience/scene/GalleryScene.tsx';
 import { KiriModel } from '../../src/experience/scene/KiriModel.tsx';
 import { ModelFallback } from '../../src/experience/scene/ModelFallback.tsx';
+import { Prop } from '../../src/experience/scene/Props.tsx';
 import { experienceStore, readSavedFallback } from '../../src/stores/experienceStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
 
@@ -246,6 +247,16 @@ describe('missing kiri.glb', () => {
     expect(screen.getByText('placeholder')).toBeTruthy();
     expect(useGLTF).toHaveBeenCalledWith('/models/kiri.glb', false, true);
     expect(state()).toMatchObject({ mode: '3d', fallback2d: false });
+    vi.restoreAllMocks();
+  });
+});
+
+describe('missing props.glb', () => {
+  it('keeps the primitive prop', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Prop name="prop_marker" fallback={<p>primitive marker</p>} />);
+    expect(screen.getByText('primitive marker')).toBeTruthy();
+    expect(useGLTF).toHaveBeenCalledWith('/models/env/props.glb', false, true);
     vi.restoreAllMocks();
   });
 });

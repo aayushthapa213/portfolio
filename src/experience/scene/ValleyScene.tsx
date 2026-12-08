@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import type { Vec3 } from '../cameraStops.ts';
 import { anchorPosition, EnvironmentModel, type EnvironmentAnchors } from './EnvironmentModel.tsx';
 import { ModelFallback } from './ModelFallback.tsx';
+import { Prop } from './Props.tsx';
 import { Hotspot, Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
 import type { SceneProps } from './registry.ts';
 import { Sky } from './Sky.tsx';
@@ -13,6 +14,8 @@ import { Sky } from './Sky.tsx';
 const SIGNAL = '#e5483b';
 const TIMBER = '#7a5436';
 const COPPER = '#b87349';
+/** The small contrast lift the valley bake gets in the browser. */
+const GRADE = 0.15;
 
 function trees(): Item[] {
   const r = seeded(53);
@@ -47,10 +50,16 @@ const RIDGES = [
   [-14, -52, 24, 20, '#5b6c66'], [17, -58, 26, 21, '#66787c'], [0, -82, 30, 28, '#7a8ba5'],
 ] as const;
 
-/** A timber post with a small signal cap: the interaction cue. */
-function Marker({ position, onSelect }: { position: Vec3; onSelect: () => void }) {
-  return (
-    <Hotspot position={position} radius={1} onSelect={onSelect}>
+interface HandMade {
+  /** Draw the Blender prop, with the primitive standing in until it loads or if it fails. */
+  crafted?: boolean;
+  onSelect: () => void;
+}
+
+/** A trail marker. The primitive is a timber post with a small signal cap. */
+function Marker({ position, crafted, onSelect }: HandMade & { position: Vec3 }) {
+  const plain = (
+    <>
       <mesh position={[0, 0.1, 0]}>
         <cylinderGeometry args={[0.11, 0.14, 1.2, 6]} />
         <meshStandardMaterial color={TIMBER} roughness={0.9} flatShading />
@@ -63,13 +72,18 @@ function Marker({ position, onSelect }: { position: Vec3; onSelect: () => void }
         <octahedronGeometry args={[0.12]} />
         <meshStandardMaterial color={SIGNAL} emissive={SIGNAL} emissiveIntensity={1.4} />
       </mesh>
+    </>
+  );
+  return (
+    <Hotspot position={position} radius={1} onSelect={onSelect}>
+      {crafted ? <Prop name="prop_marker" position={[0, -0.52, 0]} contrast={GRADE} fallback={plain} /> : plain}
     </Hotspot>
   );
 }
 
-function Instrument({ position, onSelect }: { position?: Vec3; onSelect: () => void }) {
-  return (
-    <Hotspot position={position ?? [0.2, 3.1, -13]} radius={1.1} onSelect={onSelect}>
+function Instrument({ position, crafted, onSelect }: HandMade & { position?: Vec3 }) {
+  const plain = (
+    <>
       {[0, 2.1, 4.2].map((a) => (
         <mesh key={a} position={[Math.sin(a) * 0.28, -0.5, Math.cos(a) * 0.28]} rotation={[-Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3]}>
           <cylinderGeometry args={[0.04, 0.05, 1.1, 5]} />
@@ -86,6 +100,11 @@ function Instrument({ position, onSelect }: { position?: Vec3; onSelect: () => v
           <meshStandardMaterial color="#2c2e35" roughness={0.6} />
         </mesh>
       </group>
+    </>
+  );
+  return (
+    <Hotspot position={position ?? [0.2, 3.1, -13]} radius={1.1} onSelect={onSelect}>
+      {crafted ? <Prop name="prop_telescope" position={[0, -1.07, 0]} contrast={GRADE} fallback={plain} /> : plain}
     </Hotspot>
   );
 }
@@ -176,9 +195,9 @@ function BakedInteractions({ anchors, onCard }: { anchors: EnvironmentAnchors; o
   const terrace = anchorPosition(anchors, 'anchor_terrace');
   return (
     <>
-      <Marker position={[first[0], first[1] + 0.5, first[2]]} onSelect={() => onCard('origin')} />
-      <Marker position={[second[0], second[1] + 0.5, second[2]]} onSelect={() => onCard('education')} />
-      <Instrument position={[terrace[0] + 0.2, terrace[1] + 1.1, terrace[2]]} onSelect={() => onCard('interests')} />
+      <Marker crafted position={[first[0], first[1] + 0.5, first[2]]} onSelect={() => onCard('origin')} />
+      <Marker crafted position={[second[0], second[1] + 0.5, second[2]]} onSelect={() => onCard('education')} />
+      <Instrument crafted position={[terrace[0] + 0.7, terrace[1] + 1.1, terrace[2]]} onSelect={() => onCard('interests')} />
     </>
   );
 }
@@ -186,7 +205,7 @@ function BakedInteractions({ anchors, onCard }: { anchors: EnvironmentAnchors; o
 export default function ValleyScene({ onCard }: SceneProps) {
   return (
     <ModelFallback fallback={<PrimitiveValleyScene onCard={onCard} />}>
-      <EnvironmentModel url={valleyUrl()} contrast={0.15}>
+      <EnvironmentModel url={valleyUrl()} contrast={GRADE}>
         {(anchors) => (
           <>
             <BakedAtmosphere />

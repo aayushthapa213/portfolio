@@ -1,7 +1,7 @@
 /** Pieces shared by the scenes: a seeded layout, instanced rocks and trees, and a clickable hotspot. */
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Color, MeshStandardMaterial, Object3D, type InstancedMesh } from 'three';
+import { Color, DataTexture, MeshStandardMaterial, Object3D, type InstancedMesh } from 'three';
 import type { Vec3 } from '../cameraStops.ts';
 
 export interface Item {
@@ -60,6 +60,19 @@ export function Instances({ items, color, shape, material }: InstancesProps) {
       {shape === 'rock' ? <dodecahedronGeometry args={[1]} /> : <coneGeometry args={[1, 1, 6]} />}
     </instancedMesh>
   );
+}
+
+/** A white dot that fades to nothing at its edge, for pools of light and halos. */
+export function softDot() {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const d = Math.hypot((i % size) + 0.5 - size / 2, Math.floor(i / size) + 0.5 - size / 2) / (size / 2);
+    data.set([255, 255, 255, Math.round(255 * Math.max(0, 1 - d) ** 1.5)], i * 4);
+  }
+  const texture = new DataTexture(data, size, size);
+  texture.needsUpdate = true;
+  return texture;
 }
 
 const setCursor = (pointer: boolean) => void (document.body.style.cursor = pointer ? 'pointer' : '');

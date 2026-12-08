@@ -3,11 +3,11 @@
  * target with the same action as its HTML button. The plain primitive hall stands in until, or unless, the model loads.
  */
 import { useEffect, useMemo } from 'react';
-import { AdditiveBlending, DataTexture, DoubleSide, Quaternion, Vector3 } from 'three';
+import { AdditiveBlending, DoubleSide, Quaternion, Vector3 } from 'three';
 import { EXHIBITS, STOPS, type Vec3 } from '../cameraStops.ts';
 import { anchorPosition, EnvironmentModel, type EnvironmentAnchors } from './EnvironmentModel.tsx';
 import { ModelFallback } from './ModelFallback.tsx';
-import { Hotspot } from './parts.tsx';
+import { Hotspot, softDot } from './parts.tsx';
 import { galleryUrl, type SceneProps } from './registry.ts';
 
 /** Top of each plinth when the model is not there: the fallback camera looks at the same bays. */
@@ -19,25 +19,12 @@ const PLINTHS = EXHIBITS.map(({ slug }): { slug: string; at: Vec3 } => {
 type Bay = (typeof PLINTHS)[number];
 type BayProps = Pick<SceneProps, 'highlight' | 'onHighlight' | 'onOpen'> & { bays: Bay[] };
 
-/** A soft round falloff for the pool of light on a plinth. */
-function poolTexture() {
-  const size = 64;
-  const data = new Uint8Array(size * size * 4);
-  for (let i = 0; i < size * size; i++) {
-    const d = Math.hypot((i % size) + 0.5 - size / 2, Math.floor(i / size) + 0.5 - size / 2) / (size / 2);
-    data.set([255, 255, 255, Math.round(255 * Math.max(0, 1 - d) ** 1.5)], i * 4);
-  }
-  const texture = new DataTexture(data, size, size);
-  texture.needsUpdate = true;
-  return texture;
-}
-
 /**
  * The turned-up spotlight: an additive cone from the lamp and a pool on the plinth. No real light, which would cost
  * every lit fragment and leave the baked surfaces untouched anyway.
  */
 function Spotlight({ at: [x, y, z] }: { at: Vec3 }) {
-  const pool = useMemo(poolTexture, []);
+  const pool = useMemo(softDot, []);
   useEffect(() => () => pool.dispose(), [pool]);
   // The baked lamp hangs up and towards the aisle, a little nearer the entrance.
   const cone = useMemo(() => {

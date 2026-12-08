@@ -9,6 +9,7 @@ import { useEffect, useMemo } from 'react';
 import { Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
 import { EnvironmentModel } from './EnvironmentModel.tsx';
 import { ModelFallback } from './ModelFallback.tsx';
+import { Lantern } from './Props.tsx';
 import { Sky } from './Sky.tsx';
 
 const HAZE = '#a9b4bd';
@@ -170,9 +171,10 @@ export default function PrologueScene() {
   return (
     <ModelFallback fallback={<PrimitivePrologueScene />}>
       <EnvironmentModel url={caveUrl()}>
-        {() => (
+        {(anchors) => (
           <>
             <BakedAtmosphere />
+            {anchors.anchor_gem && <Lantern gem={anchors.anchor_gem} />}
             <PrefetchValley />
           </>
         )}

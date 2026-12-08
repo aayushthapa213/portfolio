@@ -70,7 +70,7 @@ export const STOPS: readonly Stop[] = [
   {
     id: 'terrace', scene: 'valley', chapter: 'origins', title: 'The observation terrace',
     caption: 'On the terrace, a viewing instrument points toward the ridges.',
-    position: [0.8, 4.4, -6.4], target: [0, 4.0, -38], kiri: [-1.05, 1.3, -12.9], cards: ['interests'],
+    position: [1.4, 3.35, -8], target: [-0.2, 3, -26], kiri: [-1.05, 1.3, -12.9], cards: ['interests'],
   },
   {
     id: 'gallery_0', scene: 'gallery', chapter: 'creations', title: 'The gallery',

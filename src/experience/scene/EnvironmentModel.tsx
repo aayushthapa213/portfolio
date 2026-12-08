@@ -13,11 +13,14 @@ import {
   SRGBColorSpace,
   Vector3,
   type Material,
+  type Object3D,
 } from 'three';
 import type { Vec3 } from '../cameraStops.ts';
 import { publishAnchors, type EnvironmentAnchors } from './anchors.ts';
 
 export type { EnvironmentAnchors };
+
+export const GEM = 'LIT_signal';
 
 interface Props {
   url: string;
@@ -89,6 +92,23 @@ function widenVista(card: Mesh, grow: number) {
   map.needsUpdate = true;
 }
 
+/** Applies the material contract to every mesh under `root`; returns the materials made, for disposal. */
+export function applyMaterials(root: Object3D, anisotropy: number, contrast = 0): Map<Material, Material> {
+  const materials = new Map<Material, Material>();
+  root.traverse((object) => {
+    if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial)) return;
+    const source = object.material;
+    let replaced = materials.get(source);
+    if (!replaced) {
+      replaced = webMaterial(source, anisotropy);
+      if (contrast) addContrast(replaced, contrast);
+      materials.set(source, replaced);
+    }
+    object.material = replaced;
+  });
+  return materials;
+}
+
 export function anchorPosition(anchors: EnvironmentAnchors, name: string): Vec3 {
   const position = anchors[name];
   if (!position) throw new Error(`Missing environment anchor: ${name}`);
@@ -103,23 +123,20 @@ export function EnvironmentModel({ url, contrast = 0, children }: Props) {
     const model = scene.clone(true);
     model.updateMatrixWorld(true);
     const anchors: Record<string, Vec3> = {};
-    const materials = new Map<Material, Material>();
-    const anisotropy = gl.capabilities.getMaxAnisotropy();
+    const materials = applyMaterials(model, gl.capabilities.getMaxAnisotropy(), contrast);
     model.traverse((object) => {
       if (object.name.startsWith('anchor_') || object.name.startsWith('cam_')) {
         const point = object.getWorldPosition(new Vector3());
         anchors[object.name] = [point.x, point.y, point.z];
       }
-      if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial)) return;
-      const source = object.material;
-      let replaced = materials.get(source);
-      if (!replaced) {
-        replaced = webMaterial(source, anisotropy);
-        if (contrast) addContrast(replaced, contrast);
-        materials.set(source, replaced);
+      if (!(object instanceof Mesh)) return;
+      const { name } = object.material as Material;
+      if (name === 'BAKED_cave_vista') widenVista(object, 1.9);
+      // The plain red gem of the cave bake: the lantern takes its place.
+      if (name === GEM) {
+        const centre = new Box3().setFromObject(object).getCenter(new Vector3());
+        anchors.anchor_gem = [centre.x, centre.y, centre.z];
       }
-      object.material = replaced;
-      if (source.name === 'BAKED_cave_vista') widenVista(object, 1.9);
     });
     return { model, anchors, materials };
   }, [scene, gl, contrast]);
