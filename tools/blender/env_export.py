@@ -17,7 +17,9 @@ import env_bake as B  # noqa: E402
 import env_cave  # noqa: E402
 import env_chamber  # noqa: E402
 import env_common as E  # noqa: E402
+import env_finale  # noqa: E402
 import env_gallery  # noqa: E402
+import env_horizon  # noqa: E402
 import env_props  # noqa: E402
 import env_valley  # noqa: E402
 import env_workshop  # noqa: E402
@@ -222,10 +224,64 @@ def build_chamber() -> list:
     return meshes() + anchors({f"chamber_{n}": shot for n, shot in enumerate(table)}, env_chamber.anchor_points())
 
 
+def outdoor_web(needle_tint, rock_tint) -> dict:
+    """Portable materials for the instanced pines, tufts and rocks of an outdoor scene."""
+    web = {"pine_needles": B.simple_material("FOLIAGE_needles", B.needle_card(needle_tint), alpha=True),
+           "pine_bark": B.simple_material("LIT_bark", B.downscale(E.image("pine_bark_diff.jpg"), 256, "bark", (0.7, 0.55, 0.45))),
+           "moss_blades": flat_lit("moss", (0.09, 0.15, 0.04)),
+           "dry_blades": flat_lit("dry", (0.32, 0.25, 0.08))}
+    for i in range(3):
+        card = B.impostor_card(E.OUT / f"impostor_{i}.exr", f"impostor_{i}_card")
+        web[f"impostor_{i}"] = B.simple_material(f"FOLIAGE_impostor_{i}", card, alpha=True)
+    web.update(rock_material("rock_moss_set_01", rock_tint))
+    return web
+
+
+def outdoor_finish(module, name: str) -> list:
+    swap_to = outdoor_web((0.8, 0.9, 0.72), (0.85, 0.78, 0.7))
+    swap(swap_to)
+    sky = B.sky_dome(f"{name}_sky")
+    haze_hex(E.HAZE["color"])
+    extra = anchors({f"{name}_{n}": shot for n, shot in enumerate(module.VIEWS.values())},
+                    {f"anchor_kiri_{name}_{n}": point for n, point in enumerate(module.KIRI)})
+    return meshes() + extra if sky else []
+
+
+def build_horizon() -> list:
+    E.reset(1920, B.BAKE_SAMPLES, exposure=env_horizon.EXPOSURE)
+    m, groups = env_horizon.build()
+    viewers = [E.blender(p) for p, _ in env_horizon.VIEWS.values()]
+    B.drop_undersides(groups["shore"][1:])
+    baked = [B.bake("horizon_shore", groups["shore"], 2048, viewers, 4.0, 7.0, margin=0.001),
+             B.bake("horizon_land", groups["land"], 2048, viewers, 40.0, 120.0, uv=env_valley.land_uv)]
+    # the lake keeps the reflection that the camera stops would see
+    env_horizon.reflection_viewer()
+    bpy.context.scene.render.bake.view_from = "ACTIVE_CAMERA"
+    baked.append(B.bake("horizon_water", groups["water"], 2048, viewers, 40.0, 40.0, uv=env_horizon.water_uv))
+    bpy.context.scene.render.bake.view_from = "ABOVE_SURFACE"
+    for obj in baked:
+        B.finalize(obj)
+    return outdoor_finish(env_horizon, "horizon")
+
+
+def build_finale() -> list:
+    E.reset(1920, B.BAKE_SAMPLES, exposure=env_finale.EXPOSURE)
+    m, groups = env_finale.build()
+    viewers = [E.blender(p) for p, _ in env_finale.VIEWS.values()]
+    B.drop_undersides([o for o in groups["pavilion"] if o.active_material.name == "plinth_stone"])
+    baked = [B.bake("finale_pavilion", groups["pavilion"], 2048, viewers, 3.0, 6.0, margin=0.0006),
+             B.bake("finale_ridge", groups["ridge"], 1024, viewers, 6.0, 9.0),
+             B.bake("finale_land", groups["land"], 2048, viewers, 40.0, 120.0, uv=env_valley.land_uv)]
+    for obj in baked:
+        B.finalize(obj)
+    return outdoor_finish(env_finale, "finale")
+
+
 def main() -> None:
     name = sys.argv[sys.argv.index("--") + 1]
     objects = {"valley": build_valley, "cave": build_cave, "gallery": build_gallery, "props": build_props,
-               "workshop": build_workshop, "chamber": build_chamber}[name]()
+               "workshop": build_workshop, "chamber": build_chamber,
+               "horizon": build_horizon, "finale": build_finale}[name]()
     B.export(E.OUT / f"{name}.raw.glb", objects)
 
 
