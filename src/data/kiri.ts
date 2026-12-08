@@ -13,6 +13,13 @@ export const kiriLines: readonly KiriLine[] = [
   { stopId: 'valley', text: 'The markers along the trail tell where this started.', approved: true },
   { stopId: 'terrace', text: 'Look through the instrument. It points at what holds interest.', approved: true },
   { stopId: 'gallery_1', text: 'This is the first exhibit. Open it to read the case study.', approved: true },
+  // These describe the scene only, nothing about the owner.
+  { stopId: 'workshop_0', text: 'Mind the shavings. Come and look around.', approved: true },
+  { stopId: 'workshop_1', text: 'A warm lamp and an open laptop. This bench stays busy.', approved: true },
+  { stopId: 'workshop_2', text: 'So many shapes on one wall. Follow the red thread.', approved: true },
+  { stopId: 'workshop_3', text: 'Every tool has its hook. Take a closer look.', approved: true },
+  { stopId: 'chamber_0', text: 'It is quiet here. Not everything has a shape yet.', approved: true },
+  { stopId: 'chamber_1', text: 'Step up to the ring. This part of the map is still being drawn.', approved: true },
 ];
 
 export const linesFor = (stopId: string): KiriLine[] => kiriLines.filter((line) => line.stopId === stopId);

@@ -10,6 +10,9 @@ import { cameraReducer, EXHIBITS, journeyReducer, keyCommand, startJourney, STOP
 import { onContextLost } from '../../src/experience/contextLoss.ts';
 import { JourneyHud, type Panel } from '../../src/experience/JourneyHud.tsx';
 import { renderBudget } from '../../src/experience/tiers.ts';
+import { STATION_SKILLS } from '../../src/experience/StoryCard.tsx';
+import ChamberScene from '../../src/experience/scene/ChamberScene.tsx';
+import WorkshopScene from '../../src/experience/scene/WorkshopScene.tsx';
 import { kiriLines, linesFor } from '../../src/data/kiri.ts';
 import { content } from '../../src/data/content.ts';
 import { textOf } from '../../src/data/select.ts';
@@ -126,7 +129,7 @@ describe('camera stops', () => {
     expect(stopForChapter('finale')).toBeNull();
   });
 
-  it('walks Prologue, Valley, Terrace, gallery and back, fading only between scenes', () => {
+  it('walks Prologue, Valley, Terrace, workshop and back, fading only between scenes', () => {
     let j = startJourney(0);
     const ids = () => [STOPS[j.stop]!.id, STOPS[j.shown]!.id];
     const act = (a: JourneyAction) => (j = journeyReducer(j, a));
@@ -145,7 +148,7 @@ describe('camera stops', () => {
     expect(ids()).toEqual(['valley', 'valley']);
     act({ type: 'goto', index: 99 });
     act({ type: 'swap' });
-    expect(ids()).toEqual(['gallery_6', 'gallery_6']);
+    expect(ids()).toEqual(['chamber_1', 'chamber_1']);
     act({ type: 'goto', index: 3 });
     act({ type: 'swap' });
     expect(ids()).toEqual(['terrace', 'terrace']);
@@ -231,6 +234,7 @@ describe('Kiri lines', () => {
     for (const s of STOPS.slice(0, 4)) expect(linesFor(s.id)).toHaveLength(1);
     expect(linesFor('gallery_1')).toHaveLength(1);
     expect(kiriLines.every((line) => line.approved)).toBe(true);
+    for (const s of STOPS.filter((s) => s.scene === 'workshop' || s.scene === 'chamber')) expect(linesFor(s.id)).toHaveLength(1);
     expect(linesFor('nowhere')).toEqual([]);
   });
 });
@@ -288,8 +292,9 @@ describe('gallery exhibits', () => {
 
   it('has a stop for every project, in the order of the walk', () => {
     expect(EXHIBITS.map((e) => e.slug)).toEqual(content.projects.map((p) => p.slug));
-    expect(STOPS.slice(first).map((s) => s.id)).toEqual(Array.from({ length: 7 }, (_, i) => `gallery_${i}`));
-    expect(STOPS.slice(first + 1).map((s) => s.exhibit)).toEqual(EXHIBITS.map((e) => e.slug));
+    const hall = STOPS.filter((s) => s.scene === 'gallery');
+    expect(hall.map((s) => s.id)).toEqual(Array.from({ length: 7 }, (_, i) => `gallery_${i}`));
+    expect(hall.slice(1).map((s) => s.exhibit)).toEqual(EXHIBITS.map((e) => e.slug));
   });
 
   it('lists a button per bay with name and status as text, each deep-linking to its case study', async () => {
@@ -352,6 +357,70 @@ describe('gallery exhibits', () => {
     go(`#projects/${content.projects[0]!.slug}`);
     expect(screen.getByRole('dialog').textContent).toContain('BuildMyPC');
     expect(stage()).toBeNull();
+  });
+});
+
+describe('workshop and chamber', () => {
+  function Hud({ id }: { id: string }) {
+    const [panel, setPanel] = useState<Panel>(null);
+    return (
+      <JourneyHud
+        stop={STOPS.findIndex((s) => s.id === id)}
+        dispatch={() => {}}
+        panel={panel}
+        setPanel={setPanel}
+        caseStudyOpen={false}
+        onExit={() => {}}
+      />
+    );
+  }
+  async function openCard(id: string, button: string, title: string) {
+    render(<Hud id={id} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: button }));
+    return screen.getByRole('region', { name: title });
+  }
+  const hrefs = (card: HTMLElement) => within(card).getAllByRole('link').map((a) => a.getAttribute('href'));
+
+  it('stands every skill at exactly one station', () => {
+    expect(Object.values(STATION_SKILLS).flat().sort()).toEqual(content.skills.map((s) => s.name).sort());
+  });
+
+  it.each([
+    ['workshop_1', 'Read: web stack', 'Web stack', 'web'],
+    ['workshop_2', 'Read: data and ML', 'Data and ML', 'data'],
+    ['workshop_3', 'Read: tools and approach', 'Tools and approach', 'tools'],
+  ] as const)('%s lists its skills by evidence label, linked to their projects', async (id, button, title, station) => {
+    const card = await openCard(id, button, title);
+    const names: readonly string[] = STATION_SKILLS[station];
+    const skills = content.skills.filter((s) => names.includes(s.name));
+    expect(within(card).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
+      [...new Set(skills.map((s) => s.evidence))],
+    );
+    expect(hrefs(card).sort()).toEqual(skills.flatMap((s) => s.projects.map((slug) => `#projects/${slug}`)).sort());
+  });
+
+  it('offers the education timeline at the workshop door', async () => {
+    const card = await openCard('workshop_0', 'Read: education', 'Education');
+    expect(within(card).getAllByRole('listitem')).toHaveLength(content.education.length);
+  });
+
+  it('shows one chamber card, holding only what the data calls an experiment', async () => {
+    const card = await openCard('chamber_1', 'Look: experiments', 'Experiments');
+    expect(hrefs(card)).toEqual(['#projects/ml-data-experiments']);
+    expect(card.textContent).not.toContain('TODO');
+  });
+
+  it.each([
+    ['workshop', WorkshopScene],
+    ['chamber', ChamberScene],
+  ])('keeps a primitive %s when its model fails to load', (name, Scene) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    state().enter3d();
+    const { container } = render(<Scene onCard={() => {}} onOpen={() => {}} highlight={null} onHighlight={() => {}} />);
+    expect(container.querySelector(`[name="${name}-stub"]`)).toBeTruthy();
+    expect(useGLTF).toHaveBeenCalledWith(`/models/env/${name}.glb`, false, true);
+    expect(state()).toMatchObject({ mode: '3d', fallback2d: false });
+    vi.restoreAllMocks();
   });
 });
 
@@ -449,7 +518,7 @@ describe('full-screen exploration', () => {
 
   it('can be entered from a text-only chapter', async () => {
     const user = userEvent.setup();
-    go('#chapters/craft');
+    go('#chapters/horizon');
     expect(screen.getByText(/3D scene coming/)).toBeTruthy();
     await user.click(screen.getByRole('link', { name: 'Go to the 3D journey' }));
     expect(await screen.findByTestId('canvas')).toBeTruthy();

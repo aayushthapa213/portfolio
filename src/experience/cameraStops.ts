@@ -1,9 +1,9 @@
 /** Guided camera: which shot is on screen, and what the keys do. Pure, so it is tested without WebGL. */
 import type { ChapterId } from '../data/types.ts';
 
-export type SceneId = 'prologue' | 'valley' | 'gallery';
-export type StopId = 'mouth' | 'signal' | 'valley' | 'terrace' | `gallery_${number}`;
-export type CardId = 'origin' | 'education' | 'interests';
+export type SceneId = 'prologue' | 'valley' | 'gallery' | 'workshop' | 'chamber';
+export type StopId = 'mouth' | 'signal' | 'valley' | 'terrace' | `gallery_${number}` | `workshop_${number}` | `chamber_${number}`;
+export type CardId = 'origin' | 'education' | 'interests' | 'web' | 'data' | 'tools' | 'explorations';
 export type Vec3 = [number, number, number];
 
 export interface Pose {
@@ -50,6 +50,44 @@ function exhibitStop({ slug, caption }: (typeof EXHIBITS)[number], i: number): S
   };
 }
 
+/** Chapter 02, as baked by tools/blender/env_workshop.py: the room, then its three stations. */
+const WORKSHOP: readonly Stop[] = [
+  {
+    id: 'workshop_0', scene: 'workshop', chapter: 'craft', title: 'The workshop',
+    caption: 'A timber workshop with a long bench, shelves of books and a wall of pinned diagrams.',
+    position: [0.3, 2.35, 5.7], target: [-0.1, 1.2, -2], kiri: [0.9, 0.75, 1.4], cards: ['education'],
+  },
+  {
+    id: 'workshop_1', scene: 'workshop', chapter: 'craft', title: 'The long bench',
+    caption: 'A laptop, a notebook and a small prototype board under a warm lamp.',
+    position: [-1, 2.05, -0.35], target: [-1.7, 1.12, -3.3], kiri: [-0.2, 1.25, -2.45], cards: ['web'],
+  },
+  {
+    id: 'workshop_2', scene: 'workshop', chapter: 'craft', title: 'The diagram wall',
+    caption: 'Pinned sheets of charts and linked shapes above a desk of sketches.',
+    position: [1.2, 1.95, -0.6], target: [2.55, 1.45, -3.8], kiri: [1.45, 1.2, -2.7], cards: ['data'],
+  },
+  {
+    id: 'workshop_3', scene: 'workshop', chapter: 'craft', title: 'The tool table',
+    caption: 'Hand tools and a half-built frame, beside shelves of books.',
+    position: [-0.7, 2.15, 2.9], target: [-3.7, 1.2, 0.1], kiri: [-2.55, 1.2, -0.35], cards: ['tools'],
+  },
+];
+
+/** Chapter 04, as baked by tools/blender/env_chamber.py. */
+const CHAMBER: readonly Stop[] = [
+  {
+    id: 'chamber_0', scene: 'chamber', chapter: 'unmapped', title: 'The unmapped chamber',
+    caption: 'A quiet stone chamber where slabs and rings float in cobalt and warm light.',
+    position: [0, 2.05, 5.4], target: [0, 1.75, -2], kiri: [0.95, 0.85, 1.2], cards: ['explorations'],
+  },
+  {
+    id: 'chamber_1', scene: 'chamber', chapter: 'unmapped', title: 'The open ring',
+    caption: 'A great ring circles a warm light above a low stone dais.',
+    position: [1.5, 1.75, 1.7], target: [-0.1, 1.8, -2.8], kiri: [-0.9, 1, -1.35], cards: ['explorations'],
+  },
+];
+
 export const STOPS: readonly Stop[] = [
   {
     id: 'mouth', scene: 'prologue', chapter: 'prologue', title: 'The cavern mouth',
@@ -71,12 +109,14 @@ export const STOPS: readonly Stop[] = [
     caption: 'On the terrace, a viewing instrument points toward the ridges.',
     position: [1.4, 3.35, -8], target: [-0.2, 3, -26], kiri: [2.15, 1.5, -13.9], cards: ['interests'],
   },
+  ...WORKSHOP,
   {
     id: 'gallery_0', scene: 'gallery', chapter: 'creations', title: 'The gallery',
     caption: 'A stone and timber hall cut into the mountain, with six exhibits along the walk.',
     position: [0, 2.35, 6.6], target: [0, 1.35, -6], kiri: [0.75, 1.05, 2.4],
   },
   ...EXHIBITS.map(exhibitStop),
+  ...CHAMBER,
 ];
 
 /** The threshold of each scene: the camera leaves through it and arrives from it. */
@@ -84,6 +124,8 @@ export const DOORS: Record<SceneId, Pose> = {
   prologue: { position: [0, 2, -0.5], target: [0, 2.2, -14] },
   valley: { position: [0, 2.6, 14], target: [0, 1.6, 0] },
   gallery: { position: [0, 2.35, 8], target: [0, 1.4, -4] },
+  workshop: { position: [0.3, 2.35, 6.4], target: [-0.1, 1.2, -2] },
+  chamber: { position: [0, 2.05, 6.4], target: [0, 1.75, -2] },
 };
 
 export type CameraAction = { type: 'next' } | { type: 'previous' } | { type: 'goto'; index: number };

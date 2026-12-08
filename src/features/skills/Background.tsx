@@ -1,7 +1,7 @@
 import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
 import { content } from '../../data/content.ts';
 import { findProject, isShown, skillsByEvidence, textOf } from '../../data/select.ts';
-import { EVIDENCE_LABELS, TODO, type EvidenceLabel } from '../../data/types.ts';
+import { EVIDENCE_LABELS, TODO, type EvidenceLabel, type Skill } from '../../data/types.ts';
 import { ProjectLink } from '../projects/ProjectLink.tsx';
 
 export function EducationTimeline() {
@@ -28,11 +28,16 @@ export function EducationTimeline() {
   );
 }
 
-export function SkillGroups({ labels = EVIDENCE_LABELS }: { labels?: readonly EvidenceLabel[] }) {
+interface SkillGroupsProps {
+  labels?: readonly EvidenceLabel[];
+  list?: readonly Skill[];
+}
+
+export function SkillGroups({ labels = EVIDENCE_LABELS, list = content.skills }: SkillGroupsProps) {
   return (
     <div className="grid gap-10 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
       {labels.map((label) => {
-        const skills = skillsByEvidence(content.skills, label);
+        const skills = skillsByEvidence(list, label);
         if (skills.length === 0 && !isShown(TODO)) return null;
         return (
           <section key={label}>

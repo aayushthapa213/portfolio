@@ -8,6 +8,7 @@ import { openProject } from '../utils/nav.ts';
 import { cameraReducer, journeyReducer, startJourney, STOPS, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
 import { onContextLost } from './contextLoss.ts';
 import { JourneyHud, type Panel } from './JourneyHud.tsx';
+import { CARDS } from './StoryCard.tsx';
 import { mark } from './perf.ts';
 import { CameraRig } from './scene/CameraRig.tsx';
 import { Kiri } from './scene/Kiri.tsx';
@@ -31,7 +32,11 @@ function onCreated({ gl }: RootState) {
 /** How long the screen takes to darken before the next scene is mounted. */
 const FADE_MS = 550;
 
+/** Only the scenes without a baked floor get a live contact shadow; another pass would darken a baked one twice. */
 const SHADOW_AT: Partial<Record<SceneId, Vec3>> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1] };
+
+/** Kiri is smaller indoors. */
+const KIRI_SCALE: Partial<Record<SceneId, number>> = { gallery: 0.6, workshop: 0.6, chamber: 0.7 };
 
 /** Reports the first drawn frame, so the veil can lift. `useFrame` runs before a draw, the after-effect once it is done. */
 function SceneReady() {
@@ -120,11 +125,12 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
   // "Continue in 2D" opens the chapter of the current shot.
   useEffect(() => experienceStore.getState().setChapter(STOPS[stop]!.chapter), [stop]);
 
-  // Story cards belong to their shot (Kiri and the map carry over), and nothing stays open under a case study.
+  // Story cards belong to their shot (Kiri and the map carry over). Under a case study only a card with project
+  // links stays, so that focus can return to the link that opened it.
   useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' || p === 'menu' ? p : null)), [stop]);
   useEffect(() => setPointed(null), [stop]);
   useEffect(() => {
-    if (caseStudyOpen) setPanel(null);
+    if (caseStudyOpen) setPanel((p) => (p && p !== 'kiri' && p !== 'map' && p !== 'menu' && CARDS[p].links ? p : null));
   }, [caseStudyOpen]);
 
   return (
@@ -143,10 +149,9 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
           <CameraRig journey={journey} reducedMotion={reducedMotion} />
           {/* Only the active scene is mounted; leaving it disposes its geometry and materials. */}
           {Scene && <Scene onCard={setPanel} onOpen={openProject} highlight={highlight} onHighlight={setPointed} />}
-          <Kiri at={STOPS[shown]!.kiri} scale={scene === 'gallery' ? 0.6 : 1} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
-          {/* The gallery floor is baked with its shadows; a live pass would darken it twice. */}
-          {Scene && scene !== 'gallery' && budget.contactShadow && (
-            <ContactShadows key={scene} position={SHADOW_AT[scene]!} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
+          <Kiri at={STOPS[shown]!.kiri} scale={KIRI_SCALE[scene] ?? 1} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
+          {Scene && SHADOW_AT[scene] && budget.contactShadow && (
+            <ContactShadows key={scene} position={SHADOW_AT[scene]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
           )}
           {!reducedMotion && <Ticker />}
           <ContextLossGuard />

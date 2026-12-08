@@ -16,7 +16,7 @@ function authored(stop: (typeof STOPS)[number], anchors: EnvironmentAnchors): Po
 
 /** Vertical field of view. Landscape matches the 35 mm lens of the baked scenes; portrait widens. */
 const lens = (aspect: number, stop: StopId) =>
-  aspect < 0.8 ? 64 : aspect < 1.2 ? 48 : stop === 'gallery_0' ? 40 : 34; // the gallery's first view is a 28 mm lens
+  aspect < 0.8 ? 64 : aspect < 1.2 ? 48 : stop.endsWith('_0') ? 40 : 34; // an interior's first view is a 28 mm lens
 
 /**
  * Moves the camera between shots: a short eased move, or a cut under reduced motion.
@@ -63,7 +63,7 @@ export function CameraRig({ journey: { stop, shown }, reducedMotion }: { journey
     camera.fov = lens(aspect, stopId);
     camera.far = 2000; // the baked sky dome and the summit sit beyond the default
     // On a wide screen the title and buttons take the lower third; where the subject sits low, the picture is raised.
-    const lift = stopId === 'terrace' ? 0.1 : stopId.startsWith('gallery_') ? 0.1 : 0;
+    const lift = stopId === 'terrace' || /_d$/.test(stopId) ? 0.1 : 0;
     if (lift && aspect >= 1.2) camera.setViewOffset(width, height, 0, height * lift, width, height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();

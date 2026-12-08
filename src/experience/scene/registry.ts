@@ -20,6 +20,8 @@ export const LOADERS: Record<SceneId, Loader> = {
   prologue: () => import('./PrologueScene.tsx'),
   valley: () => import('./ValleyScene.tsx'),
   gallery: () => import('./GalleryScene.tsx'),
+  workshop: () => import('./WorkshopScene.tsx'),
+  chamber: () => import('./ChamberScene.tsx'),
 };
 
 const loaded: Partial<Record<SceneId, ComponentType<SceneProps>>> = {};
@@ -35,6 +37,8 @@ const MODEL_FILES: Record<SceneId, string> = {
   prologue: 'cave',
   valley: 'valley',
   gallery: 'gallery',
+  workshop: 'workshop',
+  chamber: 'chamber',
 };
 
 export const modelUrl = (scene: SceneId) => `${import.meta.env.BASE_URL}models/env/${MODEL_FILES[scene]}.glb`;

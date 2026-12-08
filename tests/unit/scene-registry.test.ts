@@ -7,6 +7,13 @@ describe('scene registry', () => {
     expect(Object.keys(LOADERS).sort()).toEqual([...new Set(STOPS.map((s) => s.scene))].sort());
   });
 
+  it('walks Prologue, Valley, Workshop, Gallery, Chamber', () => {
+    expect([...new Set(STOPS.map((s) => s.scene))]).toEqual(['prologue', 'valley', 'workshop', 'gallery', 'chamber']);
+    expect(STOPS.filter((s) => s.scene === 'workshop' || s.scene === 'chamber').map((s) => s.id)).toEqual([
+      'workshop_0', 'workshop_1', 'workshop_2', 'workshop_3', 'chamber_0', 'chamber_1',
+    ]);
+  });
+
   it('loads a scene only when asked, then hands it out at once', async () => {
     expect(loadedScene('gallery')).toBeUndefined();
     await loadScene('gallery');
@@ -17,14 +24,17 @@ describe('scene registry', () => {
   it('names the scene behind, and the one ahead only from the last stop before it', () => {
     const at = Object.fromEntries(STOPS.map((s, i) => [s.id, neighbourScenes(i)]));
     expect(at).toMatchObject({
-      mouth: [], signal: ['valley'], valley: ['prologue'], terrace: ['prologue', 'gallery'], gallery_0: ['valley'], gallery_6: ['valley'],
+      mouth: [], signal: ['valley'], valley: ['prologue'], terrace: ['prologue', 'workshop'], workshop_0: ['valley'],
+      workshop_3: ['valley', 'gallery'], gallery_0: ['workshop'], gallery_6: ['workshop', 'chamber'], chamber_1: ['gallery'],
     });
   });
 
   it('fetches the model of the next scene from the last stop before it', () => {
     expect(STOPS.flatMap((s, i) => modelsToPrefetch(i).map((url) => [s.id, url]))).toEqual([
       ['signal', modelUrl('valley')],
-      ['terrace', modelUrl('gallery')],
+      ['terrace', modelUrl('workshop')],
+      ['workshop_3', modelUrl('gallery')],
+      ['gallery_6', modelUrl('chamber')],
     ]);
   });
 });
