@@ -36,7 +36,7 @@ export function Home() {
   return (
     <>
       <div className="hero">
-        <img className="hero-still" src={`${import.meta.env.BASE_URL}images/hero.webp`} alt="" fetchPriority="high" />
+        <img className="hero-still" src={`${import.meta.env.BASE_URL}images/hero-cave.webp`} alt="" fetchPriority="high" />
         <div aria-hidden="true" className="hero-scrim" />
         <div className="wrap pt-24 pb-[max(3rem,env(safe-area-inset-bottom))] sm:pb-20">
           <h1 tabIndex={-1} className="hero-title rise">
