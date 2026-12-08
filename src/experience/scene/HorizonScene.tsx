@@ -7,7 +7,7 @@ import { ModelFallback } from './ModelFallback.tsx';
 import { modelUrl } from './registry.ts';
 
 /** Horizon haze of the bake after tone mapping (printed by tools/blender/env_export.py). */
-const BAKE_HAZE = '#8a7894';
+const BAKE_HAZE = '#a297b3';
 
 const PEAKS: ReadonlyArray<[x: number, z: number, height: number, radius: number, color: string]> = [
   [-8, -90, 30, 22, '#b9a9c4'],
