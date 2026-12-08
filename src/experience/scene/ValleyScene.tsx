@@ -4,6 +4,8 @@
  */
 import { useMemo } from 'react';
 import type { Vec3 } from '../cameraStops.ts';
+import { anchorPosition, EnvironmentModel, type EnvironmentAnchors } from './EnvironmentModel.tsx';
+import { ModelFallback } from './ModelFallback.tsx';
 import { Hotspot, Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
 import type { SceneProps } from './registry.ts';
 import { Sky } from './Sky.tsx';
@@ -65,9 +67,9 @@ function Marker({ position, onSelect }: { position: Vec3; onSelect: () => void }
   );
 }
 
-function Instrument({ onSelect }: { onSelect: () => void }) {
+function Instrument({ position, onSelect }: { position?: Vec3; onSelect: () => void }) {
   return (
-    <Hotspot position={[0.2, 3.1, -13]} radius={1.1} onSelect={onSelect}>
+    <Hotspot position={position ?? [0.2, 3.1, -13]} radius={1.1} onSelect={onSelect}>
       {[0, 2.1, 4.2].map((a) => (
         <mesh key={a} position={[Math.sin(a) * 0.28, -0.5, Math.cos(a) * 0.28]} rotation={[-Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3]}>
           <cylinderGeometry args={[0.04, 0.05, 1.1, 5]} />
@@ -88,7 +90,7 @@ function Instrument({ onSelect }: { onSelect: () => void }) {
   );
 }
 
-export default function ValleyScene({ onCard }: SceneProps) {
+function PrimitiveValleyScene({ onCard }: Pick<SceneProps, 'onCard'>) {
   const pines = useMemo(trees, []);
   const stones = useMemo(rocks, []);
   const material = useSharedMaterial();
@@ -148,5 +150,48 @@ export default function ValleyScene({ onCard }: SceneProps) {
         </mesh>
       ))}
     </>
+  );
+}
+
+const valleyUrl = () => `${import.meta.env.BASE_URL}models/env/valley.glb`;
+
+function BakedAtmosphere() {
+  return (
+    <>
+      <color attach="background" args={['#9aa9ad']} />
+      <fog attach="fog" args={['#9aa9ad', 24, 150]} />
+      <hemisphereLight args={['#b1c7dc', '#38392d', 1]} />
+      <directionalLight position={[-8, 12, -10]} intensity={1.8} color="#ffd19b" />
+      <directionalLight position={[9, 6, 4]} intensity={0.45} color="#9ab4e1" />
+      <Sky />
+    </>
+  );
+}
+
+function BakedInteractions({ anchors, onCard }: { anchors: EnvironmentAnchors; onCard: SceneProps['onCard'] }) {
+  const first = anchorPosition(anchors, 'anchor_trail_1');
+  const second = anchorPosition(anchors, 'anchor_trail_2');
+  const terrace = anchorPosition(anchors, 'anchor_terrace');
+  return (
+    <>
+      <Marker position={[first[0], first[1] + 0.5, first[2]]} onSelect={() => onCard('origin')} />
+      <Marker position={[second[0], second[1] + 0.5, second[2]]} onSelect={() => onCard('education')} />
+      <Instrument position={[terrace[0] + 0.2, terrace[1] + 1.25, terrace[2] + 0.3]} onSelect={() => onCard('interests')} />
+    </>
+  );
+}
+
+export default function ValleyScene({ onCard }: SceneProps) {
+  return (
+    <ModelFallback fallback={<PrimitiveValleyScene onCard={onCard} />}>
+      <EnvironmentModel url={valleyUrl()}>
+        {(anchors) => (
+          <>
+            <BakedAtmosphere />
+            <BakedInteractions anchors={anchors} onCard={onCard} />
+          </>
+        )}
+      </EnvironmentModel>
+    </ModelFallback>
   );
 }

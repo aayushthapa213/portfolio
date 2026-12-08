@@ -23,6 +23,7 @@ from env_common import (
     ico,
     material,
     mesh,
+    orient_y_up,
     render_stops,
     reset_scene,
     set_studio,
@@ -47,7 +48,7 @@ def terrain_height(x: float, z: float) -> float:
     return max(-0.2, terraces + ridges + rough - path_cut)
 
 
-def terrain_mesh(collection: bpy.types.Collection, mat: bpy.types.Material) -> None:
+def terrain_mesh(collection: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> None:
     nx, nz = 132, 118
     x_min, x_max, z_min, z_max = -38.0, 38.0, -46.0, 20.0
     vertices: list[tuple[float, float, float]] = []
@@ -61,8 +62,59 @@ def terrain_mesh(collection: bpy.types.Collection, mat: bpy.types.Material) -> N
     for row in range(nz):
         for col in range(nx):
             i = row * stride + col
-            faces.append((i, i + stride, i + stride + 1, i + 1))
-    mesh("Terraced Lamjung hillside", vertices, faces, mat, collection, smooth=True)
+            faces.append((i, i + 1, i + stride + 1, i + stride))
+    terrain = mesh("Terraced Lamjung hillside", vertices, faces, mats["terrain"], collection, smooth=True)
+    terrain.data.materials.append(mats["millet"])
+    terrain.data.materials.append(mats["terrace_wall"])
+    for polygon in terrain.data.polygons:
+        x0 = x_min + (polygon.index % nx) * (x_max - x_min) / nx
+        x1 = x0 + (x_max - x_min) / nx
+        z = z_min + (polygon.index // nx + 0.5) * (z_max - z_min) / nz
+        band = (abs((x0 + x1) * 0.5) - 2.9) / 2.2
+        if band < 0:
+            continue
+        fraction = band - math.floor(band)
+        if fraction >= 0.78:
+            polygon.material_index = 2
+        elif int(band) % 2 == 0:
+            polygon.material_index = 1
+
+
+def ridge_height(x: float, z: float) -> float:
+    relief = 0.25 * math.sin(x * 0.21 + z * 0.11) + 0.16 * math.sin(x * 0.47 - z * 0.08)
+    near_peaks = abs(math.sin(x * 0.075 + z * 0.018)) ** 0.55
+    middle_peaks = abs(math.sin(x * 0.061 + 1.1)) ** 0.55
+    far_peaks = abs(math.sin(x * 0.052 + 0.4)) ** 0.55
+    near = 7.0 * math.exp(-((z + 57) / 8.5) ** 2) * (0.2 + 0.8 * near_peaks)
+    middle = 14.0 * math.exp(-((z + 82) / 10.5) ** 2) * (0.2 + 0.8 * middle_peaks)
+    far = 24.0 * math.exp(-((z + 107) / 12.5) ** 2) * (0.2 + 0.8 * far_peaks)
+    return max(-0.2, relief + near + middle + far)
+
+
+def distant_ridges(collection: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> None:
+    nx, nz = 112, 112
+    x_min, x_max, z_min, z_max = -58.0, 58.0, -122.0, -44.0
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int, int]] = []
+    for row in range(nz + 1):
+        z = z_min + (z_max - z_min) * row / nz
+        for col in range(nx + 1):
+            x = x_min + (x_max - x_min) * col / nx
+            vertices.append((x, ridge_height(x, z), z))
+    stride = nx + 1
+    for row in range(nz):
+
+        material_index = 2 if z < -93 else 1 if z < -68 else 0
+        for col in range(nx):
+            i = row * stride + col
+            faces.append((i, i + 1, i + stride + 1, i + stride))
+    ridge = mesh("Three Hazy Lamjung Ridgelines", vertices, faces, mats["ridge_near"], collection, smooth=True)
+    ridge.data.materials.append(mats["ridge_far"])
+    ridge.data.materials.append(mats["ridge_haze"])
+    for polygon in ridge.data.polygons:
+        row = polygon.index // nx
+        z = z_min + (row + 0.5) * (z_max - z_min) / nz
+        polygon.material_index = 2 if z < -93 else 1 if z < -68 else 0
 
 
 def roof(name: str, center: tuple[float, float, float], width: float, length: float, rise: float,
@@ -171,6 +223,41 @@ def house(index: int, x: float, z: float, collection: bpy.types.Collection, mats
 
 
 def trees(collection: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> None:
+    def prototype_data(name: str, mat: bpy.types.Material, radius_top: float | None) -> bpy.types.Mesh:
+        prototype = cylinder(f"Prototype_{name}", (0, 0, 0), 1.0, 1.0, mat, collection, 8, radius_top)
+        bpy.context.view_layer.objects.active = prototype
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        data = prototype.data
+        bpy.data.objects.remove(prototype, do_unlink=True)
+        return data
+
+    trunk_meshes = [
+        prototype_data("Pine_Trunk_A", mats["bark"], 0.62),
+        prototype_data("Pine_Trunk_B", mats["bark"], 0.78),
+    ]
+    crown_meshes = [
+        prototype_data("Pine_Crown_A", mats["pine"], 0.02),
+        prototype_data("Pine_Crown_B", mats["pine"], 0.08),
+    ]
+
+    def add_pine(name: str, x: float, base: float, z: float, height: float) -> None:
+        yaw = RNG.uniform(-math.pi, math.pi)
+        variant = RNG.randrange(len(trunk_meshes))
+        trunk = bpy.data.objects.new(f"{name}_Trunk", trunk_meshes[variant])
+        collection.objects.link(trunk)
+        trunk.location = (x, base + height * 0.27, z)
+        trunk.scale = (0.17, height * 0.54, 0.17)
+        trunk.rotation_euler[1] = yaw
+        crown_variant = RNG.randrange(len(crown_meshes))
+        radius = height * RNG.uniform(0.19, 0.25)
+        for layer in range(3):
+            crown = bpy.data.objects.new(f"{name}_Crown_{layer}", crown_meshes[crown_variant])
+            collection.objects.link(crown)
+            crown.location = (x, base + height * (0.38 + layer * 0.2), z)
+            crown_radius = radius * (1.0 - layer * 0.22)
+            crown.scale = (crown_radius, height * 0.24, crown_radius)
+            crown.rotation_euler[1] = yaw + RNG.uniform(-0.15, 0.15)
+
     candidates: list[tuple[float, float]] = []
     for _ in range(220):
         x = RNG.choice((-1, 1)) * RNG.uniform(7.5, 31)
@@ -183,14 +270,14 @@ def trees(collection: bpy.types.Collection, mats: dict[str, bpy.types.Material])
     for index, (x, z) in enumerate(candidates[:128]):
         base = terrain_height(x, z)
         h = RNG.uniform(2.4, 5.2)
-        radius = h * RNG.uniform(0.18, 0.27)
-        trunk = RNG.uniform(0.12, 0.22)
-        cylinder(f"Pine_{index:03d}_Trunk", (x, base + h * 0.27, z), trunk, h * 0.54, mats["bark"], collection, 7, trunk * 0.68)
-        for layer in range(3):
-            layer_y = base + h * (0.38 + layer * 0.2)
-            layer_radius = radius * (1.0 - layer * 0.22)
-            cylinder(f"Pine_{index:03d}_Crown_{layer}", (x, layer_y, z), layer_radius, h * 0.47,
-                     mats["pine"], collection, 8, 0.02)
+        add_pine(f"Pine_{index:03d}", x, base, z, h)
+
+    for index in range(48):
+        x = RNG.choice((-1, 1)) * RNG.uniform(8.0, 48.0)
+        z = RNG.uniform(-117.0, -49.0)
+        base = ridge_height(x, z)
+        h = RNG.uniform(1.0, 2.8)
+        add_pine(f"Ridge_Pine_{index:03d}", x, base, z, h)
     # Rhododendron groves: irregular multi-stem crowns and small flower clusters.
     for index in range(22):
         x = RNG.choice((-1, 1)) * RNG.uniform(8.5, 24)
@@ -253,7 +340,12 @@ def rocks_and_path(collection: bpy.types.Collection, mats: dict[str, bpy.types.M
 def build(output: Path, preview_dir: Path, skip_bake: bool) -> None:
     environment, lighting = reset_scene()
     mats = {
-        "terrain": material("Terrace earth and millet grass", (0.22, 0.29, 0.15, 1), noise_scale=9),
+        "terrain": material("Terrace earth and millet grass", (0.24, 0.34, 0.18, 1), noise_scale=9),
+        "millet": material("Sunlit millet terrace", (0.48, 0.39, 0.17, 1), noise_scale=12),
+        "terrace_wall": material("Terrace retaining earth", (0.34, 0.25, 0.15, 1), noise_scale=20),
+        "ridge_near": material("Near pine ridge", (0.19, 0.30, 0.24, 1), noise_scale=10),
+        "ridge_far": material("Blue middle ridge haze", (0.27, 0.39, 0.39, 1), noise_scale=8),
+        "ridge_haze": material("Pale distant ridge haze", (0.39, 0.48, 0.49, 1), noise_scale=7),
         "foundation": material("Moss-dark fieldstone", (0.29, 0.28, 0.23, 1), noise_scale=23),
         "stone": material("Hand-laid grey stone", (0.39, 0.37, 0.31, 1), noise_scale=29),
         "stone_detail": material("Warm cut stone", (0.47, 0.43, 0.35, 1), noise_scale=26),
@@ -269,7 +361,8 @@ def build(output: Path, preview_dir: Path, skip_bake: bool) -> None:
         "path": material("Worn path slate", (0.39, 0.36, 0.29, 1), noise_scale=32),
     }
 
-    terrain_mesh(environment, mats["terrain"])
+    terrain_mesh(environment, mats)
+    distant_ridges(environment, mats)
     house(1, -9.0, -15.0, environment, mats)
     house(2, 11.0, -25.0, environment, mats)
     house(3, -7.0, -33.0, environment, mats)
@@ -280,26 +373,31 @@ def build(output: Path, preview_dir: Path, skip_bake: bool) -> None:
     anchor("anchor_trail_1", (-1.7, terrain_height(-1.7, 1.2), 1.2), environment)
     anchor("anchor_trail_2", (1.8, terrain_height(1.8, -1.8), -1.8), environment)
     anchor("anchor_terrace", (0.0, terrain_height(0.0, -13.3) + 0.22, -13.3), environment)
-    anchor("anchor_kiri_valley", (0.5, terrain_height(0.5, 2.5), 2.5), environment)
-    anchor("anchor_kiri_terrace", (-1.05, terrain_height(-1.05, -12.2), -12.2), environment)
-    anchor("anchor_kiri_village", (7.4, terrain_height(7.4, -20.5), -20.5), environment)
+    anchor("anchor_kiri_valley", (0.5, terrain_height(0.5, 2.5) + 0.38, 2.5), environment)
+    anchor("anchor_kiri_terrace", (-1.05, terrain_height(0.0, -13.3) + 0.76, -12.2), environment)
+    anchor("anchor_kiri_village", (7.4, terrain_height(7.4, -20.5) + 0.38, -20.5), environment)
     for name, pos, target in [
         ("valley", (0.0, 2.8, 9.0), (0.0, 1.2, -3.0)),
-        ("terrace", (0.8, 4.4, -6.4), (0.0, 2.9, -13.0)),
+        ("terrace", (0.8, 4.4, -6.4), (0.0, 4.0, -38.0)),
         ("village", (6.2, 4.7, -12.7), (10.6, 2.1, -25.0)),
     ]:
         anchor(f"cam_{name}", pos, environment)
         anchor(f"cam_{name}_target", target, environment)
 
-    camera = set_studio(lighting, (0.34, 0.46, 0.62))
+    camera = set_studio(lighting)
+    orient_y_up(environment, lighting)
     preview_stops = [
-        ("valley", (0.0, 2.8, 9.0), (0.0, 1.2, -3.0)),
-        ("terrace", (0.8, 4.4, -6.4), (0.0, 2.9, -13.0)),
+        ("valley", (0.0, 3.4, 14.0), (0.0, 2.3, -4.0)),
+        ("terrace", (0.8, 4.4, -6.4), (0.0, 4.0, -38.0)),
         ("village", (6.2, 4.7, -12.7), (10.6, 2.1, -25.0)),
     ]
+    render_stops(camera, preview_stops, preview_dir, "valley")
     if not skip_bake:
         for name, size, names in [
-            ("Valley_Terrain_Atlas", 1024, {"Terrace earth and millet grass"}),
+            ("Valley_Terrain_Atlas", 1024, {"Terrace earth and millet grass", "Sunlit millet terrace",
+                                             "Terrace retaining earth"}),
+            ("Valley_Ridge_Atlas", 1024, {"Near pine ridge", "Blue middle ridge haze",
+                                           "Pale distant ridge haze"}),
             ("Valley_Houses_Atlas", 1024, {"Moss-dark fieldstone", "Hand-laid grey stone", "Warm cut stone",
                                            "Weathered slate shingles", "Sun-warmed timber", "Weathered cedar",
                                            "Shadowed window recess"}),
@@ -314,7 +412,6 @@ def build(output: Path, preview_dir: Path, skip_bake: bool) -> None:
         # Useful only for geometry iteration; final exports are always baked.
         print("WARNING: --skip-bake leaves procedural materials in the GLB")
 
-    render_stops(camera, preview_stops, preview_dir, "valley")
     triangles, size = export_glb(output, environment)
     if triangles > 400_000:
         raise RuntimeError(f"Valley triangle budget exceeded: {triangles:,} > 400,000")

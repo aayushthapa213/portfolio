@@ -3,8 +3,12 @@
  * Warm key from the valley, cool fill from the cave, a faint rim, light fog. One red beacon.
  * R3F disposes the geometries and materials declared in JSX when the scene unmounts.
  */
-import { useMemo } from 'react';
+import { addAfterEffect } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
+import { useEffect, useMemo } from 'react';
 import { Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
+import { EnvironmentModel } from './EnvironmentModel.tsx';
+import { ModelFallback } from './ModelFallback.tsx';
 import { Sky } from './Sky.tsx';
 
 const HAZE = '#a9b4bd';
@@ -60,7 +64,7 @@ const RIDGES = [
 /** [height, radius, thickness] of the cairn stones under the beacon. */
 const CAIRN = [[0.2, 0.62, 0.4], [0.56, 0.46, 0.32], [0.86, 0.32, 0.26]] as const;
 
-export default function PrologueScene() {
+function PrimitivePrologueScene() {
   const rocks = useMemo(caveRocks, []);
   const trees = useMemo(valleyTrees, []);
   const material = useSharedMaterial();
@@ -123,5 +127,61 @@ export default function PrologueScene() {
         <pointLight position={[0, 1.4, 0]} color={SIGNAL} intensity={5} distance={6} decay={2} />
       </group>
     </>
+  );
+}
+
+const caveUrl = () => `${import.meta.env.BASE_URL}models/env/cave.glb`;
+const valleyUrl = () => `${import.meta.env.BASE_URL}models/env/valley.glb`;
+
+function BakedAtmosphere() {
+  return (
+    <>
+      <color attach="background" args={['#26333a']} />
+      <fog attach="fog" args={['#84949a', 18, 125]} />
+      <hemisphereLight args={['#99b3ce', '#1d1b19', 0.9]} />
+      <directionalLight position={[-9, 12, -12]} intensity={1.7} color="#ffd19b" />
+      <directionalLight position={[4, 5, 10]} intensity={0.45} color="#94a9d8" />
+      <Sky />
+      <mesh position={[-9, 17, -120]}>
+        <circleGeometry args={[5, 32]} />
+        <meshBasicMaterial color="#fff0cf" fog={false} />
+      </mesh>
+    </>
+  );
+}
+
+function PrefetchValley() {
+  useEffect(() => {
+    let stopAfterFrame = () => {};
+    let idleId: number | undefined;
+    let timeoutId: number | undefined;
+    const stop = addAfterEffect(() => {
+      stopAfterFrame();
+      const prefetch = () => useGLTF.preload(valleyUrl(), false, true);
+      if (window.requestIdleCallback) idleId = window.requestIdleCallback(prefetch, { timeout: 2000 });
+      else timeoutId = window.setTimeout(prefetch, 200);
+    });
+    stopAfterFrame = stop;
+    return () => {
+      stopAfterFrame();
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, []);
+  return null;
+}
+
+export default function PrologueScene() {
+  return (
+    <ModelFallback fallback={<PrimitivePrologueScene />}>
+      <EnvironmentModel url={caveUrl()}>
+        {() => (
+          <>
+            <BakedAtmosphere />
+            <PrefetchValley />
+          </>
+        )}
+      </EnvironmentModel>
+    </ModelFallback>
   );
 }

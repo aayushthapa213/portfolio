@@ -29,7 +29,7 @@ export const STOPS: readonly Stop[] = [
   {
     id: 'mouth', scene: 'prologue', chapter: 'prologue', title: 'The cavern mouth',
     caption: 'From inside the cave, the opening frames a sunlit valley.',
-    position: [-0.2, 2.3, 11], target: [0.2, 2.1, 0], kiri: [0.9, 0.62, -1.4],
+    position: [-0.2, 2.3, 11], target: [0.2, 0.9, 0], kiri: [0.9, 0.62, -1.4],
   },
   {
     id: 'signal', scene: 'prologue', chapter: 'prologue', title: 'The signal',
@@ -39,12 +39,12 @@ export const STOPS: readonly Stop[] = [
   {
     id: 'valley', scene: 'valley', chapter: 'origins', title: 'The valley trail',
     caption: 'A sheltered valley. Two trail markers stand beside the path up to a terrace.',
-    position: [0, 2.8, 9], target: [0, 1.2, -3], kiri: [0.5, 0.45, 2.5], cards: ['origin', 'education'],
+    position: [0, 3.4, 14], target: [0, 2.3, -4], kiri: [0.5, 0.29, 2.5], cards: ['origin', 'education'],
   },
   {
     id: 'terrace', scene: 'valley', chapter: 'origins', title: 'The observation terrace',
     caption: 'On the terrace, a viewing instrument points toward the ridges.',
-    position: [0.8, 4.4, -6.4], target: [0, 2.9, -13], kiri: [-1.05, 2.45, -12.2], cards: ['interests'],
+    position: [0.8, 4.4, -6.4], target: [0, 4.0, -38], kiri: [-1.05, 1.26, -12.2], cards: ['interests'],
   },
   {
     id: 'pedestal', scene: 'gallery', chapter: 'creations', title: 'The first exhibit',

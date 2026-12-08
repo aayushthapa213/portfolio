@@ -139,6 +139,7 @@ def cylinder(
     )
     obj = bpy.context.object
     obj.name = name
+    obj.rotation_euler[0] = -math.pi / 2
     obj.data.materials.append(mat)
     for collection_item in list(obj.users_collection):
         collection_item.objects.unlink(obj)
@@ -178,7 +179,11 @@ def aim(obj: bpy.types.Object, point: tuple[float, float, float]) -> None:
     obj.rotation_euler = (Vector(point) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def set_studio(lighting: bpy.types.Collection, world_color: tuple[float, float, float]) -> bpy.types.Object:
+def y_up_to_blender(point: tuple[float, float, float]) -> tuple[float, float, float]:
+    return (point[0], -point[2], point[1])
+
+
+def set_studio(lighting: bpy.types.Collection) -> bpy.types.Object:
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.render.resolution_x = 1920
@@ -188,20 +193,30 @@ def set_studio(lighting: bpy.types.Collection, world_color: tuple[float, float, 
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.image_settings.color_depth = "8"
     scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = -0.9
     scene.render.image_settings.color_mode = "RGBA"
     world = bpy.data.worlds.new("Soft alpine sky") if not bpy.data.worlds else bpy.data.worlds[0]
     scene.world = world
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value = (*world_color, 1.0)
-    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.55
+    background = world.node_tree.nodes["Background"]
+    sky = world.node_tree.nodes.new("ShaderNodeTexSky")
+    sky.sky_type = "NISHITA"
+    sky.sun_elevation = math.radians(22)
+    sky.sun_rotation = math.radians(215)
+    sky.air_density = 1.1
+    sky.dust_density = 2.0
+    sky.ozone_density = 1.0
+    world.node_tree.links.new(sky.outputs["Color"], background.inputs["Color"])
+    background.inputs["Strength"].default_value = 0.32
 
     sun_data = bpy.data.lights.new("Late afternoon sun", "SUN")
-    sun_data.energy = 3.0
-    sun_data.color = (1.0, 0.72, 0.48)
-    sun_data.angle = math.radians(8.0)
+    sun_data.energy = 3.5
+    sun_data.color = (1.0, 0.68, 0.38)
+    sun_data.angle = math.radians(20.0)
     sun = bpy.data.objects.new("Late afternoon sun", sun_data)
     lighting.objects.link(sun)
-    sun.rotation_euler = (math.radians(26), math.radians(-18), math.radians(-35))
+    sun.rotation_euler = Vector((0.52, -0.375, -0.77)).to_track_quat("-Z", "Y").to_euler()
     sun_data.use_shadow = True
 
     fill_data = bpy.data.lights.new("Cool sky fill", "AREA")
@@ -217,12 +232,25 @@ def set_studio(lighting: bpy.types.Collection, world_color: tuple[float, float, 
     camera_data = bpy.data.cameras.new("Environment render camera")
     camera = bpy.data.objects.new("Environment render camera", camera_data)
     lighting.objects.link(camera)
-    camera_data.lens = 42
+    camera_data.lens = 38
     camera_data.dof.use_dof = False
     scene.camera = camera
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.eevee.taa_render_samples = 48
     return camera
+
+
+def orient_y_up(environment: bpy.types.Collection, lighting: bpy.types.Collection) -> None:
+    root = bpy.data.objects.new("Y_Up_Environment", None)
+    root.empty_display_type = "PLAIN_AXES"
+    root.rotation_euler[0] = math.radians(90)
+    environment.objects.link(root)
+    for obj in list(environment.objects):
+        if obj is not root:
+            obj.parent = root
+    for obj in list(lighting.objects):
+        if obj is not root and obj.type != "CAMERA":
+            obj.parent = root
 
 
 def bake_atlas(objects: list[bpy.types.Object], atlas_name: str, size: int, output_dir: Path) -> float:
@@ -251,6 +279,9 @@ def bake_atlas(objects: list[bpy.types.Object], atlas_name: str, size: int, outp
         tex = nodes.new("ShaderNodeTexImage")
         tex.name = "Baked environment atlas"
         tex.image = image
+        uv = nodes.new("ShaderNodeUVMap")
+        uv.uv_map = obj.data.uv_layers.active.name
+        mat.node_tree.links.new(uv.outputs["UV"], tex.inputs["Vector"])
         nodes.active = tex
         for node in nodes:
             node.select = node == tex
@@ -321,8 +352,8 @@ def render_stops(
     scene.eevee.taa_render_samples = 48
     preview_dir.mkdir(parents=True, exist_ok=True)
     for index, (suffix, position, target) in enumerate(stops, start=1):
-        camera.location = position
-        aim(camera, target)
+        camera.location = y_up_to_blender(position)
+        aim(camera, y_up_to_blender(target))
         scene.render.filepath = str(preview_dir / f"p4-world-{prefix}-{index}.png")
         bpy.ops.render.render(write_still=True)
         print(f"RENDER {scene.render.filepath}")
@@ -333,8 +364,8 @@ def render_still(camera: bpy.types.Object, position: tuple[float, float, float],
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.eevee.taa_render_samples = 48
-    camera.location = position
-    aim(camera, target)
+    camera.location = y_up_to_blender(position)
+    aim(camera, y_up_to_blender(target))
     output.parent.mkdir(parents=True, exist_ok=True)
     scene.render.filepath = str(output)
     bpy.ops.render.render(write_still=True)
