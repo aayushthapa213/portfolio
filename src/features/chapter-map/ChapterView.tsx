@@ -4,7 +4,7 @@ import { enterWorld } from '../../components/navigation/enterWorld.ts';
 import { Page } from '../../components/Page.tsx';
 import { BUILT_3D } from '../../data/chapters.ts';
 import { content } from '../../data/content.ts';
-import { valueOf } from '../../data/select.ts';
+import { isShown, valueOf } from '../../data/select.ts';
 import type { Approved, ChapterId } from '../../data/types.ts';
 import { experienceStore, useExperience } from '../../stores/experienceStore.ts';
 import { chapterHash } from '../../utils/nav.ts';
@@ -23,6 +23,7 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 }
 
 function Field({ title, field }: { title: string; field: Approved<string> | Approved<string[]> }) {
+  if (!isShown(field)) return null;
   return (
     <Block title={title}>
       <p>

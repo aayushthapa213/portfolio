@@ -1,7 +1,7 @@
 import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
 import { content } from '../../data/content.ts';
-import { findProject, skillsByEvidence, textOf } from '../../data/select.ts';
-import { EVIDENCE_LABELS, type EvidenceLabel } from '../../data/types.ts';
+import { findProject, isShown, skillsByEvidence, textOf } from '../../data/select.ts';
+import { EVIDENCE_LABELS, TODO, type EvidenceLabel } from '../../data/types.ts';
 import { ProjectLink } from '../projects/ProjectLink.tsx';
 
 export function EducationTimeline() {
@@ -15,9 +15,13 @@ export function EducationTimeline() {
           <p className="text-stone">
             <Value field={e.institution} />, <Value field={e.place} />
           </p>
-          <p className="font-mono text-xs text-stone">
-            <Value field={e.start} /> to <Value field={e.end} />
-          </p>
+          {(isShown(e.start) || isShown(e.end)) && (
+            <p className="font-mono text-xs text-stone">
+              {isShown(e.start) && <Value field={e.start} />}
+              {isShown(e.start) && isShown(e.end) && ' to '}
+              {isShown(e.end) && <Value field={e.end} />}
+            </p>
+          )}
         </li>
       ))}
     </ol>
@@ -29,6 +33,7 @@ export function SkillGroups({ labels = EVIDENCE_LABELS }: { labels?: readonly Ev
     <div className="grid gap-10 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
       {labels.map((label) => {
         const skills = skillsByEvidence(content.skills, label);
+        if (skills.length === 0 && !isShown(TODO)) return null;
         return (
           <section key={label}>
             <h3 className="sub-heading">{label}</h3>

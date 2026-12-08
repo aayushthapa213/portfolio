@@ -1,7 +1,7 @@
 import { ExternalLink } from '../../components/accessibility/ExternalLink.tsx';
 import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
 import { Dialog } from '../../components/overlays/Dialog.tsx';
-import { repoLinks, textOf, valueOf } from '../../data/select.ts';
+import { isShown, repoLinks, textOf, valueOf } from '../../data/select.ts';
 import type { Project } from '../../data/types.ts';
 import { closeProject } from '../../utils/nav.ts';
 
@@ -22,26 +22,33 @@ function Links({ project }: { project: Project }) {
   const code = repoLinks(project);
   const live = valueOf(project.liveUrl);
   const isPrivate = valueOf(project.repo)?.visibility === 'private';
+  const showRepository = code.length > 0 || isPrivate || isShown(project.repo);
+  const showLive = live !== null || isShown(project.liveUrl);
+  if (!showRepository && !showLive) return null;
   return (
     <ul className="mt-4 flex flex-wrap gap-x-6">
-      <li className="flex min-h-11 flex-wrap items-center gap-2">
-        {code.length ? (
-          code.map((link) => <ExternalLink key={link.url} href={link.url}>{link.name}</ExternalLink>)
-        ) : isPrivate ? (
-          'Private repository'
-        ) : (
-          <TodoMark />
-        )}
-      </li>
-      <li className="flex min-h-11 flex-wrap items-center gap-2">
-        {live ? (
-          <ExternalLink href={live}>Live demo</ExternalLink>
-        ) : (
-          <>
-            Live demo: <TodoMark />
-          </>
-        )}
-      </li>
+      {showRepository && (
+        <li className="flex min-h-11 flex-wrap items-center gap-2">
+          {code.length ? (
+            code.map((link) => <ExternalLink key={link.url} href={link.url}>{link.name}</ExternalLink>)
+          ) : isPrivate ? (
+            'Private repository'
+          ) : (
+            <TodoMark />
+          )}
+        </li>
+      )}
+      {showLive && (
+        <li className="flex min-h-11 flex-wrap items-center gap-2">
+          {live ? (
+            <ExternalLink href={live}>Live demo</ExternalLink>
+          ) : (
+            <>
+              Live demo: <TodoMark />
+            </>
+          )}
+        </li>
+      )}
     </ul>
   );
 }
@@ -65,17 +72,19 @@ export function CaseStudy({ project }: { project: Project }) {
         <span className="status">Status: {textOf(project.status)}</span>
       </p>
       <Links project={project} />
-      <section className="mt-8">
-        <h3 className="sub-heading">Screenshots</h3>
-        {media ? (
-          media.map((m) => (
-            <img key={m.src} src={m.src} alt={m.alt} width={m.width} height={m.height} loading="lazy" className="mb-4 h-auto w-full" />
-          ))
-        ) : (
-          <TodoMark />
-        )}
-      </section>
-      {SECTIONS.map(([key, title]) => (
+      {isShown(project.media) && (
+        <section className="mt-8">
+          <h3 className="sub-heading">Screenshots</h3>
+          {media ? (
+            media.map((m) => (
+              <img key={m.src} src={m.src} alt={m.alt} width={m.width} height={m.height} loading="lazy" className="mb-4 h-auto w-full" />
+            ))
+          ) : (
+            <TodoMark />
+          )}
+        </section>
+      )}
+      {SECTIONS.filter(([key]) => isShown(project[key])).map(([key, title]) => (
         <section key={key} className="mt-8">
           <h3 className="sub-heading">{title}</h3>
           <p>

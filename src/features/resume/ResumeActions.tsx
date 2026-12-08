@@ -1,7 +1,7 @@
 import { TodoMark } from '../../components/accessibility/Value.tsx';
 import { ButtonLink } from '../../components/buttons/ButtonLink.tsx';
 import { content } from '../../data/content.ts';
-import { valueOf } from '../../data/select.ts';
+import { isShown, valueOf } from '../../data/select.ts';
 
 export function ResumeActions() {
   const pdf = valueOf(content.profile.resumePdf);
@@ -11,11 +11,11 @@ export function ResumeActions() {
         <ButtonLink href={pdf} primary>
           Download résumé (PDF)
         </ButtonLink>
-      ) : (
+      ) : isShown(content.profile.resumePdf) ? (
         <p>
           Résumé PDF: <TodoMark />
         </p>
-      )}
+      ) : null}
       <ButtonLink href="#resume/print">Printable résumé</ButtonLink>
     </div>
   );

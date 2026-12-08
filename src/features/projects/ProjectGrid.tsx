@@ -1,5 +1,5 @@
 import { Value } from '../../components/accessibility/Value.tsx';
-import { textOf } from '../../data/select.ts';
+import { isShown, textOf } from '../../data/select.ts';
 import type { Project } from '../../data/types.ts';
 import { ProjectLink } from './ProjectLink.tsx';
 
@@ -14,11 +14,13 @@ export function ProjectGrid({ projects, level = 2 }: { projects: readonly Projec
             <Heading className="text-3xl leading-tight sm:text-4xl">
               <Value field={p.name} />
             </Heading>
-            <p className="status">Status: {textOf(p.status)}</p>
+            {isShown(p.status) && <p className="status">Status: {textOf(p.status)}</p>}
           </div>
-          <p className="mt-3 max-w-xl text-stone">
-            <Value field={p.summary} />
-          </p>
+          {isShown(p.summary) && (
+            <p className="mt-3 max-w-xl text-stone">
+              <Value field={p.summary} />
+            </p>
+          )}
           <ProjectLink slug={p.slug} className="link mt-3 inline-flex min-h-11 items-center" label={`Open case study: ${textOf(p.name)} (${p.slug})`}>
             Open case study
           </ProjectLink>
