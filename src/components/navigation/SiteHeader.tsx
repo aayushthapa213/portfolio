@@ -32,9 +32,9 @@ export function SiteHeader({ route }: { route: Route }) {
     <header className={`site-header z-20 ${place} ${open ? 'max-lg:bg-void' : ''}`}>
       <div className="wrap flex flex-wrap items-center justify-between gap-x-6">
         {home ? (
-          <p className="meta flex min-h-16 items-center">Kathmandu · BCA, final semester</p>
+          <p className="meta flex min-h-16 min-w-0 flex-1 items-center">Kathmandu · BCA, final semester</p>
         ) : (
-          <a href="#" className="flex min-h-16 items-center font-display text-xl">
+          <a href="#" className="mr-auto flex min-h-16 items-center font-display text-xl">
             Aayush Thapa
           </a>
         )}

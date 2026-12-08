@@ -2,6 +2,9 @@
 @import './fonts.css';
 @import './tokens.css';
 
+/* A phone held sideways. */
+@custom-variant short (@media (max-height: 500px));
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -116,7 +119,7 @@
     height: 100vh;
     height: 100dvh;
     overscroll-behavior: none;
-    touch-action: none;
+    touch-action: pinch-zoom;
   }
   .stage:focus-visible {
     outline-offset: -3px;

@@ -86,7 +86,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
   return (
     <div ref={root} className="pointer-events-none absolute inset-0 flex flex-col">
       {/* Exit, top right, belongs to the host so that it is there while the world loads. */}
-      <div className="flex min-h-0 flex-col items-start gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="absolute inset-0 z-10 flex flex-col items-start gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <button data-opener="menu" type="button" className="btn hud-btn pointer-events-auto min-w-20 shrink-0" aria-expanded={panel === 'menu'} onClick={() => toggle('menu')}>
           Menu
         </button>
@@ -106,7 +106,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
         )}
       </div>
 
-      <div className="hud-scrim mt-auto flex min-h-0 flex-col items-center gap-3 px-3 pt-16 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8">
+      <div className="hud-scrim mt-auto flex min-h-0 flex-col items-center gap-3 px-3 pt-16 short:pt-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8">
         {/* The live region is always mounted, so Kiri's lines are announced when they appear. */}
         <div aria-live="polite" className="flex w-full justify-center empty:hidden">
           {panel === 'kiri' && (
@@ -163,12 +163,12 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
         )}
 
         {/* The lower third. It steps aside for a panel but stays readable to a screen reader. */}
-        <div aria-live="polite" className={panel ? 'sr-only' : 'w-full max-w-6xl'}>
+        <div aria-live="polite" className={panel ? 'sr-only' : 'w-full max-w-6xl short:pr-2'}>
           <p className="font-mono text-xs text-ink/70">
             {chapter.label}, view {stop + 1} of {STOPS.length}
           </p>
-          <p className="font-display text-4xl leading-none font-light sm:text-6xl">{shot.title}</p>
-          <p className="mt-2 max-w-md text-sm text-ink/80">{shot.caption}</p>
+          <p className="font-display text-4xl leading-none font-light sm:text-6xl short:text-3xl">{shot.title}</p>
+          <p className="mt-2 max-w-md text-sm text-ink/80 short:sr-only">{shot.caption}</p>
         </div>
 
         {/* Under 640px the extra controls fold behind More, so they stay clear of the focal object. */}
@@ -205,7 +205,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
             </button>
           </div>
         </div>
-        <p className="meta hidden text-center md:block">← → change view, M map, Esc closes a panel then exits</p>
+        <p className="meta hidden text-center md:block short:hidden">← → change view, M map, Esc closes a panel then exits</p>
       </div>
     </div>
   );
