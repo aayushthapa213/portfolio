@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -193,19 +194,46 @@ def build_props() -> list:
     return out + [glow]
 
 
+def drop_outside(objects: list, inside) -> None:
+    """In a closed room, faces that look out of it are never seen and would waste atlas space."""
+    for obj in objects:
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.normal_update()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not inside(f.calc_center_median() + f.normal * 0.05)],
+                         context="FACES")
+        bm.to_mesh(obj.data)
+        bm.free()
+
+
 def build_workshop() -> list:
     B.BAKE_SAMPLES = 48
     E.reset(1920, B.BAKE_SAMPLES, exposure=0.6)
     m, groups = env_workshop.build()
     table = env_workshop.stops()
     viewers = [E.blender(p) for p, _ in table]
-    B.drop_undersides([o for o in groups["room"] if o.name.startswith("room_floor_plank")])
+    w = env_workshop
+    y0, y1 = w.WINDOW[0], w.WINDOW[1]
+    drop_outside(groups["room"] + groups["back"] + groups["left"],
+                 lambda p: -w.HALF < p.x < (w.HALF + 0.7 if y0 - 0.7 < p.y < y1 + 0.7 else w.HALF)
+                 and w.Y0 < p.y < w.Y1 and 0 < p.z < w.HEIGHT)
     baked = [B.bake("workshop_room", groups["room"], 2048, viewers, 3.0, 4.0, margin=0.001),
+             B.bake("workshop_back", groups["back"], 2048, viewers, 100.0, 4.0, margin=0.001),
+             B.bake("workshop_left", groups["left"], 2048, viewers, 100.0, 4.0, margin=0.001),
              B.bake("workshop_furniture", groups["furniture"], 2048, viewers, 2.0, 3.0, margin=0.0005),
              B.bake("workshop_objects", groups["objects"], 2048, viewers, 1.6, 2.8, margin=0.0005)]
     for obj in baked:
         B.finalize(obj)
     return meshes() + anchors({f"workshop_{n}": shot for n, shot in enumerate(table)}, env_workshop.anchor_points())
+
+
+def bake_as_authored(name: str, objects: list, size: int) -> bpy.types.Object:
+    """Bake into the mesh's own UVs instead of an automatic unwrap."""
+    automatic, B.unwrap = B.unwrap, lambda obj, *_: setattr(obj.data.uv_layers[0], "name", "bake")
+    try:
+        return B.bake(name, objects, size, [], 0.0, 0.0)
+    finally:
+        B.unwrap = automatic
 
 
 def build_chamber() -> list:
@@ -215,7 +243,7 @@ def build_chamber() -> list:
     table = env_chamber.stops()
     viewers = [E.blender(p) for p, _ in table]
     baked = [B.bake("chamber_floor", groups["floor"], 2048, viewers, 3.0, 4.5, margin=0.001),
-             B.bake("chamber_shell", groups["shell"], 1024, viewers, 5.0, 8.0),
+             bake_as_authored("chamber_shell", groups["shell"], 2048),
              B.bake("chamber_forms", groups["forms"], 1024, viewers, 2.0, 5.0, margin=0.001)]
     for obj in baked:
         B.finalize(obj)

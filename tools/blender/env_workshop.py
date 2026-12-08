@@ -32,12 +32,12 @@ def stops() -> list[tuple[tuple, tuple]]:
     """Camera (position, target) in three.js space: the establishing view, then one per station."""
     return [(three(0.3, -5.7, 2.35), three(-0.1, 2.0, 1.2)),
             (three(-1.0, 0.35, 2.05), three(-1.7, 3.3, 1.12)),
-            (three(1.2, 0.6, 1.95), three(2.55, 3.8, 1.45)),
+            (three(1.1, 0.0, 2.05), three(2.55, 3.8, 1.65)),
             (three(-0.7, -2.9, 2.15), three(-3.7, -0.1, 1.2))]
 
 
 def kiri_spot(n: int) -> tuple[float, float, float]:
-    return [three(0.9, -1.4, 0.75), three(-0.2, 2.45, 1.25), three(1.45, 2.7, 1.2), three(-2.55, 0.35, 1.2)][n]
+    return [three(0.9, -1.4, 0.75), three(-0.2, 2.45, 1.25), three(3.0, 2.9, 1.1), three(-2.55, 0.35, 1.2)][n]
 
 
 def anchor_points() -> dict:
@@ -90,7 +90,8 @@ def make_materials() -> dict:
 
 # --------------------------------------------------------------------------------------- room
 
-def room(b: Shapes, m) -> None:
+def room(b: Shapes, back: Shapes, left: Shapes, m) -> None:
+    """The back and left walls go to their own builders: the stations look at them closely."""
     x = -HALF
     while x < HALF - 0.05:     # floor planks run into the room
         width = min(RNG.choice((0.26, 0.32, 0.38)), HALF - x)
@@ -103,9 +104,9 @@ def room(b: Shapes, m) -> None:
             y += length
         x += width
     b.cube(m["timber"], (0, (Y0 + Y1) / 2, -0.1), (HALF * 2, Y1 - Y0, 0.03))
-    b.cube(m["wall"], (0, Y1 + 0.2, HEIGHT / 2), (HALF * 2 + 0.8, 0.4, HEIGHT))
+    back.cube(m["wall"], (0, Y1 + 0.2, HEIGHT / 2), (HALF * 2 + 0.8, 0.4, HEIGHT))
     b.cube(m["wall"], (0, Y0 - 0.2, HEIGHT / 2), (HALF * 2 + 0.8, 0.4, HEIGHT))
-    b.cube(m["wall"], (-HALF - 0.2, (Y0 + Y1) / 2, HEIGHT / 2), (0.4, Y1 - Y0, HEIGHT))
+    left.cube(m["wall"], (-HALF - 0.2, (Y0 + Y1) / 2, HEIGHT / 2), (0.4, Y1 - Y0, HEIGHT))
     y0, y1, z0, z1 = WINDOW
     right = HALF + 0.2
     b.cube(m["wall"], (right, (Y0 + y0) / 2, HEIGHT / 2), (0.4, y0 - Y0, HEIGHT))
@@ -523,8 +524,8 @@ def light(b: Shapes, m) -> None:
 
 def build():
     m = make_materials()
-    shell, furniture, objects = Shapes(), Shapes(), Shapes()
-    room(shell, m)
+    shell, back, left, furniture, objects = Shapes(), Shapes(), Shapes(), Shapes(), Shapes()
+    room(shell, back, left, m)
     window(shell, m)
     table(furniture, m, -1.25, 3.25, 4.3, 0.9, BENCH)
     table(furniture, m, 2.7, 3.35, 2.6, 0.85, 0.82)
@@ -539,7 +540,7 @@ def build():
     tool_table(objects, m)
     comforts(objects, m)
     light(furniture, m)
-    groups = {"room": shell.finish("room"), "furniture": furniture.finish("furniture"), "objects": objects.finish("object")}
+    groups = {"room": shell.finish("room"), "back": back.finish("back"), "left": left.finish("left"), "furniture": furniture.finish("furniture"), "objects": objects.finish("object")}
     for name, made in groups.items():
         count = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in made)
         print(f"ENV tris group {name}: {count:,}", flush=True)
