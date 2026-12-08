@@ -31,7 +31,7 @@ WARM = (1.0, 0.9, 0.76)
 def stops() -> list[tuple[tuple, tuple]]:
     """Camera (position, target) in three.js space: the establishing view, then the ring."""
     return [(three(0.0, -5.4, 2.05), three(0.0, 2.0, 1.75)),
-            (three(1.5, -1.7, 1.75), three(-0.1, 2.8, 1.8))]
+            (three(1.7, -2.6, 1.75), three(-0.1, 2.8, 1.8))]
 
 
 def kiri_spot(n: int) -> tuple[float, float, float]:
@@ -42,10 +42,18 @@ def anchor_points() -> dict:
     return {"anchor_ring": three(HEART.x, HEART.y, HEART.z)}
 
 
+def smooth_stone(name, tone, metres, roughness):
+    """Dressed stone: the rock photo only tints a flat colour, so the surface reads as worked and calm."""
+    g = E.Graph(name)
+    grain = g.math("ADD", g.math("MULTIPLY", g.luminance(g.box_texture("rock_face_03_diff.jpg", metres)), 0.9), 0.72)
+    color = g.mix(1.0, g.node("ShaderNodeCombineColor", {0: grain, 1: grain, 2: grain}).outputs[0], tone, "MULTIPLY")
+    return g.finish(g.principled(color, roughness, g.luminance(color), 0.12, 0.03), haze=False)
+
+
 def make_materials() -> dict:
     return {
-        "wall": stone("chamber_wall", "rock_face_03_diff.jpg", (0.62, 0.62, 0.68), 5.5, 0.7, 0.35, 0.15),
-        "floor": stone("chamber_floor", "rock_face_03_diff.jpg", (0.42, 0.43, 0.48), 4.0, 0.22, 0.05, 0.1),
+        "wall": smooth_stone("chamber_wall", (0.17, 0.17, 0.19), 5.5, 0.7),
+        "floor": smooth_stone("chamber_floor", (0.1, 0.105, 0.12), 4.0, 0.22),
         "slab": stone("chamber_slab", "rock_face_03_diff.jpg", (0.9, 0.88, 0.86), 2.2, 0.45, 0.15, 0.1),
         "dark": stone("chamber_basalt", "rock_face_03_diff.jpg", (0.22, 0.23, 0.27), 1.8, 0.3, 0.1, 0.1),
         "cobalt": paint("cobalt_line", COBALT, 0.4, 0.0, 5.0),
@@ -156,9 +164,9 @@ def light() -> None:
     E.area("oculus_light", top, (0.0, 1.8, 0.0), 260.0, WARM, 2.6)
     lamp("POINT", "heart", HEART + Vector((0, -0.35, 0)), 55.0, (1.0, 0.76, 0.5), shadow_soft_size=0.2)
     for x, y in ((-4.6, 4.6), (4.6, 4.8), (0.0, 7.2)):      # cobalt wash up the far wall
-        E.area(f"cobalt_{x}_{y}", (x, y, 0.35), (x * 1.5, y + 2.0, 3.0), 120.0, COBALT, 1.6)
+        E.area(f"cobalt_{x}_{y}", (x, y, 0.35), (x * 1.5, y + 2.0, 3.0), 90.0, COBALT, 1.6)
     for x in (-5.4, 5.4):
-        E.area(f"cobalt_side_{x}", (x, -0.8, 0.4), (x * 1.4, 0.0, 2.6), 55.0, COBALT, 1.2)
+        E.area(f"cobalt_side_{x}", (x, -0.8, 0.4), (x * 1.4, 0.0, 2.6), 40.0, COBALT, 1.2)
     E.area("key", (-3.0, -3.6, 4.2), (0.0, 2.8, 1.2), 110.0, WARM, 2.2)
     E.area("entrance_fill", (1.5, -5.6, 2.4), (0.0, 2.0, 1.4), 35.0, (0.7, 0.78, 1.0), 3.0)
 

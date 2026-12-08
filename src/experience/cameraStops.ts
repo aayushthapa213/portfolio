@@ -84,7 +84,7 @@ const CHAMBER: readonly Stop[] = [
   {
     id: 'chamber_1', scene: 'chamber', chapter: 'unmapped', title: 'The open ring',
     caption: 'A great ring circles a warm light above a low stone dais.',
-    position: [1.5, 1.75, 1.7], target: [-0.1, 1.8, -2.8], kiri: [-0.9, 1, -1.35], cards: ['explorations'],
+    position: [1.7, 1.75, 2.6], target: [-0.1, 1.8, -2.8], kiri: [-0.9, 1, -1.35], cards: ['explorations'],
   },
 ];
 
