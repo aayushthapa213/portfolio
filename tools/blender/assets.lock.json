@@ -77,6 +77,20 @@
   "sha256": "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
  },
  {
+  "asset": "hessian_230",
+  "res": "1k",
+  "path": "tex/hessian_230_diff.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_diff_1k.jpg",
+  "sha256": "ef9ac1a0129b6d0f44b6d5beb68db7be7a0adf11e09fe52fd2cdc9370b27d4ba"
+ },
+ {
+  "asset": "rough_linen",
+  "res": "1k",
+  "path": "tex/rough_linen_diff.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg",
+  "sha256": "04897d7611d7390ddf5b2c6f7273f448dfc48341fdbd1f4f207fa30b331d7f57"
+ },
+ {
   "asset": "boulder_01",
   "res": "1k",
   "path": "models/boulder_01/boulder_01.gltf",

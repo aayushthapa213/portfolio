@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Bake and export public/models/env/{cave,valley}.glb (raw; build_env.sh compresses them).
+"""Bake and export public/models/env/{cave,valley,gallery}.glb (raw; build_env.sh compresses them).
 
-    blender -b --factory-startup --python tools/blender/env_export.py -- valley|cave
+    blender -b --factory-startup --python tools/blender/env_export.py -- valley|cave|gallery
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import env_bake as B  # noqa: E402
 import env_cave  # noqa: E402
 import env_common as E  # noqa: E402
+import env_gallery  # noqa: E402
 import env_valley  # noqa: E402
 
 
@@ -130,9 +131,40 @@ def build_cave() -> list:
     return meshes() + extra if sky else []
 
 
+def build_gallery() -> list:
+    B.BAKE_SAMPLES = 48
+    E.reset(1920, B.BAKE_SAMPLES, exposure=0.75)
+    m, groups = env_gallery.build()
+    table = env_gallery.stops()
+    viewers = [E.blender(p) for p, _ in table]
+    clear = [o for o in meshes() if o.active_material.name in {"gallery_glass", "lens_glass", "pet_shell"}]
+    grout = [o for o in meshes() if o.active_material.name == "grout"]
+    opaque = {name: [o for o in objects if o not in clear and o not in grout] for name, objects in groups.items()}
+    B.drop_undersides([o for o in opaque["floor"] if o.name.startswith("floor_")])
+    baked = [B.bake("gallery_floor", opaque["floor"], 2048, viewers, 3.0, 4.5, margin=0.001),
+             B.bake("gallery_hall", opaque["hall"], 2048, viewers, 3.0, 4.5, margin=0.0006),
+             B.bake("gallery_vault", opaque["vault"], 1024, viewers, 5.0, 7.0),
+             B.bake("gallery_exhibits", opaque["exhibits"], 2048, viewers, 1.6, 2.8, margin=0.0006)]
+    for obj in baked:
+        B.finalize(obj)
+    web = {"grout": B.simple_material("UNLIT_grout", color=(0.006, 0.0055, 0.005)),
+           "gallery_glass": B.simple_material("GLASS_case", color=(0.55, 0.7, 0.8)),
+           "lens_glass": B.simple_material("GLASS_lens", color=(0.6, 0.75, 0.85)),
+           "pet_shell": B.simple_material("GLASS_pet", color=(0.42, 0.68, 0.95), double=False)}
+    swap(web)
+
+    sky = B.sky_dome("gallery_sky")
+    extra = anchors({f"gallery_{n}": shot for n, shot in enumerate(table)},
+                    {f"anchor_kiri_gallery_{n}": env_gallery.kiri_spot(n) for n in range(len(table))})
+    for i, slug in enumerate(env_gallery.SLUGS):
+        side, y = env_gallery.bay(i)
+        extra.append(B.anchor(f"anchor_exhibit_{slug}", env_gallery.three(side * 2.75, y, env_gallery.PLINTH)))
+    return meshes() + extra if sky else []
+
+
 def main() -> None:
     name = sys.argv[sys.argv.index("--") + 1]
-    objects = {"valley": build_valley, "cave": build_cave}[name]()
+    objects = {"valley": build_valley, "cave": build_cave, "gallery": build_gallery}[name]()
     B.export(E.OUT / f"{name}.raw.glb", objects)
 
 

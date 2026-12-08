@@ -33,6 +33,8 @@ TEXTURES = {
     "roof_slates_03": "1k",
     "weathered_brown_planks": "1k",
     "pine_bark": "1k",
+    "hessian_230": "1k",
+    "rough_linen": "1k",
 }
 MODELS = ["boulder_01", "namaqualand_boulder_02", "rock_moss_set_01"]
 EXTRA = {  # asset id -> [(file map key, resolution, extension)]

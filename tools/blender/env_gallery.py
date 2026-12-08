@@ -51,6 +51,14 @@ def stops() -> list[tuple[tuple, tuple]]:
     return out
 
 
+def kiri_spot(n: int) -> tuple[float, float, float]:
+    """Where Kiri waits at stop n (three.js space): ahead in the aisle, then just past each plinth."""
+    if n == 0:
+        return three(0.75, -2.4, 1.05)
+    side, y = bay(n - 1)
+    return three(side * 2.18, y + 0.78, 1.05)
+
+
 def facing(i: int) -> float:
     """Yaw that turns an exhibit's front (-Y) towards its camera stop."""
     side, y = bay(i)
@@ -152,6 +160,15 @@ def glass(name, opacity=0.08, tint=(0.75, 0.88, 0.95)):
     return mat
 
 
+def fabric(name, texture, tint, metres):
+    """Woven cloth: the photo weave drives both tone and bump, with no shine."""
+    g = E.Graph(name)
+    weave = g.box_texture(texture, metres)
+    tone = g.math("ADD", g.math("MULTIPLY", g.luminance(weave), 1.5), 0.35)
+    color = g.mix(1.0, g.node("ShaderNodeCombineColor", {0: tone, 1: tone, 2: tone}).outputs[0], tint, "MULTIPLY")
+    return g.finish(g.principled(color, 0.96, g.luminance(weave), 1.0, 0.012), haze=False)
+
+
 def make_materials() -> dict:
     return {
         "wall": stone("gallery_wall", "rustic_stone_wall_02_diff.jpg", (0.75, 0.68, 0.6), 2.6),
@@ -171,16 +188,19 @@ def make_materials() -> dict:
         "pcb": paint("pcb", (0.006, 0.05, 0.042), 0.4),
         "gold": paint("contacts", (0.8, 0.55, 0.18), 0.3, 1.0),
         "led": paint("led_teal", (0.05, 0.8, 0.75), 0.4, 0.0, 2.2),
-        "water": paint("jar_blue", (0.08, 0.34, 0.6), 0.16),
-        "waterlight": paint("jar_shoulder", (0.38, 0.64, 0.8), 0.14),
+        "water": paint("jar_water", (0.16, 0.42, 0.62), 0.08),
+        "pet": glass("pet_shell", 0.16, (0.62, 0.84, 1.0)),
+        "relief0": wood("relief_far", (0.85, 0.5, 0.3), 0.7, 0.55),
+        "relief1": wood("relief_mid", (1.35, 0.78, 0.42), 0.6, 0.5),
+        "relief2": wood("relief_near", (2.1, 1.4, 0.8), 0.5, 0.48),
+        "brushed": paint("brushed_metal", (0.2, 0.21, 0.23), 0.55, 1.0),
+        "rgb": paint("soft_rgb", (0.04, 0.55, 0.55), 0.5, 0.0, 0.55),
+        "sleeve": paint("cable_sleeve", (0.5, 0.48, 0.44), 0.85),
+        "mat": paint("desk_mat", (0.012, 0.055, 0.04), 0.85),
         "cap": paint("jar_cap", (0.02, 0.09, 0.3), 0.35),
-        "hill0": paint("hill_far", (0.13, 0.22, 0.33), 0.85),
-        "hill1": paint("hill_mid", (0.05, 0.17, 0.12), 0.85),
-        "hill2": paint("hill_near", (0.09, 0.2, 0.045), 0.85),
-        "snow": paint("snow", (0.8, 0.82, 0.86), 0.6),
-        "crimson": paint("cloth_crimson", (0.38, 0.02, 0.025), 0.9),
-        "cream": paint("cloth_cream", (0.72, 0.6, 0.4), 0.9),
-        "jute": paint("jute", (0.33, 0.22, 0.09), 0.95),
+        "crimson": fabric("cloth_crimson", "rough_linen_diff.jpg", (0.4, 0.022, 0.028), 0.22),
+        "cream": fabric("cloth_cream", "rough_linen_diff.jpg", (0.7, 0.57, 0.37), 0.22),
+        "jute": fabric("jute", "hessian_230_diff.jpg", (0.85, 0.6, 0.3), 0.16),
         "tomato": paint("tomato", (0.55, 0.03, 0.012), 0.35),
         "orange": paint("orange", (0.8, 0.28, 0.01), 0.5),
         "leaf": paint("leafy", (0.07, 0.24, 0.025), 0.7),
@@ -240,7 +260,7 @@ def vault(m) -> list:
             if any(a < mid < b for a, b in SKYLIGHTS) and 0.43 < (i + 0.5) / across < 0.57:
                 continue
             v = j * (across + 1) + i
-            faces.append((v, v + 1, v + across + 2, v + across + 1))   # normals look down into the hall
+            faces.append((v, v + across + 1, v + across + 2, v + 1))   # normals look down, so the bake lights the inside
     return [E.mesh_object("gallery_vault", verts, faces, m["rock"])]
 
 
@@ -294,6 +314,21 @@ def lattice(b: Shapes, m, x, y, z, width, height, step=0.19) -> None:
         b.cube(m["timber"], (x, y + dy, z), (0.09, 0.09, height))
 
 
+def carved_panels(b: Shapes, m, side, y) -> None:
+    """Two framed panels with a nested lozenge fill the back of a niche, quietly."""
+    x = side * (HALF - 0.07)
+    b.cube(m["timber"], (x, y, 2.08), (0.07, 2.0, 0.09))
+    b.cube(m["timber"], (x, y, 0.27), (0.07, 2.0, 0.11))
+    for centre in (y - 0.48, y + 0.48):
+        for dy in (-0.4, 0.4):
+            b.cube(m["timber"], (x, centre + dy, 1.18), (0.05, 0.065, 1.68))
+        for z in (0.42, 1.94):
+            b.cube(m["timber"], (x, centre, z), (0.05, 0.8, 0.065))
+        b.cube(m["shadow"], (x + side * 0.005, centre, 1.18), (0.05, 0.62, 1.34))
+        for half, proud, mat in [(0.25, 0.03, "timber"), (0.17, 0.045, "carved"), (0.085, 0.065, "timber")]:
+            b.cube(m[mat], (x - side * proud / 2, centre, 1.18), (0.03, half * 1.414, half * 1.414), (math.pi / 4, 0, 0))
+
+
 def walls(b: Shapes, m) -> None:
     for side in (-1, 1):
         b.cube(m["wall"], (side * (HALF + 0.25), (Y0 + Y1) / 2, WALL / 2), (0.5, Y1 - Y0, WALL))
@@ -313,6 +348,7 @@ def walls(b: Shapes, m) -> None:
         b.cube(m["timber"], (x - side * 0.06, y, 3.12), (0.3, 2.75, 0.2))
         b.cube(m["carved"], (x - side * 0.1, y, 3.27), (0.36, 2.9, 0.08))
         lattice(b, m, side * (HALF - 0.1), y, 2.5, 1.75, 0.62)
+        carved_panels(b, m, side, y)
     # Entrance-side posts so the first view is framed.
     for side in (-1, 1):
         for y in (-3.0, 18.4):
@@ -364,100 +400,130 @@ def fan(s: Shapes, m, x, y, z, r) -> None:
                (r * 0.62, 0.006, r * 0.3), (0.45, -a - 0.35, 0))
 
 
+def gpu_fan(s: Shapes, m, x, y, z, r) -> None:
+    """A fan sunk into the shroud face: a dark well, blades just inside it and a thin flush lip."""
+    s.rod(m["black"], (x, y + 0.004, z), (x, y - 0.001, z), r, 28)
+    for k in range(11):
+        a = math.tau * k / 11
+        s.cube(m["dark"], (x + math.cos(a) * r * 0.58, y - 0.003, z + math.sin(a) * r * 0.58),
+               (r * 0.68, 0.002, r * 0.24), (0.3, -a - 0.45, 0))
+    s.rod(m["brushed"], (x, y - 0.001, z), (x, y - 0.007, z), r * 0.24, 20)
+    s.ring(m["dark"], (x, y - 0.004, z), r + 0.004, 0.005)
+
+
 def pc_build(s: Shapes, m) -> None:
-    """An open-frame build: board, tower cooler, memory, graphics card, supply and cables. No marks."""
-    s.cube(m["steel"], (0, 0.0, 0.025), (1.05, 0.6, 0.03))
+    """An open-frame build: board, tower cooler, memory, shrouded graphics card and supply. No marks."""
+    s.cube(m["brushed"], (0, 0.0, 0.015), (1.05, 0.6, 0.03))
     for x in (-0.5, 0.5):
-        s.cube(m["steel"], (x, 0.16, 0.43), (0.03, 0.05, 0.8))
-        s.rod(m["steel"], (x, -0.26, 0.03), (x, 0.16, 0.5), 0.012)
-    s.cube(m["steel"], (0, 0.16, 0.82), (1.03, 0.05, 0.03))
+        s.cube(m["brushed"], (x, 0.16, 0.43), (0.03, 0.05, 0.8))
+        s.rod(m["brushed"], (x, -0.26, 0.03), (x, 0.16, 0.5), 0.012)
+    s.cube(m["brushed"], (0, 0.16, 0.82), (1.03, 0.05, 0.03))
     s.cube(m["pcb"], (-0.05, 0.14, 0.45), (0.76, 0.025, 0.66))
     for _ in range(80):   # surface components
         x, z = RNG.uniform(-0.41, 0.31), RNG.uniform(0.15, 0.75)
-        s.cube(m[RNG.choice(("dark", "dark", "steel", "gold"))], (x, 0.12, z),
+        s.cube(m[RNG.choice(("dark", "dark", "brushed", "gold"))], (x, 0.12, z),
                (RNG.uniform(0.01, 0.05), 0.014, RNG.uniform(0.008, 0.025)))
     for k in range(4):   # memory
-        x = 0.14 + 0.045 * k
-        s.cube(m["black"], (x, 0.085, 0.53), (0.022, 0.085, 0.32))
-        s.cube(m["led"], (x, 0.038, 0.53), (0.012, 0.008, 0.3))
+        x = 0.1 + 0.045 * k
+        s.cube(m["black"], (x, 0.085, 0.55), (0.022, 0.085, 0.3))
+        s.cube(m["rgb"], (x, 0.038, 0.55), (0.01, 0.008, 0.27))
     for k in range(18):  # cooler fins
-        s.cube(m["steel"], (-0.14, 0.02, 0.43 + 0.0145 * k), (0.25, 0.17, 0.006))
-    for x in (-0.22, -0.18, -0.1, -0.06):
-        s.rod(m["copper"], (x, 0.02, 0.4), (x, 0.02, 0.72), 0.01)
-    s.cube(m["dark"], (-0.14, -0.082, 0.555), (0.27, 0.03, 0.27))
-    fan(s, m, -0.14, -0.106, 0.555, 0.118)
-    s.cube(m["dark"], (-0.4, 0.09, 0.53), (0.09, 0.08, 0.44))   # port shroud
-    s.cube(m["steel"], (0.17, 0.1, 0.26), (0.13, 0.04, 0.12))   # chipset sink
-    s.cube(m["dark"], (-0.06, -0.01, 0.235), (0.68, 0.29, 0.085))   # graphics card
-    s.cube(m["steel"], (-0.06, -0.01, 0.286), (0.68, 0.29, 0.012))
-    s.cube(m["led"], (-0.06, -0.158, 0.262), (0.56, 0.006, 0.01))
-    for x in (-0.24, 0.12):
-        fan(s, m, x, -0.162, 0.21, 0.068)
-    s.cube(m["black"], (0.24, 0.0, 0.115), (0.42, 0.34, 0.15))   # supply
-    for k in range(7):
-        s.cube(m["steel"], (0.12 + 0.04 * k, -0.172, 0.115), (0.012, 0.006, 0.11))
-    for k in range(7):   # sleeved cables
-        x = 0.05 + 0.017 * k
-        mat = m["black"] if k % 3 else m["crimson"]
-        s.wire(mat, [(x + 0.2, -0.12, 0.19), (x + 0.3, -0.14, 0.3), (x + 0.3, -0.05, 0.4), (x + 0.24, 0.11, 0.42)], 0.007, 6)
+        s.cube(m["brushed"], (-0.16, 0.02, 0.45 + 0.0145 * k), (0.25, 0.17, 0.006))
+    for x in (-0.24, -0.2, -0.12, -0.08):
+        s.rod(m["copper"], (x, 0.02, 0.42), (x, 0.02, 0.74), 0.01)
+    s.cube(m["dark"], (-0.16, -0.082, 0.575), (0.27, 0.03, 0.27))
+    fan(s, m, -0.16, -0.106, 0.575, 0.118)
+    s.cube(m["dark"], (-0.4, 0.09, 0.55), (0.09, 0.08, 0.4))   # port shroud
+    # supply shroud across the whole base
+    s.cube(m["black"], (0, 0.0, 0.095), (0.96, 0.34, 0.13))
+    s.cube(m["brushed"], (0, 0.0, 0.163), (0.97, 0.35, 0.008))
+    for k in range(9):
+        s.cube(m["dark"], (0.17 + 0.03 * k, -0.171, 0.095), (0.012, 0.004, 0.08), (0, 0.5, 0))
+    # graphics card: one deep shroud, two fans flush inside it
+    s.cube(m["dark"], (-0.09, -0.02, 0.28), (0.7, 0.25, 0.17))
+    s.cube(m["brushed"], (-0.09, -0.02, 0.37), (0.7, 0.25, 0.012))
+    s.cube(m["brushed"], (-0.445, -0.02, 0.28), (0.012, 0.26, 0.19))
+    for x in (-0.255, 0.075):
+        gpu_fan(s, m, x, -0.147, 0.278, 0.069)
+    for x, turn in [(-0.09, 0.45), (-0.09, -0.45)]:
+        s.cube(m["black"], (x, -0.147, 0.278), (0.016, 0.004, 0.19), (0, turn, 0))
+    s.cube(m["rgb"], (-0.09, -0.148, 0.358), (0.4, 0.003, 0.006))
+    # sleeved cables: the wide board lead and the card's power lead, combed side by side
+    for k in range(8):
+        d = 0.015 * k
+        s.wire(m["sleeve" if k % 4 == 1 else "black"],
+               [(0.31 + d, -0.05, 0.17), (0.34 + d, -0.1, 0.3), (0.34 + d, -0.05, 0.48), (0.27 + d * 0.6, 0.12, 0.52)], 0.0068, 6)
+    for k in range(4):
+        d = 0.015 * k
+        s.wire(m["sleeve" if k == 1 else "black"],
+               [(0.12 + d, -0.02, 0.375), (0.15 + d, -0.08, 0.44), (0.24 + d, -0.1, 0.38), (0.28 + d, -0.09, 0.17)], 0.0068, 6)
 
 
-def hill_panel(s: Shapes, m) -> None:
-    """Three cut-out ridge layers and one snow peak: the Lamjung skyline behind the jars."""
+def relief_panel(s: Shapes, m) -> None:
+    """A carved timber panel: three layers of Lamjung hills under one faceted peak, in the hall's woodwork."""
+    s.cube(m["shadow"], (0, 0.31, 0.43), (1.14, 0.035, 0.82))
+    for x in (-0.585, 0.585):
+        s.cube(m["timber"], (x, 0.29, 0.43), (0.07, 0.08, 0.86))
+    for z in (0.025, 0.855):
+        s.cube(m["timber"], (0, 0.29, z), (1.24, 0.08, 0.06))
+    for k in range(18):
+        s.cube(m["carved"], (-0.52 + 0.061 * k, 0.247, 0.855), (0.026, 0.012, 0.026), (0, math.pi / 4, 0))
+
     def ridge(mat, y, base, bumps):
         pts = []
         n = 48
         for i in range(n + 1):
             u = i / n
-            x = -0.58 + 1.16 * u
             h = base + sum(a * math.exp(-((u - c) / w) ** 2) for c, w, a in bumps) + 0.008 * math.sin(u * 31 + y * 40)
-            pts.append((x, h))
+            pts.append((-0.55 + 1.1 * u, h))
         verts, faces = [], []
         for x, h in pts:
-            verts += [(x, y, 0.0), (x, y, h), (x, y + 0.025, h), (x, y + 0.025, 0.0)]
+            verts += [(x, y, 0.05), (x, y, h), (x, y + 0.03, h), (x, y + 0.03, 0.05)]
         for i in range(n):
             a = i * 4
-            faces += [(a, a + 4, a + 5, a + 1), (a + 1, a + 5, a + 6, a + 2), (a + 2, a + 6, a + 7, a + 3)]
+            faces += [(a, a + 4, a + 5, a + 1), (a + 1, a + 5, a + 6, a + 2)]
         s.poly(mat, verts, faces)
-        return pts
+        for drop in (0.045, 0.09):   # chisel lines following the crest
+            s.wire(m["shadow"], [(x, y - 0.002, h - drop) for x, h in pts[::3]], 0.004, 5)
 
-    ridge(m["hill0"], 0.3, 0.42, [(0.28, 0.13, 0.2), (0.62, 0.14, 0.34), (0.92, 0.1, 0.12)])
-    s.poly(m["snow"], [(0.06, 0.296, 0.68), (0.14, 0.296, 0.762), (0.22, 0.296, 0.69), (0.175, 0.296, 0.7),
-                       (0.14, 0.296, 0.675), (0.1, 0.296, 0.7)], [(0, 1, 5), (1, 4, 5), (1, 3, 4), (1, 2, 3)])
-    ridge(m["hill1"], 0.25, 0.27, [(0.15, 0.17, 0.22), (0.55, 0.2, 0.1), (0.85, 0.15, 0.2)])
-    ridge(m["hill2"], 0.2, 0.13, [(0.35, 0.18, 0.15), (0.75, 0.2, 0.09)])
+    ridge(m["relief0"], 0.27, 0.48, [(0.2, 0.13, 0.16), (0.9, 0.12, 0.14)])
+    # the peak, cut in flat facets
+    s.poly(m["relief2"], [(-0.17, 0.278, 0.5), (0.08, 0.245, 0.8), (0.36, 0.278, 0.5), (0.05, 0.25, 0.5)],
+           [(0, 3, 1), (3, 2, 1)])
+    ridge(m["relief1"], 0.23, 0.37, [(0.14, 0.17, 0.22), (0.55, 0.2, 0.09), (0.86, 0.15, 0.2)])
+    ridge(m["relief2"], 0.19, 0.2, [(0.35, 0.18, 0.14), (0.78, 0.2, 0.09)])
 
 
 def jar(s: Shapes, m, x, y, k=1.0) -> None:
+    """A clear PET jar: the water stands to a visible line inside the shell, under a plain paper band."""
     def prof(points):
         return [(r * k, z * k) for r, z in points]
 
-    s.lathe(m["water"], prof([(0, 0.004), (0.13, 0.004), (0.15, 0.03), (0.15, 0.1), (0.14, 0.115), (0.15, 0.13),
-                              (0.15, 0.25), (0.14, 0.265), (0.15, 0.28), (0.15, 0.32)]), (x, y, 0), 28)
-    s.lathe(m["waterlight"], prof([(0.15, 0.32), (0.147, 0.37), (0.12, 0.42), (0.06, 0.455), (0.045, 0.48),
-                                   (0.045, 0.5)]), (x, y, 0), 28)
+    s.lathe(m["water"], prof([(0, 0.01), (0.128, 0.01), (0.14, 0.034), (0.14, 0.35), (0.134, 0.368), (0, 0.368)]), (x, y, 0), 28)
+    s.lathe(m["pet"], prof([(0, 0.004), (0.13, 0.004), (0.15, 0.03), (0.15, 0.1), (0.142, 0.115), (0.15, 0.13),
+                            (0.15, 0.25), (0.142, 0.265), (0.15, 0.28), (0.15, 0.34), (0.147, 0.37), (0.12, 0.42),
+                            (0.06, 0.455), (0.045, 0.48), (0.045, 0.5)]), (x, y, 0), 28)
+    s.ring(m["pet"], (x, y, 0.368 * k), 0.143 * k, 0.003, Matrix.Rotation(math.pi / 2, 4, "X"), 28)
+    s.lathe(m["paper"], prof([(0.153, 0.145), (0.153, 0.235)]), (x, y, 0), 28)
     s.lathe(m["cap"], prof([(0.055, 0.495), (0.055, 0.545), (0.045, 0.555), (0, 0.555)]), (x, y, 0), 20)
-    for z, mat, wave, amp in [(0.19, "hill1", 3, 0.028), (0.165, "hill2", 4, 0.018)]:   # painted hill band
-        pts = [(x + 0.152 * k * math.cos(math.tau * i / 40), y + 0.152 * k * math.sin(math.tau * i / 40),
-                (z + amp * abs(math.sin(math.tau * i / 40 * wave))) * k) for i in range(41)]
-        s.wire(m[mat], pts, 0.012 * k, 6)
 
 
 def bottle(s: Shapes, m, x, y) -> None:
-    s.lathe(m["waterlight"], [(0, 0.002), (0.042, 0.002), (0.045, 0.02), (0.045, 0.17), (0.036, 0.2), (0.017, 0.23),
-                              (0.017, 0.25)], (x, y, 0), 18)
-    s.lathe(m["water"], [(0.046, 0.075), (0.046, 0.135)], (x, y, 0), 18)
+    s.lathe(m["water"], [(0, 0.008), (0.039, 0.008), (0.041, 0.022), (0.041, 0.175), (0, 0.175)], (x, y, 0), 18)
+    s.lathe(m["pet"], [(0, 0.002), (0.042, 0.002), (0.045, 0.02), (0.045, 0.17), (0.036, 0.2), (0.017, 0.23),
+                       (0.017, 0.25)], (x, y, 0), 18)
+    s.lathe(m["paper"], [(0.0465, 0.07), (0.0465, 0.125)], (x, y, 0), 18)
     s.lathe(m["cap"], [(0.021, 0.248), (0.021, 0.272), (0, 0.272)], (x, y, 0), 14)
 
 
 def water_jars(s: Shapes, m) -> None:
-    """The Lamjung Drop supplies drinking water: jars and bottles before the hills."""
-    hill_panel(s, m)
-    jar(s, m, -0.28, 0.03, 1.08)
-    jar(s, m, 0.06, 0.08, 1.12)
-    jar(s, m, 0.34, -0.02, 0.88)
+    """The Lamjung Drop supplies drinking water: jars and bottles before a carved panel of the hills."""
+    relief_panel(s, m)
+    jar(s, m, -0.3, 0.0, 1.05)
+    jar(s, m, 0.04, 0.04, 1.1)
+    jar(s, m, 0.34, -0.04, 0.88)
     for i, x in enumerate((-0.16, -0.05, 0.06, 0.17)):
-        bottle(s, m, x, -0.24 + 0.02 * (i % 2))
+        bottle(s, m, x, -0.25 + 0.02 * (i % 2))
 
 
 def market_stall(s: Shapes, m) -> None:
@@ -517,6 +583,18 @@ def bill_checker(s: Shapes, m) -> None:
     s.matrix = keep
     s.cube(m["timber"], (-0.14, 0.06, 0.03), (0.46, 0.16, 0.06))   # stand
     s.cube(m["brass"], (-0.14, -0.02, 0.065), (0.42, 0.012, 0.03))
+    s.cube(m["mat"], (0.01, -0.07, 0.003), (1.1, 0.66, 0.006))
+    for k in range(9):   # a small stack of receipts
+        keep, s.matrix = s.matrix, s.matrix @ Matrix.Translation((-0.4, -0.16, 0.009 + 0.0055 * k)) @ Matrix.Rotation(RNG.uniform(-0.2, 0.2), 4, "Z")
+        s.cube(m["paper"], (0, 0, 0), (0.17, 0.3, 0.0045))
+        if k == 8:
+            for j, w in enumerate([0.08, 0.12, 0.1, 0.12, 0.07]):
+                s.cube(m["ink"], (-0.06 + w / 2, 0.1 - 0.045 * j, 0.003), (w, 0.01, 0.0012))
+        s.matrix = keep
+    s.rod(m["cap"], (-0.17, -0.31, 0.02), (0.08, -0.27, 0.02), 0.014)   # pen
+    s.rod(m["brass"], (0.08, -0.27, 0.02), (0.12, -0.2636, 0.02), 0.011)
+    s.rod(m["brass"], (-0.17, -0.31, 0.02), (-0.2, -0.3148, 0.02), 0.0145)
+    s.rod(m["steel"], (-0.17, -0.31, 0.036), (-0.07, -0.294, 0.036), 0.004)
     for k, (x, y, turn) in enumerate([(0.28, -0.14, 0.25), (0.31, -0.11, -0.12)]):   # paper bills
         z = 0.006 + 0.006 * k
         keep, s.matrix = s.matrix, s.matrix @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z")
@@ -541,13 +619,15 @@ def face_camera(s: Shapes, m) -> None:
     for a in (0.5, 2.6, 4.7):
         s.rod(m["steel"], (head.x + 0.14 * math.cos(a), head.y + 0.14 * math.sin(a), 0.05), (head.x, head.y, 0.24), 0.012)
     s.rod(m["steel"], (head.x, head.y, 0.23), (head.x, head.y, 0.31), 0.016)
-    aim = Vector((0.58, 0.18, 0.04)).normalized()
-    turn = aim.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    s.lathe(m["dark"], [(0, -0.1), (0.065, -0.1), (0.082, -0.07), (0.082, 0.06), (0.065, 0.085), (0, 0.085)], head, 24, turn)
-    s.lathe(m["steel"], [(0.052, 0.085), (0.052, 0.105), (0.036, 0.108)], head, 24, turn)
-    s.lathe(m["black"], [(0.036, 0.108), (0.022, 0.118), (0, 0.121)], head, 24, turn)
-    s.ball(m["led"], head + aim * 0.075 + Vector((0, -0.005, 0.07)), 0.01, 8)
-    s.wire(m["black"], [head - aim * 0.1, (-0.5, 0.06, 0.2), (-0.5, 0.18, 0.06), (-0.3, 0.3, 0.056)], 0.008, 6)
+    aim = Vector((0.58, -0.16, 0.0)).normalized()     # a slim bar webcam, turned a little to the visitor
+    across = Vector((-aim.y, aim.x, 0.0))
+    turn = across.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    s.lathe(m["dark"], [(0, -0.125), (0.026, -0.12), (0.042, -0.095), (0.042, 0.095), (0.026, 0.12), (0, 0.125)], head, 24, turn)
+    front = head + aim * 0.036
+    s.rod(m["brushed"], front, front + aim * 0.016, 0.033, 24)
+    s.rod(m["black"], front + aim * 0.016, front + aim * 0.019, 0.023, 24)
+    s.ball(m["led"], head + aim * 0.04 + across * 0.07, 0.007, 8)
+    s.wire(m["black"], [head - aim * 0.04, (-0.46, -0.02, 0.2), (-0.48, 0.18, 0.06), (-0.3, 0.3, 0.056)], 0.008, 6)
     # the framed outline, turned a little towards the visitor
     keep, s.matrix = s.matrix, s.matrix @ Matrix.Translation((0.22, 0.04, 0.05)) @ Matrix.Rotation(-0.35, 4, "Z")
     s.cube(m["carved"], (0, 0, 0.02), (0.58, 0.14, 0.04))
@@ -635,7 +715,7 @@ def light(m, b: Shapes) -> None:
         b.rod(m["dark"], position - aim * 0.12, (position.x - aim.x * 0.12, position.y - aim.y * 0.12, 4.9), 0.012, 6)
         # a soft front key so the exhibit reads from the walk, then a low warm wash up the lattice
         E.area(f"key_{i}", (side * 1.2, y - 1.5, 2.3), (side * 2.75, y, 1.15), 14.0, (1.0, 0.9, 0.8), 0.9)
-        lamp("POINT", f"niche_{i}", (side * 3.82, y, 2.05), 16.0, (1.0, 0.55, 0.25), shadow_soft_size=0.15)
+        lamp("POINT", f"niche_{i}", (side * 3.82, y, 2.05), 30.0, (1.0, 0.58, 0.28), shadow_soft_size=0.15)
     for y in (-4.0, 5.4, 13.8):   # soft fills so the vault reads as carved rock
         E.area(f"vault_{y}", (0.0, y, 3.5), (0.0, y, 8.0), 75.0, (1.0, 0.68, 0.45), 2.5)
     E.area("entrance_fill", (0.0, -8.2, 3.2), (0.0, 2.0, 1.0), 220.0, (1.0, 0.8, 0.62), 4.0)
