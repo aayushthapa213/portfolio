@@ -22,7 +22,7 @@ import env_valley as V  # noqa: E402
 
 RNG = random.Random(8848)
 SUN_TOWARD = Vector((-0.82, 0.42, 0.17)).normalized()
-EXPOSURE = 0.1
+EXPOSURE = 0.5
 VIEWS = {  # three.js position / target, matching cameraStops.ts
     "shore": ((0.0, 2.7, 7.0), (0.0, 2.0, -30.0)),
     "flags": ((-3.2, 2.0, 0.5), (1.0, 2.1, -30.0)),
@@ -231,7 +231,7 @@ def build():
                   (RNG.uniform(0.36, 0.52), RNG.uniform(0.38, 0.56), 0.07), None, 0.06, RNG,
                   Matrix.Rotation(RNG.uniform(-0.4, 0.4), 4, "Z"))
         y += 0.56
-    poles = [(-8.8, 1.0, 4.3), (-3.3, 5.6, 2.7), (6.8, 3.2, 3.2)]
+    poles = [(-8.8, 1.0, 4.3), (-4.9, 5.4, 2.7), (6.8, 3.2, 3.2)]
     for x, py, top in poles:
         base = min(0.0, shore_height(x, py))
         b.box(m["wood"], (x, py, (top + base) / 2), (0.11, 0.11, top - base))
@@ -263,6 +263,9 @@ def build():
         E.instance(RNG.choice(tufts), f"tuft_i{placed}", (x, y, shore_height(x, y)), RNG.uniform(0.6, 1.3),
                    (0, 0, RNG.uniform(0, 6.3)))
         placed += 1
+    for i, (x, y, h) in enumerate([(-9.6, 1.5, 6.5), (-11.5, 3.5, 8.0), (-12.5, -1.0, 5.5), (8.4, 2.6, 4.6),
+                                   (10.2, 1.0, 7.2), (11.8, 4.2, 6.0)]):
+        E.instance(pines[i % 3], f"pine_frame_{i}", (x, y, shore_height(x, y) - 0.15), (h, h, h), (0, 0, i * 1.7))
     n = 0
     for _ in range(2000):   # near pines frame both sides of the shot
         x = RNG.choice((-1, 1)) * RNG.uniform(8.5, 34.0)

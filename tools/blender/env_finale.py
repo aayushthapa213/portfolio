@@ -32,13 +32,13 @@ VIEWS = {  # three.js position / target, matching cameraStops.ts
     "outlook": ((0.2, 2.15, -1.1), (-0.2, 1.7, -20.0)),
 }
 KIRI = [(1.2, 0.75, -0.2), (1.45, 0.78, -5.0)]
-HAZE = {"color": (0.66, 0.5, 0.4), "start": 30.0, "range": 280.0, "max": 0.86, "viewer": (0.0, -8.0, 3.0)}
+HAZE = {"color": (0.7, 0.46, 0.31), "start": 40.0, "range": 360.0, "max": 0.8, "viewer": (0.0, -8.0, 3.0)}
 
 
 def light() -> None:
     E.HAZE.update(HAZE)
     E.world_hdri(0.8, SKY_TOWARD)
-    E.sun(SUN_TOWARD, 5.6, (1.0, 0.58, 0.27), 2.6)
+    E.sun(SUN_TOWARD, 6.4, (1.0, 0.52, 0.2), 2.6)
 
 
 def ridge_height(x: float, y: float) -> float:
@@ -237,10 +237,11 @@ def build():
         x = RNG.uniform(-220.0, 220.0)
         y = RNG.uniform(22.0, 340.0)
         z = V.land_height(x, y)
-        if abs(x) > 45 + y * 0.85 or z < -17 or abs(V.land_height(x + 1.5, y) - z) > 1.65 or V.fields(x, y) > 0.05 \
+        grove = z < -17 and E.fbm((x, y, 31), 0.045, 3) < 0.08   # clumps on the valley floor, open ground between
+        if abs(x) > 45 + y * 0.85 or grove or abs(V.land_height(x + 1.5, y) - z) > 1.65 or V.fields(x, y) > 0.05 \
                 or E.fbm((x, y, 11), 0.028, 3) < -0.12:
             continue
-        h = RNG.uniform(3.2, 6.8)
+        h = RNG.uniform(4.0, 8.0)
         E.instance(RNG.choice(far), f"pine_far_{n}", (x, y, z - 0.4), (h, h, h), (0, 0, math.atan2(-x, y + 8.0)))
         n += 1
         if n >= 4200:
