@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -53,6 +54,8 @@ def reset(width: int, samples: int, exposure: float = 0.0) -> None:
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
+    scene.render.threads_mode = "FIXED"   # half the cores: another build may share this machine
+    scene.render.threads = max(1, (os.cpu_count() or 2) // 2)
     scene.cycles.samples = samples
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.02
