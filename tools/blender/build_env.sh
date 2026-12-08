@@ -9,7 +9,7 @@ run() { "$BLENDER" -b --factory-startup --python-exit-code 1 --python "$@"; }
 
 # Cave first (it is also the landing hero). Pass scene names to build a subset; delete out/vista.exr after valley edits.
 mkdir -p tools/blender/out
-scenes="${*:-cave valley gallery props}"
+scenes="${*:-cave valley gallery props workshop chamber}"
 [[ "$scenes" != *cave* ]] || [ -f tools/blender/out/vista.exr ] || run tools/blender/env_valley.py -- --width 1920 --samples 80 --views vista | grep -a "^RENDER"
 
 for scene in $scenes; do

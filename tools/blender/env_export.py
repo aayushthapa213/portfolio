@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Bake and export public/models/env/{cave,valley,gallery,props}.glb (raw; build_env.sh compresses them).
+"""Bake and export public/models/env/{cave,valley,gallery,props,workshop,chamber}.glb (raw; build_env.sh compresses them).
 
-    blender -b --factory-startup --python tools/blender/env_export.py -- valley|cave|gallery|props
+    blender -b --factory-startup --python tools/blender/env_export.py -- valley|cave|gallery|props|workshop|chamber
 """
 
 from __future__ import annotations
@@ -15,10 +15,12 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import env_bake as B  # noqa: E402
 import env_cave  # noqa: E402
+import env_chamber  # noqa: E402
 import env_common as E  # noqa: E402
 import env_gallery  # noqa: E402
 import env_props  # noqa: E402
 import env_valley  # noqa: E402
+import env_workshop  # noqa: E402
 
 
 def meshes() -> list:
@@ -191,9 +193,39 @@ def build_props() -> list:
     return out + [glow]
 
 
+def build_workshop() -> list:
+    B.BAKE_SAMPLES = 48
+    E.reset(1920, B.BAKE_SAMPLES, exposure=0.6)
+    m, groups = env_workshop.build()
+    table = env_workshop.stops()
+    viewers = [E.blender(p) for p, _ in table]
+    B.drop_undersides([o for o in groups["room"] if o.name.startswith("room_floor_plank")])
+    baked = [B.bake("workshop_room", groups["room"], 2048, viewers, 3.0, 4.0, margin=0.001),
+             B.bake("workshop_furniture", groups["furniture"], 2048, viewers, 2.0, 3.0, margin=0.0005),
+             B.bake("workshop_objects", groups["objects"], 2048, viewers, 1.6, 2.8, margin=0.0005)]
+    for obj in baked:
+        B.finalize(obj)
+    return meshes() + anchors({f"workshop_{n}": shot for n, shot in enumerate(table)}, env_workshop.anchor_points())
+
+
+def build_chamber() -> list:
+    B.BAKE_SAMPLES = 48
+    E.reset(1920, B.BAKE_SAMPLES, exposure=0.4)
+    m, groups = env_chamber.build()
+    table = env_chamber.stops()
+    viewers = [E.blender(p) for p, _ in table]
+    baked = [B.bake("chamber_floor", groups["floor"], 2048, viewers, 3.0, 4.5, margin=0.001),
+             B.bake("chamber_shell", groups["shell"], 1024, viewers, 5.0, 8.0),
+             B.bake("chamber_forms", groups["forms"], 1024, viewers, 2.0, 5.0, margin=0.001)]
+    for obj in baked:
+        B.finalize(obj)
+    return meshes() + anchors({f"chamber_{n}": shot for n, shot in enumerate(table)}, env_chamber.anchor_points())
+
+
 def main() -> None:
     name = sys.argv[sys.argv.index("--") + 1]
-    objects = {"valley": build_valley, "cave": build_cave, "gallery": build_gallery, "props": build_props}[name]()
+    objects = {"valley": build_valley, "cave": build_cave, "gallery": build_gallery, "props": build_props,
+               "workshop": build_workshop, "chamber": build_chamber}[name]()
     B.export(E.OUT / f"{name}.raw.glb", objects)
 
 
