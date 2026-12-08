@@ -148,7 +148,7 @@ def impostor_card(path: Path, name: str) -> bpy.types.Image:
     linear.pixels.foreach_set(straight.astype(np.float32).ravel())
     toned = tonemap(linear, E.OUT / f"{name}_rgb.png", denoise=False)
     out = pixels(toned).copy()
-    out[..., 3] = alpha
+    out[..., 3] = np.clip(alpha * 1.7, 0, 1)   # keeps distant crowns from thinning out in the mips
     return new_image(name, out, E.OUT / f"{name}.png")
 
 
@@ -186,6 +186,8 @@ def drop_undersides(objects: list) -> None:
 def unwrap(obj: bpy.types.Object, viewers: list[Vector], cell: float, near: float,
            margin: float) -> None:
     """Unique UVs, with texels spent according to how close a surface is to a camera stop."""
+    # Splitting for UVs must not change shading, or every cut shows as a lighting seam.
+    normals = [tuple(n.vector) for n in obj.data.corner_normals]
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     key = lambda f: tuple(int(math.floor(c / cell)) for c in f.calc_center_median()[:2])
@@ -193,6 +195,7 @@ def unwrap(obj: bpy.types.Object, viewers: list[Vector], cell: float, near: floa
     bmesh.ops.split_edges(bm, edges=cuts)
     bm.to_mesh(obj.data)
     bm.free()
+    obj.data.normals_split_custom_set(normals)
 
     layer = obj.data.uv_layers.new(name="bake")
     if "source" in obj.data.uv_layers:

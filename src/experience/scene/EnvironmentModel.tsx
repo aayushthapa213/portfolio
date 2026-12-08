@@ -3,10 +3,12 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
 import {
   DoubleSide,
+  Box3,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
+  MirroredRepeatWrapping,
   SRGBColorSpace,
   Vector3,
   type Material,
@@ -18,6 +20,8 @@ export type { EnvironmentAnchors };
 
 interface Props {
   url: string;
+  /** A little extra contrast and saturation on top of the bake (0 or absent leaves it untouched). */
+  contrast?: number;
   children: (anchors: EnvironmentAnchors) => ReactNode;
 }
 
@@ -45,13 +49,44 @@ function webMaterial(source: MeshStandardMaterial, anisotropy: number): Material
   return new MeshLambertMaterial({ ...common, ...cutout, side: source.side });
 }
 
+/** An S-curve around middle grey in display space, applied before fog so the haze stays soft. */
+function addContrast(material: Material, contrast: number) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <fog_fragment>',
+      `vec3 graded = pow( clamp( gl_FragColor.rgb, 0.0, 1.0 ), vec3( ${(1 + contrast * 0.4).toFixed(3)} ) );
+      graded -= ${(contrast / (2 * Math.PI)).toFixed(4)} * sin( 6.2831853 * graded );
+      float grey = dot( graded, vec3( 0.2126, 0.7152, 0.0722 ) );
+      gl_FragColor.rgb = clamp( mix( vec3( grey ), graded, ${(1 + contrast * 0.5).toFixed(3)} ), 0.0, 1.0 );
+      #include <fog_fragment>`,
+    );
+  };
+  material.customProgramCacheKey = () => `contrast-${contrast}`;
+}
+
+/**
+ * The picture beyond the cave mouth is framed for the first shot. Side-on shots look past its edges, so the card
+ * grows about its centre and mirrors the picture outwards; the part inside the original frame does not move.
+ */
+function widenVista(card: Mesh, grow: number) {
+  const centre = new Box3().setFromObject(card).getCenter(new Vector3());
+  card.position.sub(centre).multiplyScalar(grow).add(centre);
+  card.scale.multiplyScalar(grow);
+  const map = (card.material as MeshBasicMaterial).map;
+  if (!map) return;
+  map.wrapS = map.wrapT = MirroredRepeatWrapping;
+  map.repeat.setScalar(grow);
+  map.offset.setScalar((1 - grow) / 2);
+  map.needsUpdate = true;
+}
+
 export function anchorPosition(anchors: EnvironmentAnchors, name: string): Vec3 {
   const position = anchors[name];
   if (!position) throw new Error(`Missing environment anchor: ${name}`);
   return position;
 }
 
-export function EnvironmentModel({ url, children }: Props) {
+export function EnvironmentModel({ url, contrast = 0, children }: Props) {
   const { scene } = useGLTF(url, false, true);
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
@@ -69,11 +104,16 @@ export function EnvironmentModel({ url, children }: Props) {
       if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial)) return;
       const source = object.material;
       let replaced = materials.get(source);
-      if (!replaced) materials.set(source, (replaced = webMaterial(source, anisotropy)));
+      if (!replaced) {
+        replaced = webMaterial(source, anisotropy);
+        if (contrast) addContrast(replaced, contrast);
+        materials.set(source, replaced);
+      }
       object.material = replaced;
+      if (source.name === 'BAKED_cave_vista') widenVista(object, 1.9);
     });
     return { model, anchors, materials };
-  }, [scene, gl]);
+  }, [scene, gl, contrast]);
 
   useLayoutEffect(() => publishAnchors(anchors), [anchors]);
   useEffect(() => {

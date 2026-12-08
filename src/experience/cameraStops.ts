@@ -39,7 +39,7 @@ export const STOPS: readonly Stop[] = [
   {
     id: 'valley', scene: 'valley', chapter: 'origins', title: 'The valley trail',
     caption: 'A sheltered valley. Two trail markers stand beside the path up to a terrace.',
-    position: [0, 3.4, 14], target: [0, 2.3, -4], kiri: [0.5, 0.29, 2.5], cards: ['origin', 'education'],
+    position: [0, 3.4, 14], target: [0, 2.3, -4], kiri: [0.5, 0.45, -0.6], cards: ['origin', 'education'],
   },
   {
     id: 'terrace', scene: 'valley', chapter: 'origins', title: 'The observation terrace',

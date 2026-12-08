@@ -588,7 +588,7 @@ def impostors(m, protos) -> list:
         glow = g.node("ShaderNodeEmission", {"Color": tex.outputs["Color"], "Strength": strength}).outputs[0]
         mat = g.finish(glow, True, g.ramp(tex.outputs["Alpha"], 0.2, 0.6))
         verts, faces, uvs = [], [], []
-        for k in range(2):
+        for k in range(1 if WEB else 2):   # the web forest is single cards facing the camera stops
             a = math.pi * k / 2
             side = Vector((math.cos(a), math.sin(a), 0)) * (1.12 * 256 / 384 / 2)
             s = len(verts)
@@ -609,8 +609,9 @@ def impostors(m, protos) -> list:
 
 def forest(m, pines, far) -> None:
     def pine(name, protos, x, y, z, h):
+        yaw = math.atan2(-x, y + 5.0) if WEB and protos is far else RNG.uniform(0, 6.3)
         E.instance(RNG.choice(protos), name, (x, y, z), (h * RNG.uniform(0.85, 1.2),) * 2 + (h,),
-                   (RNG.uniform(-0.03, 0.03), RNG.uniform(-0.03, 0.03), RNG.uniform(0, 6.3)))
+                   (RNG.uniform(-0.03, 0.03), RNG.uniform(-0.03, 0.03), yaw))
 
     # Framing trees on the terraces: tall ones at the edges of the shot, groups behind the houses.
     hero = [(-12.5, -1.0, 7.5), (-15.0, 3.0, 8.5), (-13.5, 9.0, 6.0), (-18.0, 14.0, 7.5), (-16.5, 19.0, 6.5),
@@ -643,7 +644,7 @@ def forest(m, pines, far) -> None:
             continue
         pine(f"pine_far_{n}", far, x, y, z - 0.4, RNG.uniform(3.2, 6.8))
         n += 1
-        if n >= (3600 if WEB else 9000):
+        if n >= (7600 if WEB else 9000):
             break
     print(f"far trees {n}", flush=True)
 

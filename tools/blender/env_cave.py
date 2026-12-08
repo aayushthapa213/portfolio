@@ -88,7 +88,7 @@ def shell(mat) -> bpy.types.Object:
     for j in range(len(rows) - 1):
         for i in range(around):
             v = j * stride + i
-            faces.append((v, v + stride, v + stride + 1, v + 1))
+            faces.append((v, v + 1, v + stride + 1, v + stride))   # normals face into the cave
     return E.mesh_object("cave_shell", verts, faces, mat)
 
 
@@ -224,31 +224,6 @@ def rocks_and_plants(m) -> dict:
     return {"boulders": placed, "pebbles": pebbles, "plants": plants, "cairn": cairn, "beacon": [beacon]}
 
 
-def stalactites(mat) -> list:
-    made = []
-    for i in range(22):
-        y = RNG.uniform(1.0, MOUTH_Y + 0.3)
-        a, b, cx, cz = section(y)
-        th = RNG.uniform(0.75, math.pi - 0.75)
-        top = Vector((cx + a * math.cos(th), y, cz + b * math.sin(th) - 0.1))
-        length, radius = RNG.uniform(0.15, 0.7), RNG.uniform(0.12, 0.28)
-        verts, faces, sides, steps = [], [], 7, 5
-        for k in range(steps + 1):
-            f = k / steps
-            r = radius * (1 - f) ** 1.2 + 0.008
-            for s in range(sides):
-                an = math.tau * s / sides
-                wob = 1 + 0.35 * noise.noise(Vector((i * 3.1 + s, f * 4.0, 0.0)))
-                verts.append(top + Vector((math.cos(an) * r * wob, math.sin(an) * r * wob, 0.45 - f * (length + 0.45))))
-        for k in range(steps):
-            for s in range(sides):
-                v = k * sides + s
-                w = k * sides + (s + 1) % sides
-                faces.append((v, v + sides, w + sides, w))
-        made.append(E.mesh_object(f"stalactite_{i}", verts, faces, mat))
-    return made
-
-
 def light():
     E.world_hdri(1.3, Vector((0.2, 1.0, 0.0)).normalized())
     E.sun(SUN_TOWARD, 11.0, (1.0, 0.66, 0.36), 1.0)
@@ -278,7 +253,7 @@ def haze_volume() -> bpy.types.Object:
 
 def build():
     m = make_materials()
-    parts = {"shell": [shell(m["rock"])], "floor": [floor(m["ground"])], "spikes": stalactites(m["rock"])}
+    parts = {"shell": [shell(m["rock"])], "floor": [floor(m["ground"])]}
     parts.update(rocks_and_plants(m))
     parts["vista"] = [vista()]
     return m, parts

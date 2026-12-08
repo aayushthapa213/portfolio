@@ -164,7 +164,7 @@ function BakedAtmosphere() {
     <>
       <color attach="background" args={[BAKE_HAZE]} />
       <fog attach="fog" args={[BAKE_HAZE, 30, 340]} />
-      <hemisphereLight args={['#c4d2ea', '#6a5636', 1.5]} />
+      <hemisphereLight args={['#c4d2ea', '#6a5636', 2.1]} />
       <directionalLight position={[7.6, 3.7, 5]} intensity={3.4} color="#ffd0a0" />
     </>
   );
@@ -186,7 +186,7 @@ function BakedInteractions({ anchors, onCard }: { anchors: EnvironmentAnchors; o
 export default function ValleyScene({ onCard }: SceneProps) {
   return (
     <ModelFallback fallback={<PrimitiveValleyScene onCard={onCard} />}>
-      <EnvironmentModel url={valleyUrl()}>
+      <EnvironmentModel url={valleyUrl()} contrast={0.15}>
         {(anchors) => (
           <>
             <BakedAtmosphere />

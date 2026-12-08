@@ -95,7 +95,7 @@ def build_valley() -> list:
     extra = anchors(
         {"valley": env_valley.VIEWS["hero"], "terrace": env_valley.VIEWS["terrace"]},
         {"anchor_trail_1": (-1.7, 0.0, 1.2), "anchor_trail_2": (1.8, 0.0, -1.8), "anchor_terrace": (0.0, 0.89, -13.8),
-         "anchor_kiri_valley": (0.5, 0.29, 2.5), "anchor_kiri_terrace": (-1.05, 1.3, -12.9)},
+         "anchor_kiri_valley": (0.5, 0.45, -0.6), "anchor_kiri_terrace": (-1.05, 1.3, -12.9)},
     )
     return meshes() + extra if sky else []
 
@@ -107,7 +107,7 @@ def build_cave() -> list:
     m, parts = env_cave.build()
     viewers = [E.blender(p) for p, _ in env_cave.VIEWS.values()]
     baked = [B.bake("cave_shell", parts["shell"], 2048, viewers, 3.0, 11.0),
-             B.bake("cave_ground", parts["floor"] + parts["boulders"] + parts["spikes"] + parts["cairn"],
+             B.bake("cave_ground", parts["floor"] + parts["boulders"] + parts["cairn"],
                     2048, viewers, 3.0, 8.0)]
     for obj in baked:
         B.finalize(obj)

@@ -15,9 +15,10 @@ for scene in ${@:-cave valley}; do
   mkdir -p public/models/env
   run tools/blender/env_export.py -- "$scene" > "tools/blender/out/$scene.log" 2>&1 || { tail -30 "tools/blender/out/$scene.log"; exit 1; }
   grep -a "^ENV" "tools/blender/out/$scene.log"
-  # --prune false keeps the named empties (anchors and camera stops); palette/join would rename materials.
+  # --prune false keeps the named empties; palette/join would rename materials. --instance is essential:
+  # without it each tuft and tree is its own node and draw call.
   npx -y @gltf-transform/cli@4.5.1 optimize "tools/blender/out/$scene.raw.glb" "public/models/env/$scene.glb" \
     --compress meshopt --texture-compress webp --simplify false \
-    --prune false --palette false --flatten false --join false --instance false
+    --prune false --palette false --flatten false --join false --instance true --instance-min 2
   ls -l "public/models/env/$scene.glb"
 done
