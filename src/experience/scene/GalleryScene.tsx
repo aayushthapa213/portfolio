@@ -54,7 +54,7 @@ function Spotlight({ at: [x, y, z] }: { at: Vec3 }) {
     <group>
       <mesh position={cone.middle} quaternion={cone.turn} raycast={() => null}>
         <cylinderGeometry args={[0.09, 0.72, cone.length, 32, 1, true]} />
-        <meshBasicMaterial color="#ffc98a" transparent opacity={0.055} blending={AdditiveBlending} depthWrite={false} side={DoubleSide} fog={false} />
+        <meshBasicMaterial color="#ffc98a" transparent opacity={0.032} blending={AdditiveBlending} depthWrite={false} side={DoubleSide} fog={false} />
       </mesh>
       <mesh position={[x, y + 0.012, z]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
         <planeGeometry args={[1.7, 1.5]} />

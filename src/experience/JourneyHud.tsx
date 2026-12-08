@@ -197,7 +197,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
                   >
                     <ProjectLink
                       slug={slug}
-                      className={`btn hud-btn flex h-full w-full flex-col items-start justify-center text-left leading-tight ${slug === highlight ? 'underline underline-offset-4' : ''}`}
+                      className={`btn hud-btn flex h-full w-full flex-col items-start justify-center text-left text-sm leading-tight ${slug === highlight ? 'underline underline-offset-4' : ''}`}
                     >
                       <span>{textOf(project.name)}</span>
                       <span className="text-xs text-ink/70">Status: {textOf(project.status)}</span>

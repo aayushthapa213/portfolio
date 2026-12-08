@@ -111,11 +111,22 @@ class Shapes(E.Builder):
                    for k in range(rings + 1)]
         self.lathe(mat, profile, center, segments)
 
-    def ring(self, mat, center, radius, thickness, turn: Matrix | None = None, segments=40):
+    def ring(self, mat, center, radius, thickness, turn: Matrix | None = None, segments=40, sides=8):
+        """A torus in the local XZ plane (rods joined end to end would read as beads)."""
         local = Matrix.Translation(center) @ (turn or Matrix.Identity(4))
-        points = [local @ Vector((radius * math.cos(math.tau * i / segments), 0.0,
-                                  radius * math.sin(math.tau * i / segments))) for i in range(segments + 1)]
-        self.wire(mat, points, thickness)
+        points, faces = [], []
+        for i in range(segments):
+            a = math.tau * i / segments
+            for j in range(sides):
+                b = math.tau * j / sides
+                r = radius + thickness * math.cos(b)
+                points.append(local @ Vector((r * math.cos(a), thickness * math.sin(b), r * math.sin(a))))
+        for i in range(segments):
+            for j in range(sides):
+                u, v = i * sides, (i + 1) % segments * sides
+                k = (j + 1) % sides
+                faces.append((u + j, u + k, v + k, v + j))
+        self.poly(mat, points, faces)
 
     def finish(self, prefix: str) -> list:
         made = self.build(prefix)
@@ -537,8 +548,10 @@ def market_stall(s: Shapes, m) -> None:
         x = -0.55 + 0.11 * k + 0.055
         mat = m["crimson"] if k % 2 == 0 else m["cream"]
         s.cube(mat, (x, -0.02, 0.89), (0.11, 0.6, 0.016), (math.atan2(0.17, 0.52), 0, 0))
-        s.cube(mat, (x, -0.31, 0.763), (0.108, 0.012, 0.055))
-        s.rod(mat, (x, -0.316, 0.736), (x, -0.304, 0.736), 0.054, 14)
+        # one flat scalloped tab per stripe: overlapping solids here would bake as black patches
+        tab = [(x + 0.055, -0.318, 0.805)] + [(x - 0.055, -0.318, 0.805)] + [
+            (x - 0.055 * math.cos(math.pi * i / 10), -0.318, 0.752 - 0.045 * math.sin(math.pi * i / 10)) for i in range(11)]
+        s.poly(mat, tab, [tuple(range(len(tab)))])
     s.cube(m["timber"], (0, -0.08, 0.27), (1.06, 0.36, 0.035))
     for x in (-0.48, 0.48):
         s.cube(m["timber"], (x, -0.08, 0.13), (0.04, 0.32, 0.26))

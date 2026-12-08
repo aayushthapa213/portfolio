@@ -25,7 +25,9 @@ const lens = (aspect: number, stop: StopId) =>
 export function CameraRig({ journey: { stop, shown }, reducedMotion }: { journey: Journey; reducedMotion: boolean }) {
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
-  const aspect = useThree((s) => s.size.width / s.size.height);
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const aspect = width / height;
   const anchors = useSyncExternalStore(subscribeAnchors, readAnchors);
   const pose = useRef<ReturnType<typeof flat> | null>(null);
   const scene = useRef<SceneId>(STOPS[shown]!.scene);
@@ -60,9 +62,12 @@ export function CameraRig({ journey: { stop, shown }, reducedMotion }: { journey
     if (!(camera instanceof PerspectiveCamera)) return;
     camera.fov = lens(aspect, stopId);
     camera.far = 2000; // the baked sky dome and the summit sit beyond the default
+    // On a wide screen the gallery's title and exhibit buttons take the lower third, so the picture is raised clear.
+    if (stopId.startsWith('gallery_') && aspect >= 1.2) camera.setViewOffset(width, height, 0, height * 0.1, width, height);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     invalidate();
-  }, [aspect, stopId, camera, invalidate]);
+  }, [width, height, aspect, stopId, camera, invalidate]);
 
   return null;
 }
