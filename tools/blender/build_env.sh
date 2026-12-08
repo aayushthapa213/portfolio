@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 BLENDER="${BLENDER:-/c/Users/Student/Tools/blender-4.5.17-windows-x64/blender.exe}"
-run() { "$BLENDER" -b --factory-startup --python-exit-code 1 --python "$@"; }
+run() { "$BLENDER" -b -t 4 --factory-startup --python-exit-code 1 --python "$@"; }
 
 # Cave first (it is also the landing hero). Pass scene names to build a subset; delete out/vista.exr after valley edits.
 mkdir -p tools/blender/out
