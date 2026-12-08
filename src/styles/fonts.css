@@ -1,0 +1,29 @@
+/* Self-hosted, latin only. Newsreader is cut by scripts/subset-fonts.mjs. */
+@font-face {
+  font-family: 'Newsreader Variable';
+  font-style: normal;
+  font-weight: 300 500;
+  font-display: swap;
+  src: url(./fonts/newsreader-opsz.woff2) format('woff2-variations');
+}
+@font-face {
+  font-family: 'Newsreader Variable';
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url(./fonts/newsreader-italic-accent.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Schibsted Grotesk Variable';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2) format('woff2-variations');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2) format('woff2');
+}

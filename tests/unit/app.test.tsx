@@ -25,7 +25,7 @@ const go = (hash: string) => {
 describe('shell', () => {
   it('shows the name and the five fast-lane destinations', () => {
     render(<App />);
-    expect(h1s().map((h) => h.textContent)).toEqual(['Aayush Thapa']);
+    expect(h1s().map((h) => h.textContent)).toEqual(['Hi, I’m Aayush.']);
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Projects', '#projects'],
@@ -34,7 +34,7 @@ describe('shell', () => {
       ['Résumé', '#resume'],
       ['Contact', '#contact'],
     ]);
-    expect(screen.getByRole('link', { name: 'Explore the Journey' }).getAttribute('href')).toBe('#chapters');
+    expect(screen.getByRole('link', { name: 'Enter the world' }).getAttribute('href')).toBe('#chapters');
   });
 
   it('opens a case study and closes it with Esc, returning focus to the trigger', async () => {
@@ -55,6 +55,19 @@ describe('shell', () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(location.hash).toBe('#projects');
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('keeps the page the case study was opened from underneath it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const trigger = screen.getByRole('link', { name: /Open case study.*lamjung-drop/ });
+    await user.click(trigger);
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(h1s()[0]!.textContent).toBe('Hi, I’m Aayush.');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(location.hash).toBe('');
     expect(document.activeElement).toBe(trigger);
   });
 

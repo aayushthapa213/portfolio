@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { experienceStore, useExperience, type Quality } from '../../stores/experienceStore.ts';
 
 const QUALITIES: ReadonlyArray<{ id: Quality; label: string }> = [
@@ -13,7 +14,7 @@ export function MuteToggle({ className = '' }: { className?: string }) {
     <label className={`flex min-h-11 items-center gap-2 ${className}`}>
       <input
         type="checkbox"
-        className="size-4 accent-cobalt"
+        className="size-4"
         checked={muted}
         onChange={(e) => experienceStore.getState().setMuted(e.target.checked)}
       />
@@ -25,16 +26,17 @@ export function MuteToggle({ className = '' }: { className?: string }) {
 /** Quality drives the 3D scene. There is no sound yet, and the text says so. */
 export function Settings() {
   const quality = useExperience((s) => s.quality);
+  const name = useId(); // the footer and the journey menu must not share one radio group
   return (
     <div className="flex flex-col gap-2">
       <fieldset className="flex flex-wrap items-center gap-x-5">
-        <legend className="eyebrow">Quality</legend>
+        <legend className="text-sm text-stone">Quality</legend>
         {QUALITIES.map((q) => (
           <label key={q.id} className="flex min-h-11 items-center gap-2">
             <input
               type="radio"
-              name="quality"
-              className="size-4 accent-cobalt"
+              name={name}
+              className="size-4"
               checked={quality === q.id}
               onChange={() => experienceStore.getState().setQuality(q.id)}
             />
@@ -43,7 +45,7 @@ export function Settings() {
         ))}
       </fieldset>
       <MuteToggle />
-      <p className="text-sm text-mist">Quality applies to the 3D journey; Lite keeps the site in 2D. Sound is not built yet.</p>
+      <p className="max-w-sm text-sm text-stone">Quality applies to the 3D journey; Lite keeps the site in 2D. Sound is not built yet.</p>
     </div>
   );
 }

@@ -6,7 +6,7 @@
  *   #chapters          #chapters/ID
  *   #resume            #resume/print
  *   #contact
- *   #journey           the 3D journey; shows the 2D Prologue when 3D is not available
+ *   #journey           the full-screen 3D journey; shows the 2D Prologue when 3D is not available
  */
 import { CHAPTER_IDS, type ChapterId } from '../data/types.ts';
 
@@ -46,6 +46,16 @@ export const chapterHash = (id: ChapterId) => `#chapters/${id}`;
 const announce = () => window.dispatchEvent(new Event(HASH_EVENT));
 let closing = false;
 
+/** Undoes a history entry this app added; false when there is none of ours to go back to. */
+function goBack(flag: 'faPanel' | 'faWorld'): boolean {
+  if (closing) return true; // history.back() is asynchronous: a second Esc must not go back twice
+  if (!(history.state as Record<string, boolean> | null)?.[flag]) return false;
+  closing = true;
+  window.addEventListener('popstate', () => (closing = false), { once: true });
+  history.back();
+  return true;
+}
+
 /** Opens a case study as its own history entry, so Back closes it. */
 export function openProject(slug: string): void {
   closing = false;
@@ -54,16 +64,20 @@ export function openProject(slug: string): void {
 }
 
 export function closeProject(): void {
-  if (closing) return;
-  if ((history.state as { faPanel?: boolean } | null)?.faPanel) {
-    closing = true; // history.back() is asynchronous: a second Esc must not go back twice
-    window.addEventListener('popstate', () => (closing = false), { once: true });
-    history.back();
-  } else {
-    // Deep link: there is nothing of ours to go back to.
-    history.replaceState(null, '', '#projects');
-    announce();
-  }
+  // Deep link: there is nothing of ours to go back to.
+  if (!goBack('faPanel')) replaceHash('#projects');
+}
+
+/** Enters the 3D journey as its own history entry, so Back leaves it. */
+export function openWorld(): void {
+  closing = false;
+  history.pushState({ faWorld: true }, '', '#journey');
+  announce();
+}
+
+/** Back to the page the visitor came from; from a direct #journey load, to the landing page. */
+export function closeWorld(): void {
+  if (!goBack('faWorld')) replaceHash(location.pathname + location.search);
 }
 
 /** Changes the view without adding a history entry. */

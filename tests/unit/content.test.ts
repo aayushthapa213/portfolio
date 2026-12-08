@@ -20,6 +20,11 @@ describe('content validation', () => {
     );
   });
 
+  it('speaks in first person', () => {
+    expect(valueOf(content.profile.summary)).toMatch(/^Hi, I’m Aayush — .* I build .* and I use AI agents/);
+    expect(JSON.stringify(content)).not.toMatch(/Aayush( Thapa)? (is|has|built|builds|uses)\b/);
+  });
+
   it('has the Prologue, five chapters and the Finale, in order', () => {
     expect(content.chapters.map((c) => c.label)).toEqual([
       'Prologue',

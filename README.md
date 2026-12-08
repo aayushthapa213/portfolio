@@ -18,9 +18,15 @@ checked with automated tooling or assistive technology.
 
 ## The 3D journey
 
-**Explore the Journey** (or `#journey`) opens it when the device has hardware WebGL2 and quality is not Lite.
-Otherwise the same content shows in 2D. On-screen buttons change the view, talk to Kiri, open the map and exit.
-While the 3D view is focused, the arrow keys and `M` also work; `Esc` closes one layer, then exits.
+**Enter the world** (or `#journey`) opens it full screen when the device has hardware WebGL2 and quality is not
+Lite; High is the default. Otherwise the same content shows in 2D. On-screen buttons change the view, talk to
+Kiri and open the map. A menu leads to projects, résumé, contact and quality settings. The arrow keys and `M`
+work while the world is focused; `Esc` closes one layer, then exits, as do the Exit button and browser Back.
+
+## Design
+
+See [docs/design/DIRECTION.md](docs/design/DIRECTION.md). Fonts are self-hosted (SIL OFL 1.1);
+`node scripts/subset-fonts.mjs` rebuilds the Newsreader cuts.
 
 ## Run
 
@@ -64,6 +70,8 @@ Runtime: `react`, `react-dom`, `zustand`, and for the lazily loaded 3D journey o
 | `vite`, `@vitejs/plugin-react`, `typescript`, `@types/*` | Build and type checking (`@types/three` for the scene) |
 | `tailwindcss`, `@tailwindcss/vite` | Styling and design tokens |
 | `eslint`, `@eslint/js`, `typescript-eslint` | Lint and import boundaries |
+| `@fontsource-variable/newsreader`, `@fontsource-variable/schibsted-grotesk`, `@fontsource/jetbrains-mono` | The self-hosted fonts |
+| `subset-font` | Cuts Newsreader down to size (run by hand) |
 | `zod` | Content validation in scripts and tests; never shipped to the browser |
 | `vitest`, `jsdom` | Unit tests |
 | `@testing-library/react`, `/dom`, `/user-event` | Render tests for keyboard behaviour: Esc, focus trap, focus return |

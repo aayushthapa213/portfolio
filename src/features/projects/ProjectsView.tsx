@@ -4,7 +4,7 @@ import { ProjectGrid } from './ProjectGrid.tsx';
 
 export function ProjectsView() {
   return (
-    <Page title="Projects" intro="Each project opens a case study with its status, links and limits.">
+    <Page title="My projects" intro="Open a case study to see where each one stands: status, links and limits.">
       <ProjectGrid projects={content.projects} />
     </Page>
   );

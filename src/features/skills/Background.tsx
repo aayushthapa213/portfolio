@@ -6,17 +6,16 @@ import { ProjectLink } from '../projects/ProjectLink.tsx';
 
 export function EducationTimeline() {
   return (
-    <ol className="border-l border-line pl-6">
+    <ol className="divide-y divide-hairline border-y border-hairline">
       {content.education.map((e) => (
-        <li key={e.id} className="relative pb-6">
-          <span aria-hidden="true" className="absolute top-2 -left-[1.78rem] size-2 rounded-full bg-signal" />
-          <p className="font-display text-xl">
+        <li key={e.id} className="flex flex-col gap-1 py-6">
+          <p className="font-display text-2xl leading-tight">
             <Value field={e.qualification} />
           </p>
-          <p>
-            <Value field={e.institution} /> · <Value field={e.place} />
+          <p className="text-stone">
+            <Value field={e.institution} />, <Value field={e.place} />
           </p>
-          <p className="text-mist">
+          <p className="font-mono text-xs text-stone">
             <Value field={e.start} /> to <Value field={e.end} />
           </p>
         </li>
@@ -27,20 +26,20 @@ export function EducationTimeline() {
 
 export function SkillGroups({ labels = EVIDENCE_LABELS }: { labels?: readonly EvidenceLabel[] }) {
   return (
-    <div className="grid gap-5 md:grid-cols-3">
+    <div className="grid gap-10 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
       {labels.map((label) => {
         const skills = skillsByEvidence(content.skills, label);
         return (
-          <section key={label} className="card">
+          <section key={label}>
             <h3 className="sub-heading">{label}</h3>
             {skills.length === 0 ? (
               <TodoMark />
             ) : (
-              <ul>
+              <ul className="divide-y divide-hairline border-y border-hairline">
                 {skills.map((s) => (
-                  <li key={s.name} className="py-2">
-                    <span className="font-semibold">{s.name}</span>
-                    <ul className="flex flex-wrap gap-x-4">
+                  <li key={s.name} className="py-3">
+                    <span className="font-medium">{s.name}</span>
+                    <ul className="flex flex-wrap gap-x-4 text-sm">
                       {s.projects.map((slug) => {
                         const project = findProject(content.projects, slug);
                         return project ? (

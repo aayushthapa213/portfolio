@@ -3,8 +3,10 @@ import { Contact } from './Contact.tsx';
 
 export function ContactView() {
   return (
-    <Page title="Contact">
-      <Contact />
+    <Page title="Say hello" intro="Write to me, or find my work online.">
+      <div className="max-w-3xl">
+        <Contact />
+      </div>
     </Page>
   );
 }

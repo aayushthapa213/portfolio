@@ -52,10 +52,13 @@ export function CaseStudy({ project }: { project: Project }) {
     <Dialog
       titleId="case-study-title"
       onClose={closeProject}
-      returnFocus={() => document.querySelector<HTMLElement>(`[data-project-link="${project.slug}"]`)}
+      returnFocus={() => {
+        // Over the 3D world the page underneath is inert; its link to this project is not the way back.
+        const link = `[data-project-link="${project.slug}"]`;
+        return document.querySelector<HTMLElement>(`[data-stage] ${link}`) ?? document.querySelector<HTMLElement>(link);
+      }}
     >
-      <p className="eyebrow">Case study · {project.slug}</p>
-      <h2 id="case-study-title" className="font-display text-3xl sm:text-4xl">
+      <h2 id="case-study-title" className="text-4xl leading-tight sm:text-5xl">
         {textOf(project.name)}
       </h2>
       <p className="mt-3">

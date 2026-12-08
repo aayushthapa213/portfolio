@@ -10,9 +10,11 @@ const NAV_ITEMS = [
   { view: 'contact', label: 'Contact' },
 ] as const;
 
+/** On the landing page the header floats over the hero and shows where I am instead of my name. */
 export function SiteHeader({ route }: { route: Route }) {
   const open = useUi((s) => s.menuOpen);
   const button = useRef<HTMLButtonElement>(null);
+  const home = route.view === 'home';
 
   useEffect(() => {
     if (!open) return;
@@ -25,17 +27,21 @@ export function SiteHeader({ route }: { route: Route }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  const place = home ? 'absolute inset-x-0 top-0' : 'sticky top-0 border-b border-hairline bg-void';
   return (
-    <header className="site-header sticky top-0 z-20 border-b border-line bg-void/95">
+    <header className={`site-header z-20 ${place} ${open ? 'max-lg:bg-void' : ''}`}>
       <div className="wrap flex flex-wrap items-center justify-between gap-x-6">
-        <a href="#" className="flex min-h-14 items-center gap-2 font-display text-lg">
-          <span aria-hidden="true" className="size-2 rounded-full bg-signal" />
-          Aayush Thapa
-        </a>
+        {home ? (
+          <p className="meta flex min-h-16 items-center">Kathmandu · BCA, final semester</p>
+        ) : (
+          <a href="#" className="flex min-h-16 items-center font-display text-xl">
+            Aayush Thapa
+          </a>
+        )}
         <button
           ref={button}
           type="button"
-          className="btn lg:hidden"
+          className="-mr-3 min-h-11 cursor-pointer px-3 text-sm font-medium lg:hidden"
           aria-expanded={open}
           aria-controls="site-nav"
           onClick={() => uiStore.getState().setMenuOpen(!open)}
@@ -43,7 +49,7 @@ export function SiteHeader({ route }: { route: Route }) {
           Menu
         </button>
         <nav id="site-nav" aria-label="Main" className={`${open ? 'block' : 'hidden'} w-full lg:block lg:w-auto`}>
-          <ul className="flex flex-col pb-3 lg:flex-row lg:gap-1 lg:pb-0">
+          <ul className="-mx-3 flex flex-col pb-3 lg:flex-row lg:pb-0">
             {NAV_ITEMS.map((item) => (
               <li key={item.view}>
                 <a

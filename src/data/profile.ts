@@ -7,7 +7,7 @@ export const profile: Profile = {
   headline: { value: 'Full-stack web developer · final semester of BCA', verified: true },
   summary: {
     value:
-      'Aayush Thapa is a web developer and final-semester BCA student in Kathmandu who builds full-stack web apps with React, Next.js and Node, using AI agents to design, code and ship faster.',
+      'Hi, I’m Aayush — a web developer and final-semester BCA student in Kathmandu. I build full-stack web apps with React, Next.js and Node, and I use AI agents to design, code and ship faster.',
     verified: true,
   },
   location: { value: 'Kathmandu, Nepal', verified: true },

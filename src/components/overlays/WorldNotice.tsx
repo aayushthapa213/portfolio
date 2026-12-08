@@ -11,8 +11,8 @@ export function WorldNotice() {
   const notice = useExperience((s) => s.notice);
   if (!notice) return null;
   return (
-    <div className="wrap pt-6">
-      <div className="hud-panel flex flex-wrap items-center justify-between gap-3" role="status">
+    <div className="wrap pt-20">
+      <div className="notice" role="status">
         <p>{TEXT[notice]}</p>
         <button type="button" className="btn" onClick={() => experienceStore.getState().dismissNotice()}>
           Dismiss

@@ -10,8 +10,8 @@ export function LoadingVeil({ onContinue }: { onContinue: () => void }) {
     return () => window.clearTimeout(timer);
   }, []);
   return (
-    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-midnight">
-      <p className="eyebrow" role="status">
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-void">
+      <p className="meta" role="status">
         {slow ? 'The journey is still loading…' : 'Loading the journey…'}
       </p>
       {slow && (

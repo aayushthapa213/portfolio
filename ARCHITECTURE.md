@@ -38,7 +38,10 @@ same data in CI.
 | `#chapters`, `#chapters/ID` | Chapter map, 2D chapter view |
 | `#resume`, `#resume/print` | Résumé, printable résumé |
 | `#contact` | Contact |
-| `#journey` | 3D stage above the Prologue text; the text alone when 3D is not allowed |
+| `#journey` | The full-screen 3D world; the Prologue text when 3D is not allowed |
+
+The world and a case study are layers over the page the visitor left (`useLayers` in `app/App.tsx`), which stays
+rendered so scroll position and focus survive. Under the world it is invisible, inert and scroll-locked.
 
 ## State boundaries
 
@@ -53,8 +56,9 @@ same data in CI.
 
 - `app/ExperienceHost.tsx` lazy-loads `experience/ExperienceCanvas.tsx`. Nothing else pulls in 3D packages,
   so they stay out of the initial bundle.
-- Only `#journey` or the Explore button enters 3D. While it is on, links to built chapters (`BUILT_3D`) move
-  the camera; unbuilt chapters and fast-lane pages end it. The HTML view is always rendered below the stage.
+- Only `#journey` or "Enter the world" enters 3D. The journey map moves the camera to built chapters
+  (`BUILT_3D`); links to unbuilt chapters and fast-lane pages end the world. Exit, Esc and Back all leave it.
+- High (pixel ratio up to 2, antialiasing) is the default on every device with hardware WebGL2.
 - Three scenes (Prologue, Valley, Gallery stub); only the active one is mounted. Changing scene fades through
   dark while the camera passes a door; reduced motion cuts.
 - Each scene is its own chunk, listed in `experience/scene/registry.ts`; a new scene adds one line there. The
@@ -66,7 +70,7 @@ same data in CI.
   Draco stays off, and `vite.config.ts` strips drei's unused decoder CDN address.
 - A lost WebGL context sets a fallback that lasts for the browser tab. A failed load lasts until reload.
 - The canvas draws on demand. A 30 fps ticker drives Kiri's idle and stops under reduced motion, in a hidden
-  tab, or when the stage is scrolled away.
+  tab.
 - No external assets: the scenes are grey-boxes built from primitives. Any asset added later must resolve through
   `import.meta.env.BASE_URL`, and must not come from a CDN.
 

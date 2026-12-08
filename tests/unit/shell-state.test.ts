@@ -24,7 +24,7 @@ describe('capability detection', () => {
     expect(decideQuality({ tier: 2, liteParam: true, saved: 'high' })).toBe('lite');
     expect(decideQuality({ tier: 0, liteParam: false, saved: 'high' })).toBe('high');
     expect(decideQuality({ tier: 0, liteParam: false, saved: null })).toBe('lite');
-    expect(decideQuality({ tier: 1, liteParam: false, saved: null })).toBe('balanced');
+    expect(decideQuality({ tier: 1, liteParam: false, saved: null })).toBe('high');
     expect(decideQuality({ tier: 2, liteParam: false, saved: null })).toBe('high');
   });
 });

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './fonts.css';
 @import './tokens.css';
 
 @layer base {
@@ -6,11 +7,19 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-void font-sans text-warm antialiased;
-    line-height: 1.6;
+    @apply bg-void font-sans text-ink antialiased;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 350;
+    text-wrap: balance;
   }
   :focus-visible {
-    outline: 3px solid var(--color-cobalt-tint);
+    outline: 2px solid var(--color-ember);
     outline-offset: 3px;
   }
   /* Headings and main take focus on view changes; they are not controls. */
@@ -18,90 +27,132 @@
   main:focus {
     outline: none;
   }
+  input {
+    accent-color: var(--color-ink);
+  }
 }
 
 @layer components {
   .wrap {
-    @apply mx-auto w-full max-w-5xl px-5 sm:px-8;
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-10;
   }
-  .eyebrow {
-    @apply mb-1 text-xs tracking-[0.2em] text-mist uppercase;
+  .display {
+    font-size: clamp(2.75rem, 9vw, 5.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
   }
   .section-heading {
-    @apply mt-12 mb-4 border-l-2 border-signal pl-3 font-display text-2xl;
+    font-size: clamp(2rem, 6vw, 3.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.015em;
   }
   .sub-heading {
-    @apply mb-2 font-display text-lg;
+    @apply mb-2 text-2xl leading-tight;
+  }
+  .meta {
+    @apply font-mono text-xs text-stone;
+    letter-spacing: 0.08em;
+  }
+  /* Narrow label column and wide content column on desktop; one column on a phone. */
+  .split {
+    @apply grid gap-6 border-t border-hairline pt-8 pb-16 sm:pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12;
   }
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-sm border border-stone px-5 py-2 text-warm transition-colors hover:border-warm hover:bg-midnight;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center border border-hairline px-5 py-2 font-medium text-ink transition-colors hover:border-ink aria-disabled:cursor-default aria-disabled:text-stone;
   }
   .btn-primary {
-    @apply border-warm bg-warm font-semibold text-void hover:bg-cobalt-tint hover:text-void;
+    @apply border-ink bg-ink text-void hover:border-ember hover:bg-ember;
   }
   .nav-link {
-    @apply flex min-h-11 items-center border-b-2 border-transparent px-3 text-mist hover:text-warm aria-[current=page]:border-cobalt aria-[current=page]:text-warm;
+    @apply flex min-h-11 items-center border-b border-transparent px-3 text-sm text-stone hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink;
   }
   .link {
-    @apply text-cobalt-tint underline underline-offset-4 hover:text-warm;
-  }
-  .card {
-    @apply rounded-sm border border-line bg-panel p-6;
-  }
-  a.card {
-    @apply transition-colors hover:border-cobalt;
+    @apply text-ink underline decoration-stone underline-offset-4 hover:decoration-ink;
   }
   .status {
-    @apply inline-block rounded-sm border border-stone px-2 py-1 text-sm;
+    @apply font-mono text-xs text-stone;
   }
   .todo {
-    @apply text-signal-tint;
-    font-size: max(0.75em, 0.875rem);
+    @apply font-mono text-stone;
+    font-size: max(0.7em, 0.75rem);
     overflow-wrap: anywhere;
   }
   .scrim {
-    @apply fixed inset-0 z-30 flex justify-end bg-black/70;
+    @apply fixed inset-0 z-60 flex justify-end bg-void/75;
   }
   .panel {
-    @apply h-full w-full max-w-2xl overflow-y-auto border-l border-line bg-panel;
+    @apply h-full w-full max-w-2xl overflow-y-auto border-l border-hairline bg-void;
   }
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-40 focus:bg-warm focus:px-4 focus:py-3 focus:text-void;
+    @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-40 focus:bg-ink focus:px-4 focus:py-3 focus:text-void;
   }
-  .hero-sky {
-    background:
-      radial-gradient(ellipse 70% 60% at 82% 62%, #1c2e55 0%, transparent 70%),
-      linear-gradient(#080b12, #0d1422);
+
+  .hero {
+    @apply relative isolate flex min-h-dvh flex-col justify-end overflow-hidden;
   }
-  .beacon {
-    @apply size-2.5 rounded-full bg-signal;
-    box-shadow: 0 0 24px 8px rgb(229 72 59 / 45%);
+  .hero-still {
+    @apply absolute inset-0 -z-10 size-full object-cover;
   }
+  .hero-scrim {
+    @apply absolute inset-x-0 bottom-0 -z-10 h-3/4;
+    background: linear-gradient(transparent, var(--color-void));
+  }
+  .hero-title {
+    font-size: clamp(4rem, 17vw, 10rem);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    font-weight: 300;
+    font-variation-settings: 'opsz' 72;
+  }
+  .rise {
+    animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--rise, 0) * 80ms);
+  }
+
+  /* Exploration mode: the world takes the whole viewport. */
   .stage {
-    @apply relative isolate overflow-hidden border-b border-line bg-void;
-    height: 78dvh;
-    min-height: 26rem;
+    @apply fixed top-0 left-0 isolate z-50 overflow-hidden bg-void;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overscroll-behavior: none;
+    touch-action: none;
   }
   .stage:focus-visible {
     outline-offset: -3px;
   }
   .hud-btn {
-    @apply bg-void/85;
+    @apply border-ink/25 bg-void/75;
   }
   .hud-panel {
-    @apply rounded-sm border border-line bg-panel/95 p-4;
+    @apply border border-hairline bg-void/92 p-4;
+    touch-action: pan-y;
   }
+  .hud-scrim {
+    background: linear-gradient(transparent, color-mix(in srgb, var(--color-void) 80%, transparent) 45%, var(--color-void));
+  }
+  .notice {
+    @apply flex flex-wrap items-center justify-between gap-3 border border-hairline p-4;
+  }
+
   .cv h2 {
-    @apply mt-8 mb-3 border-b border-line pb-1 font-display text-2xl;
+    @apply mt-10 mb-3 border-b border-hairline pb-1 text-2xl;
   }
   .cv h3 {
-    @apply mt-4 font-semibold;
+    @apply mt-4 font-sans font-semibold;
   }
   .cv dt {
     @apply mt-3 font-semibold;
   }
   .cv-line {
-    @apply mt-3 text-sm text-mist;
+    @apply mt-3 text-sm text-stone;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
   }
 }
 
@@ -109,8 +160,7 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

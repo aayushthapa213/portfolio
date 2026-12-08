@@ -17,7 +17,7 @@ export function ResumePrint() {
         </button>
       </div>
       <article className="cv">
-        <h1 tabIndex={-1} className="font-display text-4xl">
+        <h1 tabIndex={-1} className="display">
           {textOf(profile.name)}
         </h1>
         <p>

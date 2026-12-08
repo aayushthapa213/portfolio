@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
+import { enterWorld } from '../../components/navigation/enterWorld.ts';
 import { Page } from '../../components/Page.tsx';
 import { BUILT_3D } from '../../data/chapters.ts';
 import { content } from '../../data/content.ts';
@@ -15,7 +16,7 @@ import { EducationTimeline, SkillGroups } from '../skills/Background.tsx';
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="section-heading mt-12">{title}</h2>
+      <h2 className="section-heading mt-14 mb-5 border-t border-hairline pt-8">{title}</h2>
       {children}
     </section>
   );
@@ -120,19 +121,19 @@ export function ChapterView({ id }: { id: ChapterId }) {
 
   if (!chapter) return null;
   return (
-    <Page eyebrow={chapter.label} title={chapter.title} intro={chapter.purpose}>
+    <Page index={chapter.label} title={chapter.title} intro={chapter.purpose}>
       {!BUILT_3D.includes(id) && (
-        <p className="hud-panel mb-8">
+        <p className="notice mb-8">
           3D scene coming. This chapter is text for now.{' '}
           {canRender3d && (
-            <a className="link inline-flex min-h-11 items-center" href="#journey">
+            <a className="link inline-flex min-h-11 items-center" href="#journey" data-enter-world onClick={enterWorld}>
               Go to the 3D journey
             </a>
           )}
         </p>
       )}
       <Body id={id} />
-      <nav aria-label="Chapters" className="mt-14 flex flex-wrap gap-3 border-t border-line pt-6">
+      <nav aria-label="Chapters" className="mt-14 flex flex-wrap gap-3 border-t border-hairline pt-6">
         {previous && (
           <a className="btn" href={chapterHash(previous.id)}>
             Previous: {previous.label}

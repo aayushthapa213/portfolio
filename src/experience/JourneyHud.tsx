@@ -1,7 +1,7 @@
 /** The HTML controls over the canvas. No 3D imports: every interaction here works without the pointer. */
 import { useEffect, useRef, useState } from 'react';
 import { TodoMark } from '../components/accessibility/Value.tsx';
-import { MuteToggle } from '../components/navigation/Settings.tsx';
+import { Settings } from '../components/navigation/Settings.tsx';
 import { BUILT_3D } from '../data/chapters.ts';
 import { content } from '../data/content.ts';
 import { linesFor } from '../data/kiri.ts';
@@ -12,7 +12,7 @@ import { chapterHash } from '../utils/nav.ts';
 import { keyCommand, STOPS, stopForChapter, type CameraAction, type CardId } from './cameraStops.ts';
 import { CARDS } from './StoryCard.tsx';
 
-export type Panel = 'kiri' | 'map' | CardId | null;
+export type Panel = 'kiri' | 'map' | 'menu' | CardId | null;
 
 interface Props {
   stop: number;
@@ -22,6 +22,12 @@ interface Props {
   caseStudyOpen: boolean;
   onExit: () => void;
 }
+
+const LINKS = [
+  ['#projects', 'Projects'],
+  ['#resume', 'Résumé'],
+  ['#contact', 'Contact'],
+] as const;
 
 export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onExit }: Props) {
   const root = useRef<HTMLDivElement>(null);
@@ -35,7 +41,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
   };
   const chapter = content.chapters.find((c) => c.id === shot.chapter)!;
   const exhibit = content.projects[0]!;
-  const open = panel && panel !== 'kiri' && panel !== 'map' ? CARDS[panel] : null;
+  const open = panel && panel !== 'kiri' && panel !== 'map' && panel !== 'menu' ? CARDS[panel] : null;
 
   useEffect(() => {
     if (open) card.current?.focus({ preventScroll: true });
@@ -74,89 +80,118 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
+  const toggle = (id: Panel) => choose(panel === id ? null : id);
+  const sheet = 'hud-panel pointer-events-auto min-h-0 w-full max-w-md overflow-y-auto';
+
   return (
-    <div ref={root} className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-2 p-3 sm:p-5 [&>*]:pointer-events-auto">
-      <div className="hud-panel max-w-sm self-start max-[479px]:max-w-[calc(100%-7.5rem)]" aria-live="polite">
-        <p className="eyebrow">
-          {chapter.label} · view {stop + 1} of {STOPS.length}
-        </p>
-        <p className="font-display text-xl">{shot.title}</p>
-        <p className="text-sm text-mist max-[479px]:sr-only">{shot.caption}</p>
+    <div ref={root} className="pointer-events-none absolute inset-0 flex flex-col">
+      {/* Exit, top right, belongs to the host so that it is there while the world loads. */}
+      <div className="flex min-h-0 flex-col items-start gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <button data-opener="menu" type="button" className="btn hud-btn pointer-events-auto min-w-20 shrink-0" aria-expanded={panel === 'menu'} onClick={() => toggle('menu')}>
+          Menu
+        </button>
+        {panel === 'menu' && (
+          <div role="group" aria-label="Menu" className={sheet}>
+            <ul className="mb-4 divide-y divide-hairline border-y border-hairline">
+              {LINKS.map(([href, label]) => (
+                <li key={href}>
+                  <a className="flex min-h-12 items-center font-display text-2xl" href={href}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <Settings />
+          </div>
+        )}
       </div>
 
-      <div className="flex min-h-0 flex-col items-start gap-2">
+      <div className="hud-scrim mt-auto flex min-h-0 flex-col items-center gap-3 px-3 pt-16 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8">
         {/* The live region is always mounted, so Kiri's lines are announced when they appear. */}
-        <div aria-live="polite" className="max-w-sm">
+        <div aria-live="polite" className="flex w-full justify-center empty:hidden">
           {panel === 'kiri' && (
-            <section aria-label="Kiri" className="hud-panel">
-              <p className="eyebrow">Kiri</p>
+            <section aria-label="Kiri" className={sheet}>
+              <p className="meta mb-2">Kiri</p>
               {linesFor(shot.id).map((line) => (
                 <p key={line.text}>
                   {line.text} {!line.approved && <TodoMark />}
                 </p>
               ))}
-              <button type="button" className="btn mt-2" onClick={close}>
+              <button type="button" className="btn mt-3" onClick={close}>
                 Close Kiri
               </button>
             </section>
           )}
         </div>
         {open && (
-          <section ref={card} tabIndex={-1} aria-label={open.title} className="hud-panel min-h-0 max-w-md overflow-y-auto">
-            <p className="font-display text-xl">{open.title}</p>
+          <section ref={card} tabIndex={-1} aria-label={open.title} className={sheet}>
+            <p className="mb-2 font-display text-2xl">{open.title}</p>
             {open.body()}
-            <button type="button" className="btn mt-2" onClick={close}>
+            <button type="button" className="btn mt-3" onClick={close}>
               Close card
             </button>
           </section>
         )}
         {panel === 'map' && (
-          <nav aria-label="Journey map" className="hud-panel min-h-0 overflow-y-auto">
-            <ol>
+          <nav aria-label="Journey map" className={sheet}>
+            <ol className="mb-3 divide-y divide-hairline">
               {content.chapters.map((c) => (
                 <li key={c.id}>
-                  <a
-                    className="link inline-flex min-h-11 items-center"
-                    href={chapterHash(c.id)}
-                    onClick={() => {
-                      setPanel(null);
-                      // The hash may already name this chapter, so move the camera here too.
-                      const index = stopForChapter(c.id);
-                      if (index !== null) dispatch({ type: 'goto', index });
-                    }}
-                  >
-                    {c.label}: {c.title}
-                    {!BUILT_3D.includes(c.id) && ' (3D scene coming)'}
-                  </a>
+                  {BUILT_3D.includes(c.id) ? (
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left hover:underline"
+                      onClick={() => {
+                        dispatch({ type: 'goto', index: stopForChapter(c.id)! });
+                        close();
+                      }}
+                    >
+                      <span className="meta w-24 shrink-0">{c.label}</span> {c.title}
+                    </button>
+                  ) : (
+                    <a className="flex min-h-11 items-center gap-3 text-stone hover:underline" href={chapterHash(c.id)}>
+                      <span className="meta w-24 shrink-0">{c.label}</span> {c.title} (text only)
+                    </a>
+                  )}
                 </li>
               ))}
             </ol>
-            <button type="button" className="btn mt-2" onClick={close}>
+            <button type="button" className="btn" onClick={close}>
               Close map
             </button>
           </nav>
         )}
-        {/* Under 480px the controls collapse to one short bar, so they stay clear of the focal object. */}
-        <div role="group" aria-label="Journey controls" className="flex flex-wrap gap-2">
-          <button type="button" className="btn hud-btn" aria-disabled={stop === 0} onClick={() => dispatch({ type: 'previous' })}>
+
+        {/* The lower third. It steps aside for a panel but stays readable to a screen reader. */}
+        <div aria-live="polite" className={panel ? 'sr-only' : 'w-full max-w-6xl'}>
+          <p className="font-mono text-xs text-ink/70">
+            {chapter.label}, view {stop + 1} of {STOPS.length}
+          </p>
+          <p className="font-display text-4xl leading-none font-light sm:text-6xl">{shot.title}</p>
+          <p className="mt-2 max-w-md text-sm text-ink/80">{shot.caption}</p>
+        </div>
+
+        {/* Under 640px the extra controls fold behind More, so they stay clear of the focal object. */}
+        <div role="group" aria-label="Journey controls" className="pointer-events-auto flex shrink-0 flex-wrap justify-center gap-2">
+          <button type="button" className="btn hud-btn min-w-12" aria-disabled={stop === 0} onClick={() => dispatch({ type: 'previous' })}>
             <span aria-hidden="true">←</span>
-            <span className="max-[479px]:sr-only">&nbsp;Previous view</span>
+            <span className="max-sm:sr-only">&nbsp;Previous view</span>
           </button>
-          <button type="button" className="btn hud-btn" aria-disabled={stop === STOPS.length - 1} onClick={() => dispatch({ type: 'next' })}>
-            <span className="max-[479px]:sr-only">Next view&nbsp;</span>
+          <button type="button" className="btn hud-btn min-w-12" aria-disabled={stop === STOPS.length - 1} onClick={() => dispatch({ type: 'next' })}>
+            <span className="max-sm:sr-only">Next view&nbsp;</span>
             <span aria-hidden="true">→</span>
           </button>
           {/* The exhibit's action stays on the bar; on a phone its label is shortened to fit. */}
           {shot.id === 'pedestal' && (
             <ProjectLink slug={exhibit.slug} className="btn btn-primary" label={`Open case study: ${textOf(exhibit.name)}`}>
-              <span className="min-[480px]:hidden">Case study</span>
-              <span className="max-[479px]:hidden">Open case study: {textOf(exhibit.name)}</span>
+              <span className="sm:hidden">Case study</span>
+              <span className="max-sm:hidden">Open case study: {textOf(exhibit.name)}</span>
             </ProjectLink>
           )}
-          <button data-more type="button" className="btn hud-btn min-[480px]:hidden" aria-expanded={more} onClick={() => setMore(!more)}>
+          <button data-more type="button" className="btn hud-btn sm:hidden" aria-expanded={more} onClick={() => setMore(!more)}>
             More
           </button>
-          <div className={`${more ? 'flex' : 'hidden'} order-first w-full flex-wrap gap-2 min-[480px]:order-none min-[480px]:contents`}>
+          <div className={`${more ? 'flex' : 'hidden'} order-first w-full flex-wrap justify-center gap-2 sm:order-none sm:contents`}>
             {shot.cards?.map((id) => (
               <button key={id} data-opener={id} type="button" className="btn hud-btn" aria-expanded={panel === id} onClick={() => choose(id)}>
                 {CARDS[id].button}
@@ -165,15 +200,12 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
             <button data-opener="kiri" type="button" className="btn hud-btn" aria-expanded={panel === 'kiri'} onClick={() => choose('kiri')}>
               Talk to Kiri
             </button>
-            <button data-opener="map" type="button" className="btn hud-btn" aria-expanded={panel === 'map'} onClick={() => choose(panel === 'map' ? null : 'map')}>
+            <button data-opener="map" type="button" className="btn hud-btn" aria-expanded={panel === 'map'} onClick={() => toggle('map')}>
               Map (M)
             </button>
-            <MuteToggle className="hud-btn rounded-sm border border-stone px-3" />
           </div>
         </div>
-        <p className="hidden rounded-sm bg-void/85 px-2 text-sm text-mist sm:block">
-          Keys while the 3D view is focused: ← → change view, M map. Esc closes a panel, then exits 3D.
-        </p>
+        <p className="meta hidden text-center md:block">← → change view, M map, Esc closes a panel then exits</p>
       </div>
     </div>
   );

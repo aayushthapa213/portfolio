@@ -15,7 +15,7 @@ export const CARDS: Record<CardId, { button: string; title: string; body: () => 
         <p>
           <Value field={profile.origin} />
         </p>
-        <p className="text-mist">
+        <p className="text-stone">
           <Value field={profile.location} />
         </p>
       </>

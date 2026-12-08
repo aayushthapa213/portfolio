@@ -3,10 +3,9 @@ import { ContactShadows, useGLTF } from '@react-three/drei';
 import { addAfterEffect, Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { content } from '../data/content.ts';
-import type { ChapterId } from '../data/types.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { openProject } from '../utils/nav.ts';
-import { cameraReducer, journeyReducer, startJourney, STOPS, stopForChapter, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
+import { cameraReducer, journeyReducer, startJourney, STOPS, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
 import { onContextLost } from './contextLoss.ts';
 import { JourneyHud, type Panel } from './JourneyHud.tsx';
 import { mark } from './perf.ts';
@@ -65,13 +64,11 @@ function ContextLossGuard() {
 }
 
 interface Props {
-  /** Chapter named by the route; null (a case study) leaves the camera where it is. */
-  chapter: ChapterId | null;
   caseStudyOpen: boolean;
   onExit: () => void;
 }
 
-export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Props) {
+export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
   const quality = useExperience((s) => s.quality);
   const ready = useExperience((s) => s.sceneReady);
   // The veil is gone by the time this effect runs.
@@ -80,7 +77,7 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
   }, [ready]);
   const reducedMotion = useExperience((s) => s.reducedMotion);
   const budget = renderBudget(quality);
-  const [journey, send] = useReducer(journeyReducer, startJourney((chapter && stopForChapter(chapter)) || 0));
+  const [journey, send] = useReducer(journeyReducer, startJourney(0));
   const [panel, setPanel] = useState<Panel>(null);
   const { stop, shown } = journey;
   const scene = STOPS[shown]!.scene;
@@ -98,15 +95,6 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
     [stop, reducedMotion],
   );
 
-  // Returning from a case study restores the same chapter, which must not move the camera.
-  const routed = useRef(chapter);
-  useEffect(() => {
-    if (!chapter || chapter === routed.current) return;
-    routed.current = chapter;
-    const index = stopForChapter(chapter);
-    if (index !== null) dispatch({ type: 'goto', index });
-  }, [chapter, dispatch]);
-
   useEffect(() => {
     if (stop === shown) return;
     let cancelled = false;
@@ -123,11 +111,11 @@ export default function ExperienceCanvas({ chapter, caseStudyOpen, onExit }: Pro
     if (Scene) for (const id of neighbourScenes(shown)) loadScene(id).catch(() => {});
   }, [Scene, shown]);
 
-  useEffect(() => experienceStore.getState().setStopChapter(STOPS[stop]!.chapter), [stop]);
-  useEffect(() => () => experienceStore.getState().setStopChapter(null), []);
+  // "Continue in 2D" opens the chapter of the current shot.
+  useEffect(() => experienceStore.getState().setChapter(STOPS[stop]!.chapter), [stop]);
 
   // Story cards belong to their shot (Kiri and the map carry over), and nothing stays open under a case study.
-  useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' ? p : null)), [stop]);
+  useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' || p === 'menu' ? p : null)), [stop]);
   useEffect(() => {
     if (caseStudyOpen) setPanel(null);
   }, [caseStudyOpen]);

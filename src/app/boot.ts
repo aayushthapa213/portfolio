@@ -31,11 +31,11 @@ export interface QualityInputs {
   saved: Quality | null;
 }
 
-/** `?lite=1` > saved choice > what the device suggests. */
+/** `?lite=1` > saved choice > High on any hardware WebGL2 device. Settings can turn it down. */
 export function decideQuality({ tier, liteParam, saved }: QualityInputs): Quality {
   if (liteParam) return 'lite';
   if (saved) return saved;
-  return tier === 0 ? 'lite' : tier === 1 ? 'balanced' : 'high';
+  return tier === 0 ? 'lite' : 'high';
 }
 
 /** WebGL2 probe; releases its context. */

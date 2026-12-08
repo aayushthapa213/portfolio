@@ -3,7 +3,7 @@ import { TodoMark } from '../../components/accessibility/Value.tsx';
 import { content } from '../../data/content.ts';
 import { valueOf } from '../../data/select.ts';
 
-const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '');
+const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
 
 /** Plain links only: no form, no backend. A TODO field is text, never a dead link. */
 export function Contact() {
@@ -23,11 +23,11 @@ export function Contact() {
     ],
   ] as const;
   return (
-    <dl className="max-w-xl divide-y divide-line">
+    <dl className="divide-y divide-hairline border-y border-hairline">
       {rows.map(([label, value]) => (
-        <div key={label} className="flex min-h-14 flex-wrap items-center gap-x-6 py-2">
-          <dt className="eyebrow w-24">{label}</dt>
-          <dd className="break-all">{value || <TodoMark />}</dd>
+        <div key={label} className="py-5">
+          <dt className="font-mono text-xs text-stone">{label}</dt>
+          <dd className="font-display text-xl break-all sm:text-3xl">{value || <TodoMark />}</dd>
         </div>
       ))}
     </dl>

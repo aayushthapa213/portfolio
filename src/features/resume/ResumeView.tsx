@@ -3,7 +3,7 @@ import { ResumeActions } from './ResumeActions.tsx';
 
 export function ResumeView() {
   return (
-    <Page title="Résumé" intro="Read it on this site, or print it from the printable view.">
+    <Page title="My résumé" intro="Read it here, or print it from the printable view.">
       <ResumeActions />
     </Page>
   );

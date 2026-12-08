@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** jsdom has no WebGL: the lazy canvas module is replaced, so no test renders three. */
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,9 +17,18 @@ import { ModelFallback } from '../../src/experience/scene/ModelFallback.tsx';
 import { experienceStore, readSavedFallback } from '../../src/stores/experienceStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
 
-vi.mock('../../src/experience/ExperienceCanvas.tsx', () => ({
-  default: ({ chapter }: { chapter: string | null }) => <div data-testid="canvas">{chapter}</div>,
-}));
+vi.mock('../../src/experience/ExperienceCanvas.tsx', async () => {
+  const { ProjectLink } = await import('../../src/features/projects/ProjectLink.tsx');
+  const { JourneyHud } = await import('../../src/experience/JourneyHud.tsx');
+  return {
+    default: ({ caseStudyOpen, onExit }: { caseStudyOpen: boolean; onExit: () => void }) => (
+      <div data-testid="canvas">
+        <JourneyHud stop={0} dispatch={() => {}} panel={null} setPanel={() => {}} caseStudyOpen={caseStudyOpen} onExit={onExit} />
+        <ProjectLink slug="buildmypc">Exhibit</ProjectLink>
+      </div>
+    ),
+  };
+});
 
 const useGLTF = vi.hoisted(() =>
   vi.fn(() => {
@@ -87,15 +96,16 @@ describe('experience store', () => {
     expect(readSavedFallback()).toBe(false);
   });
 
-  it('starts a phone on Balanced unless the visitor saved a choice', () => {
+  it('starts a phone on High unless the visitor saved a choice', () => {
     const tier = tierFromSignals({ webgl2: true, renderer: 'Adreno (TM) 740', hardwareConcurrency: 8, coarsePointer: true, screenWidth: 390 });
-    expect(decideQuality({ tier, liteParam: false, saved: null })).toBe('balanced');
-    expect(decideQuality({ tier, liteParam: false, saved: 'high' })).toBe('high');
+    expect(tier).toBe(1);
+    expect(decideQuality({ tier, liteParam: false, saved: null })).toBe('high');
+    expect(decideQuality({ tier, liteParam: false, saved: 'balanced' })).toBe('balanced');
   });
 
   it('gives each tier a pixel ratio cap', () => {
     expect(renderBudget('balanced')).toMatchObject({ dpr: [1, 1.25], antialias: false });
-    expect(renderBudget('high').dpr[1]).toBe(2);
+    expect(renderBudget('high')).toMatchObject({ dpr: [1, 2], antialias: true });
   });
 });
 
@@ -187,11 +197,17 @@ describe('journey controls', () => {
     expect(onExit).toHaveBeenCalledOnce();
   });
 
-  it('has a labelled mute control wired to the store', async () => {
+  it('has a compact menu with the fast lane, mute and a quality downgrade', async () => {
+    const user = userEvent.setup();
     experienceStore.setState({ muted: true });
     render(<Hud onExit={() => {}} />);
-    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mute sound' }));
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = within(screen.getByRole('group', { name: 'Menu' }));
+    expect(menu.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#projects', '#resume', '#contact']);
+    await user.click(menu.getByRole('checkbox', { name: 'Mute sound' }));
     expect(state().muted).toBe(false);
+    await user.click(menu.getByRole('radio', { name: 'Balanced' }));
+    expect(state().quality).toBe('balanced');
   });
 
   it('changes view with arrows and opens the map with M', async () => {
@@ -241,6 +257,7 @@ describe('slow first frame', () => {
     act(() => screen.getByRole('button', { name: 'Continue in 2D' }).click());
     expect(stage()).toBeNull();
     expect(state().mode).toBe('2d');
+    expect(location.hash).toBe('#chapters/prologue');
     vi.useRealTimers();
   });
 });
@@ -265,51 +282,104 @@ describe('gallery pedestal', () => {
   });
 });
 
-describe('mounting the 3D stage', () => {
-  it('enters from Explore, keeps the HTML chapter, and leaves with Exit 3D', async () => {
+describe('full-screen exploration', () => {
+  const page = () => document.getElementById('content')!.parentElement!;
+  const cta = () => screen.getByRole('link', { name: 'Enter the world', hidden: true });
+
+  async function enter() {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('link', { name: 'Explore the Journey' }));
-    expect((await screen.findByTestId('canvas')).textContent).toBe('prologue');
+    await user.click(cta());
+    await screen.findByTestId('canvas');
+    return user;
+  }
+
+  async function expectBackOnLanding() {
+    await waitFor(() => expect(stage()).toBeNull());
+    expect(location.hash).toBe('');
+    expect(page().hasAttribute('inert')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.activeElement).toBe(cta());
+    expect(state().mode).toBe('2d');
+  }
+
+  it('takes over the screen: page inert and locked, focus inside', async () => {
+    await enter();
     expect(location.hash).toBe('#journey');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Entrance');
+    expect(page().hasAttribute('inert')).toBe(true);
+    expect(page().contains(stage())).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('hidden');
     expect(document.activeElement).toBe(stage());
-    await user.click(screen.getByRole('button', { name: 'Exit 3D' }));
-    expect(stage()).toBeNull();
-    expect(location.hash).toBe('#chapters/prologue');
+    expect(screen.getByRole('heading', { level: 1, hidden: true }).textContent).toBe('Hi, I’m Aayush.');
   });
 
-  it('keeps the stage on a chapter link and drops it on a fast-lane page', async () => {
-    const user = userEvent.setup();
+  it.each([
+    ['the Exit button', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Exit' }))],
+    ['Esc', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+    ['browser Back', async () => act(() => history.back())],
+  ])('leaves with %s, back at the same scroll position', async (_name, leave) => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    vi.stubGlobal('scrollY', 420);
+    const user = await enter();
+    await leave(user);
+    await expectBackOnLanding();
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 420);
+  });
+
+  it('asks for browser fullscreen from the click, on touch devices only', async () => {
+    const request = vi.fn(() => Promise.reject(new Error('unsupported')));
+    document.documentElement.requestFullscreen = request;
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    await enter();
+    expect(request).toHaveBeenCalledOnce();
+    Reflect.deleteProperty(document.documentElement, 'requestFullscreen');
+  });
+
+  it('goes to the landing page from a direct #journey load', async () => {
     go('#journey');
     await screen.findByTestId('canvas');
-    await user.click(screen.getByRole('link', { name: /Next: Chapter 01/ }));
-    await waitFor(() => expect(screen.getByTestId('canvas').textContent).toBe('origins'));
-    await user.click(screen.getByRole('link', { name: 'Contact' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Exit' }));
+    await expectBackOnLanding();
+  });
+
+  it('keeps the world under a case study and returns focus into it', async () => {
+    const user = await enter();
+    const exhibit = screen.getByRole('link', { name: 'Exhibit' });
+    await user.click(exhibit);
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(stage()!.hasAttribute('inert')).toBe(true);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(location.hash).toBe('#journey');
+    expect(stage()).toBeTruthy();
+    expect(document.activeElement).toBe(exhibit);
+  });
+
+  it('ends when a link leads to another page', async () => {
+    await enter();
+    act(() => {
+      location.hash = '#contact';
+    });
     await waitFor(() => expect(stage()).toBeNull());
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Say hello'));
+    expect(page().hasAttribute('inert')).toBe(false);
     expect(state().mode).toBe('2d');
   });
 
-  it('shows an unbuilt chapter as HTML with a way back', async () => {
+  it('turns off when Settings drops to Lite', async () => {
+    await enter();
+    act(() => state().setQuality('lite'));
+    expect(stage()).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Entrance');
+  });
+
+  it('can be entered from a text-only chapter', async () => {
     const user = userEvent.setup();
-    go('#journey');
-    await screen.findByTestId('canvas');
-    act(() => {
-      location.hash = '#chapters/craft';
-    });
-    await waitFor(() => expect(stage()).toBeNull());
+    go('#chapters/craft');
     expect(screen.getByText(/3D scene coming/)).toBeTruthy();
     await user.click(screen.getByRole('link', { name: 'Go to the 3D journey' }));
     expect(await screen.findByTestId('canvas')).toBeTruthy();
-  });
-
-  it('moves the text under the stage with the camera', async () => {
-    go('#journey');
-    await screen.findByTestId('canvas');
-    act(() => state().setStopChapter('creations'));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Gallery of Creations');
-    act(() => state().setStopChapter(null));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Entrance');
   });
 
   it('never mounts 3D from a chapter deep link', () => {
@@ -318,8 +388,8 @@ describe('mounting the 3D stage', () => {
     expect(state().mode).toBe('2d');
   });
 
-  it('shows 2D with a notice on a Lite device', () => {
-    experienceStore.setState({ quality: 'lite', canRender3d: false });
+  it('shows 2D with a notice on a Lite or tier 0 device', () => {
+    experienceStore.setState({ tier: 0, quality: 'lite', canRender3d: false });
     go('#journey');
     expect(stage()).toBeNull();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Entrance');
@@ -327,10 +397,11 @@ describe('mounting the 3D stage', () => {
   });
 
   it('drops to 2D with a notice when the context is lost', async () => {
-    go('#journey');
-    await screen.findByTestId('canvas');
+    await enter();
     act(() => onContextLost());
     expect(stage()).toBeNull();
+    expect(page().hasAttribute('inert')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
     expect(screen.getByRole('status').textContent).toContain('3D view stopped');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Entrance');
   });

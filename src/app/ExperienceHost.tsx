@@ -1,66 +1,69 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { LoadingVeil } from '../components/overlays/LoadingVeil.tsx';
-import { WorldNotice } from '../components/overlays/WorldNotice.tsx';
-import { BUILT_3D } from '../data/chapters.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
-import { chapterHash, replaceHash, type Route } from '../utils/nav.ts';
+import { chapterHash, closeWorld, replaceHash, type Route } from '../utils/nav.ts';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 
 // three, R3F, drei and gsap live behind this import and nowhere else.
 const ExperienceCanvas = lazy(() => import('../experience/ExperienceCanvas.tsx'));
 
-/** The 3D stage stays for the journey, the map, built chapters, and a case study opened over them. */
-const keeps3d = (r: Route) =>
-  r.view === 'journey' ||
-  (r.view === 'chapters' && (r.chapter === null || BUILT_3D.includes(r.chapter))) ||
-  (r.view === 'projects' && r.slug !== null);
+/** Gives up on a slow 3D view and shows the chapter it was on as text. */
+const continueIn2d = () => replaceHash(chapterHash(experienceStore.getState().chapter));
 
-function exitTo2d() {
-  const { chapter, exit3d } = experienceStore.getState();
-  exit3d();
-  if (location.hash === '#journey') replaceHash(chapterHash(chapter));
-  document.querySelector<HTMLElement>('main h1')?.focus();
+/** Until the 3D chunk arrives there are no journey controls, so Esc is handled here. */
+function EscapeWhileLoading() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      closeWorld();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  return null;
 }
 
-/** Decides when the 3D stage is mounted. The HTML view below it is always rendered. */
-export function ExperienceHost({ route }: { route: Route }) {
-  const mode = useExperience((s) => s.mode);
+interface Props {
+  route: Route;
+  open: boolean;
+  /** A case study is on top of the world. */
+  covered: boolean;
+}
+
+/** Mounts the full-screen 3D world over the page. */
+export function ExperienceHost({ route, open, covered }: Props) {
   const ready = useExperience((s) => s.sceneReady);
   const stage = useRef<HTMLElement>(null);
   const { view } = route;
-  const keep = keeps3d(route);
 
-  // Only #journey (or the Explore button) enters 3D. A chapter link never does.
+  // #journey asks for 3D; where it is not allowed, the store keeps 2D and says why.
   useEffect(() => {
     if (view === 'journey') experienceStore.getState().enter3d();
     else experienceStore.getState().dismissNotice();
   }, [view]);
 
   useEffect(() => {
-    if (!keep) experienceStore.getState().exit3d();
-  }, [keep]);
+    // Focus goes into the world, so its keys work at once.
+    if (open) stage.current?.focus({ preventScroll: true });
+    else experienceStore.getState().exit3d();
+  }, [open]);
 
-  const show = mode === '3d' && keep;
-  // On a direct #journey load there is no view change to move focus, so the stage takes it here.
-  useEffect(() => {
-    if (show && location.hash === '#journey') stage.current?.focus({ preventScroll: true });
-  }, [show]);
-
-  if (!show) return <WorldNotice />;
+  if (!open) return null;
   return (
-    <section ref={stage} data-stage tabIndex={-1} aria-label="3D journey" aria-busy={!ready} className="stage">
+    <section ref={stage} data-stage tabIndex={-1} aria-label="3D journey" aria-busy={!ready} className="stage" inert={covered}>
       <ErrorBoundary onError={() => experienceStore.getState().fail3d('load-failed')}>
-        <Suspense fallback={null}>
-          <ExperienceCanvas
-            chapter={route.view === 'chapters' ? route.chapter : route.view === 'journey' ? 'prologue' : null}
-            caseStudyOpen={route.view === 'projects'}
-            onExit={exitTo2d}
-          />
+        <Suspense fallback={<EscapeWhileLoading />}>
+          <ExperienceCanvas caseStudyOpen={covered} onExit={closeWorld} />
         </Suspense>
       </ErrorBoundary>
-      {!ready && <LoadingVeil onContinue={exitTo2d} />}
-      <button type="button" className="btn hud-btn fixed right-3 bottom-3 z-20 max-[479px]:absolute max-[479px]:top-3 max-[479px]:bottom-auto" onClick={exitTo2d}>
-        Exit 3D
+      {!ready && <LoadingVeil onContinue={continueIn2d} />}
+      <button
+        type="button"
+        className="btn hud-btn absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 min-w-20"
+        onClick={closeWorld}
+      >
+        Exit
       </button>
     </section>
   );

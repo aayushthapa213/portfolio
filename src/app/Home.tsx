@@ -1,47 +1,82 @@
 import { Value } from '../components/accessibility/Value.tsx';
-import { ButtonLink } from '../components/buttons/ButtonLink.tsx';
+import { enterWorld } from '../components/navigation/enterWorld.ts';
 import { content } from '../data/content.ts';
-import { textOf } from '../data/select.ts';
-import { experienceStore } from '../stores/experienceStore.ts';
+import { Contact } from '../features/contact/Contact.tsx';
+import { ProjectGrid } from '../features/projects/ProjectGrid.tsx';
+import { EducationTimeline } from '../features/skills/Background.tsx';
 
-/** Explore goes to the 3D journey when this device allows it, and to the 2D chapter map otherwise. */
-function exploreJourney(e: React.MouseEvent) {
-  const { canRender3d, enter3d } = experienceStore.getState();
-  if (!canRender3d || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  enter3d();
-  location.hash = 'journey';
+const rise = (order: number) => ({ '--rise': order }) as React.CSSProperties;
+
+const LINKS = [
+  ['#projects', 'Projects'],
+  ['#resume', 'Résumé'],
+  ['#contact', 'Contact'],
+] as const;
+
+function Section({ id, title, more, children }: { id: string; title: string; more?: [string, string]; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="split">
+      <div>
+        <h2 id={id} className="section-heading">
+          {title}
+        </h2>
+        {more && (
+          <a className="link mt-3 inline-flex min-h-11 items-center" href={more[0]}>
+            {more[1]}
+          </a>
+        )}
+      </div>
+      <div>{children}</div>
+    </section>
+  );
 }
 
-/** Opening screen. Static by design: nothing to skip, nothing to wait for. */
+/** The landing page. The hero is a still and CSS only: nothing 3D loads until the visitor asks. */
 export function Home() {
-  const { profile } = content;
   return (
-    <div className="relative isolate overflow-hidden">
-      <div aria-hidden="true" className="hero-sky absolute inset-0 -z-10">
-        <svg className="absolute bottom-0 h-2/5 w-full" viewBox="0 0 1200 300" preserveAspectRatio="none" focusable="false">
-          <path d="M0 210 170 90l120 90 150-150 190 190 130-100 150 120 120-80 170 90v40H0Z" fill="#17243b" opacity="0.7" />
-          <path d="M0 260l220-90 160 80 210-110 230 130 190-70 190 60v40H0Z" fill="#0d1422" />
-        </svg>
-        <span className="beacon absolute right-[18%] bottom-[30%]" />
-      </div>
-      <div className="wrap flex min-h-[78dvh] flex-col justify-center py-20">
-        <p className="eyebrow">Finding Aayush</p>
-        <h1 tabIndex={-1} className="font-display text-5xl leading-none sm:text-7xl lg:text-8xl">
-          {textOf(profile.name)}
-        </h1>
-        <p className="mt-6 max-w-xl text-lg text-mist">
-          <Value field={profile.summary} />
-        </p>
-        <div className="mt-10 flex flex-wrap gap-3">
-          <ButtonLink href="#chapters" primary onClick={exploreJourney}>
-            Explore the Journey
-          </ButtonLink>
-          <ButtonLink href="#projects">View Projects</ButtonLink>
-          <ButtonLink href="#resume">Résumé</ButtonLink>
-          <ButtonLink href="#contact">Contact</ButtonLink>
+    <>
+      <div className="hero">
+        <img className="hero-still" src={`${import.meta.env.BASE_URL}images/hero.webp`} alt="" fetchPriority="high" />
+        <div aria-hidden="true" className="hero-scrim" />
+        <div className="wrap pt-24 pb-[max(3rem,env(safe-area-inset-bottom))] sm:pb-20">
+          <h1 tabIndex={-1} className="hero-title rise">
+            <span className="block">Hi, I’m</span> <em>Aayush.</em>
+          </h1>
+          <p className="rise mt-6 max-w-md text-lg text-stone" style={rise(1)}>
+            I build full-stack web apps with React, Next.js and Node.
+          </p>
+          <div className="rise mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-8" style={rise(2)}>
+            <a href="#chapters" data-enter-world className="btn btn-primary min-h-14 px-8" onClick={enterWorld}>
+              Enter the world
+            </a>
+            <ul className="flex gap-6">
+              {LINKS.map(([href, label]) => (
+                <li key={href}>
+                  <a className="link inline-flex min-h-11 items-center" href={href}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
-    </div>
+      <div className="wrap pt-20 sm:pt-32">
+        <Section id="home-about" title="About me">
+          <p className="font-display text-2xl leading-snug font-light sm:text-3xl">
+            <Value field={content.profile.summary} />
+          </p>
+        </Section>
+        <Section id="home-projects" title="My projects">
+          <ProjectGrid projects={content.projects} level={3} />
+        </Section>
+        <Section id="home-background" title="My background" more={['#skills', 'Skills and background']}>
+          <EducationTimeline />
+        </Section>
+        <Section id="home-contact" title="Say hello">
+          <Contact />
+        </Section>
+      </div>
+    </>
   );
 }
