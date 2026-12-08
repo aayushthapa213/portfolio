@@ -35,7 +35,7 @@ def stops() -> list[tuple[tuple, tuple]]:
 
 
 def kiri_spot(n: int) -> tuple[float, float, float]:
-    return [three(0.95, -1.2, 0.85), three(-0.9, 1.35, 1.4)][n]
+    return [three(0.95, -1.2, 0.85), three(-0.9, 1.35, 1.0)][n]
 
 
 def anchor_points() -> dict:
@@ -88,15 +88,8 @@ def dome(m) -> list:
         for i in range(around):
             a, b = j * around + i, j * around + (i + 1) % around
             faces.append((a, a + around, b + around, b))       # normals look inward
-    # One unbroken sheet in the atlas (angle across, height up), cut once behind the visitor: no seams in view.
-    uvs = []
-    for j in range(up):
-        for i in range(around):
-            u0 = ((i - around * 3 // 4) % around) / around
-            u1 = u0 + 1 / around
-            v0, v1 = (0.004 + 0.992 * k / up for k in (j, j + 1))
-            uvs.append([(u0, v0), (u0, v1), (u1, v1), (u1, v0)])
-    return [E.mesh_object("chamber_dome", verts, faces, m["wall"], uvs, smooth=True)]
+    obj = E.mesh_object("chamber_dome", verts, faces, m["wall"], smooth=True)
+    return [obj]
 
 
 def floor(b: Shapes, m) -> None:
@@ -186,7 +179,7 @@ def build():
     floor(ground, m)
     oculus(top, m)
     light()
-    groups = {"floor": ground.finish("floor"), "shell": dome(m), "forms": forms(m) + top.finish("oculus")}
+    groups = {"floor": ground.finish("floor"), "shell": dome(m) + top.finish("oculus"), "forms": forms(m)}
     for name, made in groups.items():
         count = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in made)
         print(f"ENV tris group {name}: {count:,}", flush=True)

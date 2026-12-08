@@ -65,7 +65,7 @@ const WORKSHOP: readonly Stop[] = [
   {
     id: 'workshop_2', scene: 'workshop', chapter: 'craft', title: 'The diagram wall',
     caption: 'Pinned sheets of charts and linked shapes above a desk of sketches.',
-    position: [1.1, 2.05, 0], target: [2.55, 1.65, -3.8], kiri: [3, 1.1, -2.9], cards: ['data'],
+    position: [1.2, 1.95, -0.6], target: [2.55, 1.45, -3.8], kiri: [1.45, 1.2, -2.7], cards: ['data'],
   },
   {
     id: 'workshop_3', scene: 'workshop', chapter: 'craft', title: 'The tool table',
@@ -84,7 +84,7 @@ const CHAMBER: readonly Stop[] = [
   {
     id: 'chamber_1', scene: 'chamber', chapter: 'unmapped', title: 'The open ring',
     caption: 'A great ring circles a warm light above a low stone dais.',
-    position: [1.7, 1.75, 2.6], target: [-0.1, 1.8, -2.8], kiri: [-0.9, 1.4, -1.35], cards: ['explorations'],
+    position: [1.7, 1.75, 2.6], target: [-0.1, 1.8, -2.8], kiri: [-0.9, 1, -1.35], cards: ['explorations'],
   },
 ];
 
