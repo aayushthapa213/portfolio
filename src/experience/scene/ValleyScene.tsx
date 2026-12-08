@@ -153,17 +153,19 @@ function PrimitiveValleyScene({ onCard }: Pick<SceneProps, 'onCard'>) {
   );
 }
 
+/** Horizon haze of the bake after tone mapping (printed by tools/blender/env_export.py). */
+const BAKE_HAZE = '#c4bcbc';
+
 const valleyUrl = () => `${import.meta.env.BASE_URL}models/env/valley.glb`;
 
+/** Lights only Kiri and the loose props; the sun matches the bake, the fog the baked horizon haze. */
 function BakedAtmosphere() {
   return (
     <>
-      <color attach="background" args={['#9aa9ad']} />
-      <fog attach="fog" args={['#9aa9ad', 24, 150]} />
-      <hemisphereLight args={['#b1c7dc', '#38392d', 1]} />
-      <directionalLight position={[-8, 12, -10]} intensity={1.8} color="#ffd19b" />
-      <directionalLight position={[9, 6, 4]} intensity={0.45} color="#9ab4e1" />
-      <Sky />
+      <color attach="background" args={[BAKE_HAZE]} />
+      <fog attach="fog" args={[BAKE_HAZE, 30, 340]} />
+      <hemisphereLight args={['#c4d2ea', '#6a5636', 1.5]} />
+      <directionalLight position={[7.6, 3.7, 5]} intensity={3.4} color="#ffd0a0" />
     </>
   );
 }
@@ -176,7 +178,7 @@ function BakedInteractions({ anchors, onCard }: { anchors: EnvironmentAnchors; o
     <>
       <Marker position={[first[0], first[1] + 0.5, first[2]]} onSelect={() => onCard('origin')} />
       <Marker position={[second[0], second[1] + 0.5, second[2]]} onSelect={() => onCard('education')} />
-      <Instrument position={[terrace[0] + 0.2, terrace[1] + 1.25, terrace[2] + 0.3]} onSelect={() => onCard('interests')} />
+      <Instrument position={[terrace[0] + 0.2, terrace[1] + 1.1, terrace[2]]} onSelect={() => onCard('interests')} />
     </>
   );
 }

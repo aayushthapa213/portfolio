@@ -7,9 +7,12 @@ cd "$(dirname "$0")/../.."
 BLENDER="${BLENDER:-/c/Users/Student/Tools/blender-4.5.17-windows-x64/blender.exe}"
 run() { "$BLENDER" -b --factory-startup --python-exit-code 1 --python "$@"; }
 
-run tools/blender/env_valley.py -- --width 1920 --samples 80 --views vista | grep -a "^RENDER" || exit 1
+# Cave first (it is also the landing hero). Pass scene names to build a subset; delete out/vista.exr after valley edits.
+mkdir -p tools/blender/out
+[ -f tools/blender/out/vista.exr ] || run tools/blender/env_valley.py -- --width 1920 --samples 80 --views vista | grep -a "^RENDER"
 
-for scene in valley cave; do
+for scene in ${@:-cave valley}; do
+  mkdir -p public/models/env
   run tools/blender/env_export.py -- "$scene" > "tools/blender/out/$scene.log" 2>&1 || { tail -30 "tools/blender/out/$scene.log"; exit 1; }
   grep -a "^ENV" "tools/blender/out/$scene.log"
   # --prune false keeps the named empties (anchors and camera stops); palette/join would rename materials.

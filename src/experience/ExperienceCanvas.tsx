@@ -2,7 +2,7 @@
 import { ContactShadows, useGLTF } from '@react-three/drei';
 import { addAfterEffect, Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { SRGBColorSpace } from 'three';
+import { AgXToneMapping, SRGBColorSpace } from 'three';
 import { content } from '../data/content.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { openProject } from '../utils/nav.ts';
@@ -131,7 +131,7 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
           frameloop="demand"
           onCreated={onCreated}
           dpr={budget.dpr}
-          gl={{ antialias: budget.antialias, powerPreference: 'high-performance', outputColorSpace: SRGBColorSpace }}
+          gl={{ antialias: budget.antialias, powerPreference: 'high-performance', outputColorSpace: SRGBColorSpace, toneMapping: AgXToneMapping }}
           camera={{ position: STOPS[shown]!.position, fov: 42, near: 0.1, far: 300 }}
         >
           <CameraRig journey={journey} reducedMotion={reducedMotion} />

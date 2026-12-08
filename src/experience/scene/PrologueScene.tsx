@@ -133,19 +133,14 @@ function PrimitivePrologueScene() {
 const caveUrl = () => `${import.meta.env.BASE_URL}models/env/cave.glb`;
 const valleyUrl = () => `${import.meta.env.BASE_URL}models/env/valley.glb`;
 
+/** Lights only Kiri and the loose props; matched to the bake (sun entering through the mouth). */
 function BakedAtmosphere() {
   return (
     <>
-      <color attach="background" args={['#26333a']} />
-      <fog attach="fog" args={['#84949a', 18, 125]} />
-      <hemisphereLight args={['#99b3ce', '#1d1b19', 0.9]} />
-      <directionalLight position={[-9, 12, -12]} intensity={1.7} color="#ffd19b" />
-      <directionalLight position={[4, 5, 10]} intensity={0.45} color="#94a9d8" />
-      <Sky />
-      <mesh position={[-9, 17, -120]}>
-        <circleGeometry args={[5, 32]} />
-        <meshBasicMaterial color="#fff0cf" fog={false} />
-      </mesh>
+      <color attach="background" args={['#0c0907']} />
+      <hemisphereLight args={['#c9a27c', '#1c140e', 0.9]} />
+      <directionalLight position={[-3, 5.6, -10]} intensity={3.2} color="#ffd0a0" />
+      <directionalLight position={[-2.5, 5, 10]} intensity={0.5} color="#a8c0ff" />
     </>
   );
 }
