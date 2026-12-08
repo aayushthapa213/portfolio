@@ -10,6 +10,7 @@ import { Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
 import { EnvironmentModel } from './EnvironmentModel.tsx';
 import { ModelFallback } from './ModelFallback.tsx';
 import { Lantern } from './Props.tsx';
+import { modelUrl } from './registry.ts';
 import { Sky } from './Sky.tsx';
 
 const HAZE = '#a9b4bd';
@@ -131,9 +132,6 @@ function PrimitivePrologueScene() {
   );
 }
 
-const caveUrl = () => `${import.meta.env.BASE_URL}models/env/cave.glb`;
-const valleyUrl = () => `${import.meta.env.BASE_URL}models/env/valley.glb`;
-
 /** Lights only Kiri and the loose props; matched to the bake (sun entering through the mouth). */
 function BakedAtmosphere() {
   return (
@@ -153,7 +151,7 @@ function PrefetchValley() {
     let timeoutId: number | undefined;
     const stop = addAfterEffect(() => {
       stopAfterFrame();
-      const prefetch = () => useGLTF.preload(valleyUrl(), false, true);
+      const prefetch = () => useGLTF.preload(modelUrl('valley'), false, true);
       if (window.requestIdleCallback) idleId = window.requestIdleCallback(prefetch, { timeout: 2000 });
       else timeoutId = window.setTimeout(prefetch, 200);
     });
@@ -170,7 +168,7 @@ function PrefetchValley() {
 export default function PrologueScene() {
   return (
     <ModelFallback fallback={<PrimitivePrologueScene />}>
-      <EnvironmentModel url={caveUrl()}>
+      <EnvironmentModel url={modelUrl('prologue')}>
         {(anchors) => (
           <>
             <BakedAtmosphere />

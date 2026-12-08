@@ -1,5 +1,5 @@
 /**
- * One lazy chunk per scene. A new scene is one line in LOADERS. No React.lazy: the stage keeps the old scene,
+ * One lazy chunk per scene. A new scene is one line in LOADERS and MODEL_FILES. No React.lazy: the stage keeps the old scene,
  * behind the dark threshold, until the next one has arrived, so there is never a Suspense gap to show.
  */
 import type { ComponentType } from 'react';
@@ -30,18 +30,30 @@ export async function loadScene(id: SceneId): Promise<void> {
   loaded[id] ??= (await LOADERS[id]()).default;
 }
 
-export const galleryUrl = () => `${import.meta.env.BASE_URL}models/env/gallery.glb`;
+/** Each scene's environment model, under public/models/env/. A new scene is one line here and one in LOADERS. */
+const MODEL_FILES: Record<SceneId, string> = {
+  prologue: 'cave',
+  valley: 'valley',
+  gallery: 'gallery',
+};
 
-/** Model files worth fetching ahead: the gallery's, and only from the last stop before it. */
-export function modelsToPrefetch(index: number): string[] {
-  return STOPS[index]!.scene !== 'gallery' && STOPS[index + 1]?.scene === 'gallery' ? [galleryUrl()] : [];
+export const modelUrl = (scene: SceneId) => `${import.meta.env.BASE_URL}models/env/${MODEL_FILES[scene]}.glb`;
+
+/** The scene of the next stop, when that stop leaves the current one. */
+function nextScene(index: number): SceneId | undefined {
+  const next = STOPS[index + 1]?.scene;
+  return next === STOPS[index]!.scene ? undefined : next;
 }
 
-/** The nearest other scene behind and ahead of a stop. The gallery is only named from the stop just before it. */
+/** Model files worth fetching ahead: the next scene's, from the last stop before it. */
+export function modelsToPrefetch(index: number): string[] {
+  const next = nextScene(index);
+  return next ? [modelUrl(next)] : [];
+}
+
+/** Scene chunks worth fetching from a stop: the nearest one behind, and the next one from the last stop before it. */
 export function neighbourScenes(index: number): SceneId[] {
   const here = STOPS[index]!.scene;
-  const other = (stops: typeof STOPS) => stops.find((s) => s.scene !== here)?.scene;
-  const ahead = other(STOPS.slice(index + 1));
-  const early = ahead === 'gallery' && STOPS[index + 1]!.scene !== 'gallery';
-  return [other(STOPS.slice(0, index).reverse()), early ? undefined : ahead].filter((s) => s !== undefined);
+  const behind = STOPS.slice(0, index).findLast((s) => s.scene !== here)?.scene;
+  return [behind, nextScene(index)].filter((s) => s !== undefined);
 }

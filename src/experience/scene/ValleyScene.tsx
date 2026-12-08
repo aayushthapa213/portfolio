@@ -8,7 +8,7 @@ import { anchorPosition, EnvironmentModel, type EnvironmentAnchors } from './Env
 import { ModelFallback } from './ModelFallback.tsx';
 import { Prop } from './Props.tsx';
 import { Hotspot, Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
-import type { SceneProps } from './registry.ts';
+import { modelUrl, type SceneProps } from './registry.ts';
 import { Sky } from './Sky.tsx';
 
 const SIGNAL = '#e5483b';
@@ -175,8 +175,6 @@ function PrimitiveValleyScene({ onCard }: Pick<SceneProps, 'onCard'>) {
 /** Horizon haze of the bake after tone mapping (printed by tools/blender/env_export.py). */
 const BAKE_HAZE = '#bbb7b6';
 
-const valleyUrl = () => `${import.meta.env.BASE_URL}models/env/valley.glb`;
-
 /** Lights only Kiri and the loose props; the sun matches the bake, the fog the baked horizon haze. */
 function BakedAtmosphere() {
   return (
@@ -205,7 +203,7 @@ function BakedInteractions({ anchors, onCard }: { anchors: EnvironmentAnchors; o
 export default function ValleyScene({ onCard }: SceneProps) {
   return (
     <ModelFallback fallback={<PrimitiveValleyScene onCard={onCard} />}>
-      <EnvironmentModel url={valleyUrl()} contrast={GRADE}>
+      <EnvironmentModel url={modelUrl('valley')} contrast={GRADE}>
         {(anchors) => (
           <>
             <BakedAtmosphere />

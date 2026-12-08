@@ -8,7 +8,7 @@ import { EXHIBITS, STOPS, type Vec3 } from '../cameraStops.ts';
 import { anchorPosition, EnvironmentModel, type EnvironmentAnchors } from './EnvironmentModel.tsx';
 import { ModelFallback } from './ModelFallback.tsx';
 import { Hotspot, softDot } from './parts.tsx';
-import { galleryUrl, type SceneProps } from './registry.ts';
+import { modelUrl, type SceneProps } from './registry.ts';
 
 /** Top of each plinth when the model is not there: the fallback camera looks at the same bays. */
 const PLINTHS = EXHIBITS.map(({ slug }): { slug: string; at: Vec3 } => {
@@ -119,7 +119,7 @@ export default function GalleryScene({ highlight, onHighlight, onOpen }: ScenePr
   const props = { highlight, onHighlight, onOpen };
   return (
     <ModelFallback fallback={<PrimitiveGalleryScene {...props} />}>
-      <EnvironmentModel url={galleryUrl()}>
+      <EnvironmentModel url={modelUrl('gallery')}>
         {(anchors) => (
           <>
             <BakedAtmosphere />
