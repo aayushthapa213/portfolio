@@ -192,7 +192,7 @@ describe('journey controls', () => {
     const talk = screen.getByRole('button', { name: 'Talk to Kiri' });
     await user.click(talk);
     expect(screen.getByRole('region', { name: 'Kiri' }).textContent).toContain('Others begin with a question.');
-    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).toContain('TODO');
+    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).not.toContain('TODO');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('region', { name: 'Kiri' })).toBeNull();
     expect(document.activeElement).toBe(talk);
@@ -226,11 +226,11 @@ describe('journey controls', () => {
 });
 
 describe('Kiri lines', () => {
-  it('gives every stop its own line, all marked unapproved', () => {
-    // The other gallery stops repeat approved project content instead of drafted lines.
+  it('gives every existing line its approved status', () => {
+    // The other gallery stops repeat approved project content instead of separate lines.
     for (const s of STOPS.slice(0, 4)) expect(linesFor(s.id)).toHaveLength(1);
     expect(linesFor('gallery_1')).toHaveLength(1);
-    expect(kiriLines.filter((l) => l.approved).map((l) => l.stopId)).toEqual([]);
+    expect(kiriLines.every((line) => line.approved)).toBe(true);
     expect(linesFor('nowhere')).toEqual([]);
   });
 });
