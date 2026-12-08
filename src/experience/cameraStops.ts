@@ -50,7 +50,6 @@ function exhibitStop({ slug, caption }: (typeof EXHIBITS)[number], i: number): S
   };
 }
 
-/** TODO — OWNER APPROVAL: titles and captions are draft copy. */
 export const STOPS: readonly Stop[] = [
   {
     id: 'mouth', scene: 'prologue', chapter: 'prologue', title: 'The cavern mouth',
