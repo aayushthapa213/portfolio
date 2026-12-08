@@ -3,7 +3,6 @@ import { ContactShadows, useGLTF } from '@react-three/drei';
 import { addAfterEffect, Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { AgXToneMapping, SRGBColorSpace } from 'three';
-import { content } from '../data/content.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { openProject } from '../utils/nav.ts';
 import { cameraReducer, journeyReducer, startJourney, STOPS, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
@@ -14,7 +13,7 @@ import { CameraRig } from './scene/CameraRig.tsx';
 import { Kiri } from './scene/Kiri.tsx';
 import { kiriUrl } from './scene/KiriModel.tsx';
 import { Ticker } from './scene/Ticker.tsx';
-import { loadedScene, loadScene, neighbourScenes } from './scene/registry.ts';
+import { loadedScene, loadScene, modelsToPrefetch, neighbourScenes } from './scene/registry.ts';
 import { useScene } from './scene/useScene.ts';
 import { renderBudget } from './tiers.ts';
 
@@ -32,7 +31,7 @@ function onCreated({ gl }: RootState) {
 /** How long the screen takes to darken before the next scene is mounted. */
 const FADE_MS = 550;
 
-const SHADOW_AT: Record<SceneId, Vec3> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1], gallery: [0, 0.02, -1] };
+const SHADOW_AT: Partial<Record<SceneId, Vec3>> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1] };
 
 /** Reports the first drawn frame, so the veil can lift. `useFrame` runs before a draw, the after-effect once it is done. */
 function SceneReady() {
@@ -80,9 +79,13 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
   const budget = renderBudget(quality);
   const [journey, send] = useReducer(journeyReducer, startJourney(0));
   const [panel, setPanel] = useState<Panel>(null);
+  /** The exhibit under the pointer or holding focus; otherwise the one the camera is at. */
+  const [pointed, setPointed] = useState<string | null>(null);
   const { stop, shown } = journey;
   const scene = STOPS[shown]!.scene;
   const { Scene, fail } = useScene(scene);
+
+  const highlight = pointed ?? STOPS[stop]!.exhibit ?? null;
 
   // Entering 3D starts the model download beside the scene build, with the same loader options as KiriModel.
   useState(() => useGLTF.preload(kiriUrl(), false, true));
@@ -109,7 +112,9 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
 
   // Reaching a stop fetches the scenes either side of it. A failure here is left for the real visit to report.
   useEffect(() => {
-    if (Scene) for (const id of neighbourScenes(shown)) loadScene(id).catch(() => {});
+    if (!Scene) return;
+    for (const id of neighbourScenes(shown)) loadScene(id).catch(() => {});
+    for (const url of modelsToPrefetch(shown)) useGLTF.preload(url, false, true);
   }, [Scene, shown]);
 
   // "Continue in 2D" opens the chapter of the current shot.
@@ -117,6 +122,7 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
 
   // Story cards belong to their shot (Kiri and the map carry over), and nothing stays open under a case study.
   useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' || p === 'menu' ? p : null)), [stop]);
+  useEffect(() => setPointed(null), [stop]);
   useEffect(() => {
     if (caseStudyOpen) setPanel(null);
   }, [caseStudyOpen]);
@@ -136,10 +142,11 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
         >
           <CameraRig journey={journey} reducedMotion={reducedMotion} />
           {/* Only the active scene is mounted; leaving it disposes its geometry and materials. */}
-          {Scene && <Scene onCard={setPanel} onOpen={() => openProject(content.projects[0]!.slug)} />}
-          <Kiri at={STOPS[shown]!.kiri} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
-          {Scene && budget.contactShadow && (
-            <ContactShadows key={scene} position={SHADOW_AT[scene]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
+          {Scene && <Scene onCard={setPanel} onOpen={openProject} highlight={highlight} onHighlight={setPointed} />}
+          <Kiri at={STOPS[shown]!.kiri} scale={scene === 'gallery' ? 0.6 : 1} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
+          {/* The gallery floor is baked with its shadows; a live pass would darken it twice. */}
+          {Scene && scene !== 'gallery' && budget.contactShadow && (
+            <ContactShadows key={scene} position={SHADOW_AT[scene]!} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
           )}
           {!reducedMotion && <Ticker />}
           <ContextLossGuard />
@@ -152,7 +159,16 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
         data-testid="threshold"
         className={`pointer-events-none absolute inset-0 bg-void transition-opacity duration-500 ${stop === shown ? 'opacity-0' : 'opacity-100'}`}
       />
-      <JourneyHud stop={stop} dispatch={dispatch} panel={panel} setPanel={setPanel} caseStudyOpen={caseStudyOpen} onExit={onExit} />
+      <JourneyHud
+        stop={stop}
+        dispatch={dispatch}
+        panel={panel}
+        setPanel={setPanel}
+        caseStudyOpen={caseStudyOpen}
+        onExit={onExit}
+        highlight={highlight}
+        onHighlight={setPointed}
+      />
     </>
   );
 }

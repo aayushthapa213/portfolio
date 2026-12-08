@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STOPS } from '../../src/experience/cameraStops.ts';
-import { loadedScene, LOADERS, loadScene, neighbourScenes } from '../../src/experience/scene/registry.ts';
+import { galleryUrl, loadedScene, LOADERS, loadScene, modelsToPrefetch, neighbourScenes } from '../../src/experience/scene/registry.ts';
 
 describe('scene registry', () => {
   it('has a loader for every scene a stop uses', () => {
@@ -18,9 +18,13 @@ describe('scene registry', () => {
     expect(STOPS.map((_, i) => neighbourScenes(i))).toEqual([
       ['valley'],
       ['valley'],
+      ['prologue'],
       ['prologue', 'gallery'],
-      ['prologue', 'gallery'],
-      ['valley'],
+      ...Array.from({ length: 7 }, () => ['valley']),
     ]);
+  });
+
+  it('fetches the gallery model only from the valley\'s last stop', () => {
+    expect(STOPS.flatMap((s, i) => modelsToPrefetch(i).map((url) => [s.id, url]))).toEqual([['terrace', galleryUrl()]]);
   });
 });

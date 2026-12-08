@@ -2,7 +2,7 @@ import { useThree } from '@react-three/fiber';
 import { gsap } from 'gsap/gsap-core'; // core only: no CSSPlugin or other plugins
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { PerspectiveCamera } from 'three';
-import { DOORS, STOPS, type Journey, type Pose, type SceneId } from '../cameraStops.ts';
+import { DOORS, STOPS, type Journey, type Pose, type SceneId, type StopId } from '../cameraStops.ts';
 import { readAnchors, subscribeAnchors, type EnvironmentAnchors } from './anchors.ts';
 
 const flat = ({ position: [px, py, pz], target: [tx, ty, tz] }: Pose) => ({ px, py, pz, tx, ty, tz });
@@ -15,8 +15,8 @@ function authored(stop: (typeof STOPS)[number], anchors: EnvironmentAnchors): Po
 }
 
 /** Vertical field of view. Landscape matches the 35 mm lens of the baked scenes; portrait widens. */
-const lens = (aspect: number, scene: SceneId) =>
-  aspect < 0.8 ? 64 : aspect < 1.2 ? 48 : scene === 'gallery' ? 42 : 34;
+const lens = (aspect: number, stop: StopId) =>
+  aspect < 0.8 ? 64 : aspect < 1.2 ? 48 : stop === 'gallery_0' ? 40 : 34; // the gallery's first view is a 28 mm lens
 
 /**
  * Moves the camera between shots: a short eased move, or a cut under reduced motion.
@@ -55,14 +55,14 @@ export function CameraRig({ journey: { stop, shown }, reducedMotion }: { journey
     return () => void tween.kill();
   }, [stop, shown, reducedMotion, anchors, camera, invalidate]);
 
-  const sceneId = STOPS[shown]!.scene;
+  const stopId = STOPS[shown]!.id;
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
-    camera.fov = lens(aspect, sceneId);
+    camera.fov = lens(aspect, stopId);
     camera.far = 2000; // the baked sky dome and the summit sit beyond the default
     camera.updateProjectionMatrix();
     invalidate();
-  }, [aspect, sceneId, camera, invalidate]);
+  }, [aspect, stopId, camera, invalidate]);
 
   return null;
 }

@@ -13,7 +13,7 @@ export const kiriLines: readonly KiriLine[] = [
   { stopId: 'signal', text: 'Follow the red light. The valley is just ahead.', approved: false },
   { stopId: 'valley', text: 'The markers along the trail tell where this started.', approved: false },
   { stopId: 'terrace', text: 'Look through the instrument. It points at what holds interest.', approved: false },
-  { stopId: 'pedestal', text: 'This is the first exhibit. Open it to read the case study.', approved: false },
+  { stopId: 'gallery_1', text: 'This is the first exhibit. Open it to read the case study.', approved: false },
 ];
 
 export const linesFor = (stopId: string): KiriLine[] => kiriLines.filter((line) => line.stopId === stopId);

@@ -2,7 +2,7 @@
 import type { ChapterId } from '../data/types.ts';
 
 export type SceneId = 'prologue' | 'valley' | 'gallery';
-export type StopId = 'mouth' | 'signal' | 'valley' | 'terrace' | 'pedestal';
+export type StopId = 'mouth' | 'signal' | 'valley' | 'terrace' | `gallery_${number}`;
 export type CardId = 'origin' | 'education' | 'interests';
 export type Vec3 = [number, number, number];
 
@@ -22,6 +22,32 @@ export interface Stop extends Pose {
   kiri: Vec3;
   /** Story cards offered at this shot. */
   cards?: readonly CardId[];
+  /** The project exhibited at this shot. */
+  exhibit?: string;
+}
+
+/**
+ * The bays in walking order, alternating left and right, as baked by tools/blender/env_gallery.py.
+ * The captions describe the model on the plinth and claim nothing about the project.
+ */
+export const EXHIBITS = [
+  { slug: 'buildmypc', caption: 'An open computer build with its components on show.' },
+  { slug: 'lamjung-drop', caption: 'Water jars and bottles before a carved relief of hills.' },
+  { slug: 'shopit-nepal', caption: 'A small market stall with crates of produce.' },
+  { slug: 'ird-coupon-checker', caption: 'A phone showing a bill, beside receipts and a magnifier.' },
+  { slug: 'face-attendance-prototype', caption: 'A webcam on a desk board, facing a face outline.' },
+  { slug: 'ml-data-experiments', caption: 'A glass case of abstract chart sculptures.' },
+] as const;
+
+/** The fallback shot of a bay; the loaded model's cam_gallery_<n> empties take over. */
+function exhibitStop({ slug, caption }: (typeof EXHIBITS)[number], i: number): Stop {
+  const side = i % 2 === 0 ? -1 : 1;
+  const depth = 1.2 + 2.8 * i;
+  return {
+    id: `gallery_${i + 1}`, scene: 'gallery', chapter: 'creations', title: `Exhibit ${i + 1}`, caption, exhibit: slug,
+    position: [side * 0.25, 2.05, 1.9 - depth], target: [side * 2.72, 1.24, -depth - 0.02],
+    kiri: [side * 2.18, 1.05, -depth - 0.78],
+  };
 }
 
 /** TODO — OWNER APPROVAL: titles and captions are draft copy. */
@@ -47,17 +73,18 @@ export const STOPS: readonly Stop[] = [
     position: [0.8, 4.4, -6.4], target: [0, 4.0, -38], kiri: [-1.05, 1.3, -12.9], cards: ['interests'],
   },
   {
-    id: 'pedestal', scene: 'gallery', chapter: 'creations', title: 'The first exhibit',
-    caption: 'One pedestal in a quiet room holds an abstract artefact for the first featured project.',
-    position: [0, 2.1, 4.2], target: [0, 1.35, -1], kiri: [-1.05, 0.45, -0.8],
+    id: 'gallery_0', scene: 'gallery', chapter: 'creations', title: 'The gallery',
+    caption: 'A stone and timber hall cut into the mountain, with six exhibits along the walk.',
+    position: [0, 2.35, 6.6], target: [0, 1.35, -6], kiri: [0.75, 1.05, 2.4],
   },
+  ...EXHIBITS.map(exhibitStop),
 ];
 
 /** The threshold of each scene: the camera leaves through it and arrives from it. */
 export const DOORS: Record<SceneId, Pose> = {
   prologue: { position: [0, 2, -0.5], target: [0, 2.2, -14] },
   valley: { position: [0, 2.6, 14], target: [0, 1.6, 0] },
-  gallery: { position: [0, 2.2, 7], target: [0, 1.5, -1] },
+  gallery: { position: [0, 2.35, 8], target: [0, 1.4, -4] },
 };
 
 export type CameraAction = { type: 'next' } | { type: 'previous' } | { type: 'goto'; index: number };

@@ -7,6 +7,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  MeshPhongMaterial,
   MeshStandardMaterial,
   MirroredRepeatWrapping,
   SRGBColorSpace,
@@ -28,7 +29,8 @@ interface Props {
 /**
  * The material name is the contract with tools/blender/env_bake.py:
  * BAKED_ is already lit and tone mapped (shown as is); LIT_ and FOLIAGE_ are instanced props
- * that the scene's matched lights and fog finish in the browser.
+ * that the scene's matched lights and fog finish in the browser. UNLIT_ is a flat colour for surfaces too minor to
+ * bake, and GLASS_ a thin clear shell that only catches highlights.
  */
 function webMaterial(source: MeshStandardMaterial, anisotropy: number): Material {
   const { name, map } = source;
@@ -39,6 +41,13 @@ function webMaterial(source: MeshStandardMaterial, anisotropy: number): Material
   const common = { name, map, color: source.color };
   if (name.startsWith('BAKED_')) {
     return new MeshBasicMaterial({ ...common, color: 0xffffff, side: source.side, toneMapped: false, fog: false });
+  }
+  if (name.startsWith('UNLIT_')) {
+    return new MeshBasicMaterial({ ...common, toneMapped: false, fog: false });
+  }
+  if (name.startsWith('GLASS_')) {
+    const opacity = name === 'GLASS_pet' ? 0.34 : 0.1;
+    return new MeshPhongMaterial({ ...common, transparent: true, opacity, shininess: 140, specular: 0xffffff, depthWrite: false });
   }
   const cutout = name.startsWith('FOLIAGE_') ? { alphaTest: 0.4 } : {};
   // Distant forest cards carry their own lighting; only the haze is added here.

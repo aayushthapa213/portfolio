@@ -60,6 +60,8 @@ function Primitive({ animate }: { animate: boolean }) {
 
 interface KiriProps {
   at: Vec3;
+  /** Smaller indoors, where the camera stands close. */
+  scale?: number;
   scene: SceneId;
   /** False under reduced motion: Kiri holds a still pose. */
   animate: boolean;
@@ -67,7 +69,7 @@ interface KiriProps {
 }
 
 /** The companion. The placeholder stands in until, or unless, the model file loads. */
-export function Kiri({ at, scene, animate, onSelect }: KiriProps) {
+export function Kiri({ at, scale = 1, scene, animate, onSelect }: KiriProps) {
   const root = useRef<Group>(null);
   const placed = useRef<SceneId | null>(null);
   const invalidate = useThree((s) => s.invalidate);
@@ -91,7 +93,7 @@ export function Kiri({ at, scene, animate, onSelect }: KiriProps) {
   }, [at, scene, animate, invalidate]);
 
   return (
-    <group ref={root}>
+    <group ref={root} scale={scale}>
       <Hotspot radius={0.8} onSelect={onSelect}>
         {/* A small soft fill so the stone and copper read against the backlight. */}
         <pointLight position={[-0.5, 0.6, 1.1]} color="#ffe2c4" intensity={2.4} distance={3} decay={2} />

@@ -6,24 +6,27 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
 import { decideQuality, tierFromSignals } from '../../src/app/boot.ts';
-import { cameraReducer, journeyReducer, keyCommand, startJourney, STOPS, stopForChapter, type JourneyAction } from '../../src/experience/cameraStops.ts';
+import { cameraReducer, EXHIBITS, journeyReducer, keyCommand, startJourney, STOPS, stopForChapter, type JourneyAction } from '../../src/experience/cameraStops.ts';
 import { onContextLost } from '../../src/experience/contextLoss.ts';
 import { JourneyHud, type Panel } from '../../src/experience/JourneyHud.tsx';
 import { renderBudget } from '../../src/experience/tiers.ts';
 import { kiriLines, linesFor } from '../../src/data/kiri.ts';
 import { content } from '../../src/data/content.ts';
+import { textOf } from '../../src/data/select.ts';
+import GalleryScene from '../../src/experience/scene/GalleryScene.tsx';
 import { KiriModel } from '../../src/experience/scene/KiriModel.tsx';
 import { ModelFallback } from '../../src/experience/scene/ModelFallback.tsx';
 import { experienceStore, readSavedFallback } from '../../src/stores/experienceStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
 
+const canvasStop = vi.hoisted(() => ({ index: 0 }));
 vi.mock('../../src/experience/ExperienceCanvas.tsx', async () => {
   const { ProjectLink } = await import('../../src/features/projects/ProjectLink.tsx');
   const { JourneyHud } = await import('../../src/experience/JourneyHud.tsx');
   return {
     default: ({ caseStudyOpen, onExit }: { caseStudyOpen: boolean; onExit: () => void }) => (
       <div data-testid="canvas">
-        <JourneyHud stop={0} dispatch={() => {}} panel={null} setPanel={() => {}} caseStudyOpen={caseStudyOpen} onExit={onExit} />
+        <JourneyHud stop={canvasStop.index} dispatch={() => {}} panel={null} setPanel={() => {}} caseStudyOpen={caseStudyOpen} onExit={onExit} />
         <ProjectLink slug="buildmypc">Exhibit</ProjectLink>
       </div>
     ),
@@ -122,7 +125,7 @@ describe('camera stops', () => {
     expect(stopForChapter('finale')).toBeNull();
   });
 
-  it('walks Prologue, Valley, Terrace, pedestal and back, fading only between scenes', () => {
+  it('walks Prologue, Valley, Terrace, gallery and back, fading only between scenes', () => {
     let j = startJourney(0);
     const ids = () => [STOPS[j.stop]!.id, STOPS[j.shown]!.id];
     const act = (a: JourneyAction) => (j = journeyReducer(j, a));
@@ -141,8 +144,8 @@ describe('camera stops', () => {
     expect(ids()).toEqual(['valley', 'valley']);
     act({ type: 'goto', index: 99 });
     act({ type: 'swap' });
-    expect(ids()).toEqual(['pedestal', 'pedestal']);
-    act({ type: 'previous' });
+    expect(ids()).toEqual(['gallery_6', 'gallery_6']);
+    act({ type: 'goto', index: 3 });
     act({ type: 'swap' });
     expect(ids()).toEqual(['terrace', 'terrace']);
   });
@@ -223,7 +226,9 @@ describe('journey controls', () => {
 
 describe('Kiri lines', () => {
   it('gives every stop its own line, all marked unapproved', () => {
-    for (const s of STOPS) expect(linesFor(s.id)).toHaveLength(1);
+    // The other gallery stops repeat approved project content instead of drafted lines.
+    for (const s of STOPS.slice(0, 4)) expect(linesFor(s.id)).toHaveLength(1);
+    expect(linesFor('gallery_1')).toHaveLength(1);
     expect(kiriLines.filter((l) => l.approved).map((l) => l.stopId)).toEqual([]);
     expect(linesFor('nowhere')).toEqual([]);
   });
@@ -262,17 +267,74 @@ describe('slow first frame', () => {
   });
 });
 
-describe('gallery pedestal', () => {
-  it('opens the existing case study for the first project and returns focus', async () => {
-    const user = userEvent.setup();
-    const { slug } = content.projects[0]!;
+describe('gallery exhibits', () => {
+  const hud = (stop: number, onHighlight?: (slug: string | null) => void) =>
     render(
-      <JourneyHud stop={STOPS.length - 1} dispatch={() => {}} panel={null} setPanel={() => {}} caseStudyOpen={false} onExit={() => {}} />,
+      <JourneyHud stop={stop} dispatch={() => {}} panel={null} setPanel={() => {}} caseStudyOpen={false} onExit={() => {}} onHighlight={onHighlight} />,
     );
-    const open = screen.getByRole('link', { name: /Open case study/ });
-    expect(open.getAttribute('href')).toBe(`#projects/${slug}`);
-    await user.click(open);
-    expect(location.hash).toBe(`#projects/${slug}`);
+  const first = STOPS.findIndex((s) => s.scene === 'gallery');
+  const links = () => within(screen.getByRole('navigation', { name: 'Exhibits' })).getAllByRole('link');
+
+  it('has a stop for every project, in the order of the walk', () => {
+    expect(EXHIBITS.map((e) => e.slug)).toEqual(content.projects.map((p) => p.slug));
+    expect(STOPS.slice(first).map((s) => s.id)).toEqual(Array.from({ length: 7 }, (_, i) => `gallery_${i}`));
+    expect(STOPS.slice(first + 1).map((s) => s.exhibit)).toEqual(EXHIBITS.map((e) => e.slug));
+  });
+
+  it('lists a button per bay with name and status as text, each deep-linking to its case study', async () => {
+    const user = userEvent.setup();
+    hud(first);
+    expect(links().map((a) => a.textContent)).toEqual(content.projects.map((p) => `${textOf(p.name)}Status: ${textOf(p.status)}`));
+    for (const [i, link] of links().entries()) {
+      const { slug } = content.projects[i]!;
+      expect(link.getAttribute('href')).toBe(`#projects/${slug}`);
+      await user.click(link);
+      expect(location.hash).toBe(`#projects/${slug}`);
+    }
+  });
+
+  it('shows only the current bay on narrow phones until More is open', async () => {
+    const user = userEvent.setup();
+    hud(first + 2);
+    const hidden = () => links().filter((a) => a.parentElement!.className.includes('max-[479px]:hidden'));
+    expect(hidden()).toHaveLength(5);
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(hidden()).toHaveLength(0);
+    expect(screen.getByText('All exhibits')).toBeTruthy();
+  });
+
+  it('lights the bay whose button has focus', () => {
+    const onHighlight = vi.fn();
+    hud(first, onHighlight);
+    act(() => links()[2]!.focus());
+    expect(onHighlight).toHaveBeenLastCalledWith('shopit-nepal');
+  });
+
+  it('opens the case study outside the inert world, with focus, and returns focus to the bay button', async () => {
+    const user = userEvent.setup();
+    canvasStop.index = first;
+    render(<App />);
+    await user.click(screen.getByRole('link', { name: 'Enter the world' }));
+    const link = (await screen.findByRole('navigation', { name: 'Exhibits' })).querySelector<HTMLElement>('[data-project-link="lamjung-drop"]')!;
+    await user.click(link);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.closest('[inert]')).toBeNull();
+    expect(document.activeElement).toBe(dialog);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(link.closest('[inert]')).toBeNull();
+    expect(document.activeElement).toBe(link);
+    canvasStop.index = 0;
+  });
+
+  it('keeps a primitive hall when the model fails to load', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    state().enter3d();
+    const { container } = render(<GalleryScene onCard={() => {}} onOpen={() => {}} highlight={null} onHighlight={() => {}} />);
+    expect(container.querySelector('[name="gallery-stub"]')).toBeTruthy();
+    expect(useGLTF).toHaveBeenCalledWith('/models/env/gallery.glb', false, true);
+    expect(state()).toMatchObject({ mode: '3d', fallback2d: false });
+    vi.restoreAllMocks();
   });
 
   it('shows the case study from the deep link without 3D', () => {

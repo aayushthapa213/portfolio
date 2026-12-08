@@ -5,11 +5,11 @@ import { Settings } from '../components/navigation/Settings.tsx';
 import { BUILT_3D } from '../data/chapters.ts';
 import { content } from '../data/content.ts';
 import { linesFor } from '../data/kiri.ts';
-import { textOf } from '../data/select.ts';
+import { findProject, textOf } from '../data/select.ts';
 import { ProjectLink } from '../features/projects/ProjectLink.tsx';
 import { uiStore } from '../stores/uiStore.ts';
 import { chapterHash } from '../utils/nav.ts';
-import { keyCommand, STOPS, stopForChapter, type CameraAction, type CardId } from './cameraStops.ts';
+import { EXHIBITS, keyCommand, STOPS, stopForChapter, type CameraAction, type CardId } from './cameraStops.ts';
 import { CARDS } from './StoryCard.tsx';
 
 export type Panel = 'kiri' | 'map' | 'menu' | CardId | null;
@@ -21,6 +21,9 @@ interface Props {
   setPanel: (panel: Panel) => void;
   caseStudyOpen: boolean;
   onExit: () => void;
+  /** The exhibit lit in the world; pointing at or focusing its button lights it. */
+  highlight?: string | null;
+  onHighlight?: (slug: string | null) => void;
 }
 
 const LINKS = [
@@ -29,7 +32,7 @@ const LINKS = [
   ['#contact', 'Contact'],
 ] as const;
 
-export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onExit }: Props) {
+export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onExit, highlight = null, onHighlight }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const shot = STOPS[stop]!;
@@ -40,7 +43,11 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
     setPanel(next);
   };
   const chapter = content.chapters.find((c) => c.id === shot.chapter)!;
-  const exhibit = content.projects[0]!;
+  const exhibit = shot.exhibit ? findProject(content.projects, shot.exhibit) : undefined;
+  const title = exhibit ? textOf(exhibit.name) : shot.title;
+  // Kiri has an approved-or-marked line for most stops; elsewhere in the gallery Kiri repeats approved content.
+  const lines = linesFor(shot.id);
+  const aside = exhibit ? textOf(exhibit.summary) : chapter.title;
   const open = panel && panel !== 'kiri' && panel !== 'map' && panel !== 'menu' ? CARDS[panel] : null;
 
   useEffect(() => {
@@ -112,7 +119,8 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
           {panel === 'kiri' && (
             <section aria-label="Kiri" className={sheet}>
               <p className="meta mb-2">Kiri</p>
-              {linesFor(shot.id).map((line) => (
+              {lines.length === 0 && <p>{aside}</p>}
+              {lines.map((line) => (
                 <p key={line.text}>
                   {line.text} {!line.approved && <TodoMark />}
                 </p>
@@ -167,9 +175,39 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
           <p className="font-mono text-xs text-ink/70">
             {chapter.label}, view {stop + 1} of {STOPS.length}
           </p>
-          <p className="font-display text-4xl leading-none font-light sm:text-6xl short:text-3xl">{shot.title}</p>
+          <p className="font-display text-4xl leading-none font-light sm:text-6xl short:text-3xl">{title}</p>
           <p className="mt-2 max-w-md text-sm text-ink/80 short:sr-only">{shot.caption}</p>
         </div>
+
+        {/* One list in walking order. Under 480px it shows this bay only, and all of them while More is open. */}
+        {shot.scene === 'gallery' && !panel && (
+          <nav aria-label="Exhibits" className="pointer-events-auto max-h-[40dvh] w-full max-w-6xl shrink-0 overflow-y-auto">
+            {more && <p className="meta mb-1 min-[480px]:hidden">All exhibits</p>}
+            <ol className="grid gap-2 min-[480px]:grid-cols-3 lg:grid-cols-6">
+              {EXHIBITS.map(({ slug }) => {
+                const project = findProject(content.projects, slug)!;
+                return (
+                  <li
+                    key={slug}
+                    className={more || slug === shot.exhibit ? '' : 'max-[479px]:hidden'}
+                    onPointerEnter={() => onHighlight?.(slug)}
+                    onPointerLeave={() => onHighlight?.(null)}
+                    onFocus={() => onHighlight?.(slug)}
+                    onBlur={() => onHighlight?.(null)}
+                  >
+                    <ProjectLink
+                      slug={slug}
+                      className={`btn hud-btn flex h-full w-full flex-col items-start justify-center text-left leading-tight ${slug === highlight ? 'underline underline-offset-4' : ''}`}
+                    >
+                      <span>{textOf(project.name)}</span>
+                      <span className="text-xs text-ink/70">Status: {textOf(project.status)}</span>
+                    </ProjectLink>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
 
         {/* Under 640px the extra controls fold behind More, so they stay clear of the focal object. */}
         <div role="group" aria-label="Journey controls" className="pointer-events-auto flex shrink-0 flex-wrap justify-center gap-2">
@@ -181,13 +219,6 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
             <span className="max-sm:sr-only">Next view&nbsp;</span>
             <span aria-hidden="true">→</span>
           </button>
-          {/* The exhibit's action stays on the bar; on a phone its label is shortened to fit. */}
-          {shot.id === 'pedestal' && (
-            <ProjectLink slug={exhibit.slug} className="btn btn-primary" label={`Open case study: ${textOf(exhibit.name)}`}>
-              <span className="sm:hidden">Case study</span>
-              <span className="max-sm:hidden">Open case study: {textOf(exhibit.name)}</span>
-            </ProjectLink>
-          )}
           <button data-more type="button" className="btn hud-btn sm:hidden" aria-expanded={more} onClick={() => setMore(!more)}>
             More
           </button>
