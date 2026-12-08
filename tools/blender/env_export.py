@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Bake and export public/models/env/{cave,valley}.glb (raw; build_env.sh compresses them).
+
+    blender -b --factory-startup --python tools/blender/env_export.py -- valley|cave
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import env_bake as B  # noqa: E402
+import env_cave  # noqa: E402
+import env_common as E  # noqa: E402
+import env_valley  # noqa: E402
+
+
+def meshes() -> list:
+    return [o for o in bpy.context.scene.collection.objects if o.type == "MESH"]
+
+
+def swap(prototypes: dict) -> None:
+    """Replace the materials of every instanced prototype mesh with its portable web material."""
+    for data in {o.data for o in meshes()}:
+        for i, mat in enumerate(data.materials):
+            if mat and mat.name in prototypes:
+                data.materials[i] = prototypes[mat.name]
+
+
+def anchors(stops: dict, extra: dict) -> list:
+    made = []
+    for name, (position, target) in stops.items():
+        made += [B.anchor(f"cam_{name}", position), B.anchor(f"cam_{name}_target", target)]
+    made += [B.anchor(name, point) for name, point in extra.items()]
+    return made
+
+
+def flat_lit(source: str, color) -> bpy.types.Material:
+    return B.simple_material(f"LIT_{source}", color=color)
+
+
+def rock_material(prefix: str, tint) -> dict:
+    """Portable material for each decimated scanned rock: its own texture at 512 px."""
+    out = {}
+    for mat in list(bpy.data.materials):
+        if mat.name.startswith(prefix) and mat.use_nodes:
+            tex = next((n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.name != "bake_target"), None)
+            if tex:
+                img = B.downscale(tex.image, 512, f"{prefix}_albedo", tint)
+                out[mat.name] = B.simple_material(f"LIT_{mat.name}", img, double=False)
+    return out
+
+
+def haze_hex(linear) -> None:
+    """Print the horizon haze as the browser will see it, for the scene's fog colour."""
+    img = bpy.data.images.new("haze", 4, 4, alpha=True, float_buffer=True)
+    img.pixels.foreach_set([c for _ in range(16) for c in (*linear, 1.0)])
+    rgb = B.pixels(B.tonemap(img, E.OUT / "haze.png", denoise=False))[0, 0, :3]
+    B.log("haze #" + "".join(f"{round(float(c) * 255):02x}" for c in rgb))
+
+
+def build_valley() -> list:
+    env_valley.WEB = True
+    E.reset(1920, B.BAKE_SAMPLES, exposure=0.15)
+    env_valley.light()
+    m, groups = env_valley.build()
+    viewers = [E.blender(env_valley.VIEWS[v][0]) for v in ("hero", "terrace")]
+    baked_sets = [groups["terrain"], groups["houses"], groups["land"]]
+    baked = [B.bake("valley_terrain", baked_sets[0], 2048, viewers, 5.0, 13.0),
+             B.bake("valley_houses", baked_sets[1], 2048, viewers, 4.0, 18.0),
+             B.bake("valley_land", baked_sets[2], 2048, viewers, 40.0, 120.0)]
+    for obj in baked:
+        B.finalize(obj)
+
+    web = {"pine_needles": B.simple_material("FOLIAGE_needles", B.needle_card(), alpha=True),
+           "pine_bark": B.simple_material("LIT_bark", B.downscale(E.image("pine_bark_diff.jpg"), 256, "bark", (0.7, 0.55, 0.45))),
+           "paddy_blades": flat_lit("paddy", (0.16, 0.24, 0.04)),
+           "moss_blades": flat_lit("moss", (0.09, 0.15, 0.03)),
+           "dry_blades": flat_lit("dry", (0.32, 0.25, 0.08)),
+           "millet_blades": flat_lit("millet", (0.55, 0.32, 0.06)),
+           "rhododendron_bloom": flat_lit("bloom", (0.55, 0.015, 0.03))}
+    for i in range(3):
+        card = B.impostor_card(E.OUT / f"impostor_{i}.exr", f"impostor_{i}_card")
+        web[f"impostor_{i}"] = B.simple_material(f"FOLIAGE_impostor_{i}", card, alpha=True)
+    web.update(rock_material("rock_moss_set_01", (0.9, 0.86, 0.76)))
+    swap(web)
+
+    sky = B.sky_dome("valley_sky")
+    haze_hex(E.HAZE["color"])
+    extra = anchors(
+        {"valley": env_valley.VIEWS["hero"], "terrace": env_valley.VIEWS["terrace"]},
+        {"anchor_trail_1": (-1.7, 0.0, 1.2), "anchor_trail_2": (1.8, 0.0, -1.8), "anchor_terrace": (0.0, 0.89, -13.8),
+         "anchor_kiri_valley": (0.5, 0.29, 2.5), "anchor_kiri_terrace": (-1.05, 1.3, -12.9)},
+    )
+    return meshes() + extra if sky else []
+
+
+def build_cave() -> list:
+    env_cave.WEB = True
+    E.reset(1920, B.BAKE_SAMPLES, exposure=0.25)
+    env_cave.light()
+    m, parts = env_cave.build()
+    viewers = [E.blender(p) for p, _ in env_cave.VIEWS.values()]
+    baked = [B.bake("cave_shell", parts["shell"], 2048, viewers, 3.0, 11.0),
+             B.bake("cave_ground", parts["floor"] + parts["boulders"] + parts["spikes"] + parts["cairn"],
+                    2048, viewers, 3.0, 8.0)]
+    for obj in baked:
+        B.finalize(obj)
+
+    web = {"mouth_grass": flat_lit("grass", (0.14, 0.2, 0.03)), "mouth_straw": flat_lit("straw", (0.42, 0.26, 0.05)),
+           "signal_red": B.simple_material("LIT_signal", color=(0.8, 0.01, 0.005))}
+    web.update(rock_material("rock_moss_set_01", (0.5, 0.45, 0.4)))
+    swap(web)
+
+    card = parts["vista"][0]
+    picture = bpy.data.images.load(str(E.OUT / "vista.exr"), check_existing=True)
+    picture = B.tonemap(picture, E.OUT / "cave_vista.png", denoise=False, tint=(0.975, 0.92, 0.856), size=(1280, 720))
+    card.data.materials[0] = B.simple_material("BAKED_cave_vista", picture)
+    sky = B.sky_dome("cave_sky")
+    extra = anchors(
+        {"mouth": env_cave.VIEWS["hero"], "signal": env_cave.VIEWS["signal"]},
+        {"anchor_kiri_mouth": (0.9, 0.62, -1.4), "anchor_kiri_signal": (0.9, 0.62, -1.4),
+         "anchor_signal": (2.4, 1.35, -2.6)},
+    )
+    return meshes() + extra if sky else []
+
+
+def main() -> None:
+    name = sys.argv[sys.argv.index("--") + 1]
+    objects = {"valley": build_valley, "cave": build_cave}[name]()
+    B.export(E.OUT / f"{name}.raw.glb", objects)
+
+
+if __name__ == "__main__":
+    main()

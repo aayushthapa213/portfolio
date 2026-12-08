@@ -19,3 +19,8 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# downloaded CC0 source assets (tools/blender/fetch_assets.py)
+tools/blender/assets/
+tools/blender/out/
+__pycache__/
