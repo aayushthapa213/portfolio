@@ -15,7 +15,8 @@
     "test": "vitest run",
     "size": "node scripts/check-bundle-size.mjs",
     "validate:content": "node scripts/validate-content.ts",
-    "todo:report": "node scripts/todo-report.ts"
+    "todo:report": "node scripts/todo-report.ts",
+    "deploy:prod": "npm run build && npx wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/newsreader": "5.3.1",

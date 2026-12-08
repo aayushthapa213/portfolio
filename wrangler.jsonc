@@ -1,7 +1,7 @@
 {
   // Asset-only Worker (no script). Not deployed from this repo yet; no routes on purpose.
   "name": "finding-aayush",
-  "compatibility_date": "2026-12-07",
+  "compatibility_date": "2026-12-08",
   "workers_dev": true,
   "assets": {
     "directory": "./dist",
