@@ -26,6 +26,8 @@ interface Props {
   url: string;
   /** A little extra contrast and saturation on top of the bake (0 or absent leaves it untouched). */
   contrast?: number;
+  /** One-off changes to this clone of the model, after its materials are in place. */
+  prepare?: (model: Object3D) => void;
   children: (anchors: EnvironmentAnchors) => ReactNode;
 }
 
@@ -116,7 +118,7 @@ export function anchorPosition(anchors: EnvironmentAnchors, name: string): Vec3 
   return position;
 }
 
-export function EnvironmentModel({ url, contrast = 0, children }: Props) {
+export function EnvironmentModel({ url, contrast = 0, prepare, children }: Props) {
   const { scene } = useGLTF(url, false, true);
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
@@ -139,8 +141,9 @@ export function EnvironmentModel({ url, contrast = 0, children }: Props) {
         anchors.anchor_gem = [centre.x, centre.y, centre.z];
       }
     });
+    prepare?.(model);
     return { model, anchors, materials };
-  }, [scene, gl, contrast]);
+  }, [scene, gl, contrast, prepare]);
 
   useLayoutEffect(() => publishAnchors(anchors), [anchors]);
   useEffect(() => {

@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -254,13 +255,17 @@ def build_horizon() -> list:
     B.drop_undersides(groups["shore"][1:])
     baked = [B.bake("horizon_shore", groups["shore"], 2048, viewers, 4.0, 7.0, margin=0.001),
              B.bake("horizon_land", groups["land"], 2048, viewers, 40.0, 120.0, uv=env_valley.land_uv)]
-    # the lake keeps the reflection that the camera stops would see
-    env_horizon.reflection_viewer()
-    bpy.context.scene.render.bake.view_from = "ACTIVE_CAMERA"
-    baked.append(B.bake("horizon_water", groups["water"], 2048, viewers, 40.0, 40.0, uv=env_horizon.water_uv))
-    bpy.context.scene.render.bake.view_from = "ABOVE_SURFACE"
     for obj in baked:
         B.finalize(obj)
+    # The browser mirrors the scene under a see-through lake, so nothing may lie hidden below the water.
+    for obj in baked:
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z < -0.15 for v in f.verts)], context="FACES")
+        bm.to_mesh(obj.data)
+        bm.free()
+    water = groups["water"][0]
+    water.data.materials[0] = B.simple_material("UNLIT_water", color=(0.014, 0.014, 0.036))
     return outdoor_finish(env_horizon, "horizon")
 
 

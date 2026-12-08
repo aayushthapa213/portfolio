@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Chapter 05, the Quiet Horizon: a still alpine lake at twilight with its ridges, a snow peak and a stone shore.
 
-The water is not reflective in the browser: Cycles bakes the reflection into its texture as seen from the shore.
+The still reflects in Cycles. In the browser the water is a flat see-through colour over a mirrored copy of the scene
+(HorizonScene.tsx), because a reflection painted into a texture smears from any viewpoint but the one it was baked from.
 
     blender -b --factory-startup --python tools/blender/env_horizon.py -- --width 960 --samples 24 --views shore,flags
 """
@@ -292,26 +293,6 @@ def build():
             break
     print(f"far pines {n}", flush=True)
     return m, {"shore": [near] + built, "land": land, "water": [water]}
-
-
-def water_uv(obj) -> None:
-    """More texels near the shore, one island, as for the distant land."""
-    layer = obj.data.uv_layers.new(name="bake")
-    obj.data.uv_layers.active = layer
-    spread = math.atan(170 / 20)
-    coords = []
-    for loop in obj.data.loops:
-        x, y, _ = obj.data.vertices[loop.vertex_index].co
-        u = 0.5 + 0.5 * math.atan(x / (y + 18)) / spread
-        v = math.log((y + 12) / 14) / math.log(227 / 14)
-        coords += (0.002 + 0.996 * u, 0.002 + 0.996 * v)
-    layer.data.foreach_set("uv", coords)
-
-
-def reflection_viewer() -> None:
-    """Bake the water as the visitor sees it: from between the two camera stops."""
-    (a, _), (b, _) = VIEWS["shore"], VIEWS["flags"]
-    E.camera(E.blender([(p * 0.6 + q * 0.4) for p, q in zip(a, b)]), (0.0, 30.0, 2.0), 28)
 
 
 def main():
