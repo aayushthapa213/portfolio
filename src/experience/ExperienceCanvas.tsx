@@ -36,7 +36,7 @@ const FADE_MS = 550;
 const SHADOW_AT: Partial<Record<SceneId, Vec3>> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1] };
 
 /** Kiri is smaller indoors. */
-const KIRI_SCALE: Partial<Record<SceneId, number>> = { gallery: 0.6, workshop: 0.6, chamber: 0.7 };
+const KIRI_SCALE: Partial<Record<SceneId, number>> = { gallery: 0.6, workshop: 0.6, chamber: 0.7, finale: 0.8 };
 
 /** Reports the first drawn frame, so the veil can lift. `useFrame` runs before a draw, the after-effect once it is done. */
 function SceneReady() {
@@ -127,7 +127,8 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
 
   // Story cards belong to their shot (Kiri and the map carry over). Under a case study only a card with project
   // links stays, so that focus can return to the link that opened it.
-  useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' || p === 'menu' ? p : null)), [stop]);
+  // The last shot opens the finale's links by itself: it is where a visitor is most likely to leave from.
+  useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' || p === 'menu' ? p : STOPS[stop]!.id === 'finale_1' ? 'finale' : null)), [stop]);
   useEffect(() => setPointed(null), [stop]);
   useEffect(() => {
     if (caseStudyOpen) setPanel((p) => (p && p !== 'kiri' && p !== 'map' && p !== 'menu' && CARDS[p].links ? p : null));

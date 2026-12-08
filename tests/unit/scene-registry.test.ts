@@ -7,8 +7,9 @@ describe('scene registry', () => {
     expect(Object.keys(LOADERS).sort()).toEqual([...new Set(STOPS.map((s) => s.scene))].sort());
   });
 
-  it('walks Prologue, Valley, Workshop, Gallery, Chamber', () => {
-    expect([...new Set(STOPS.map((s) => s.scene))]).toEqual(['prologue', 'valley', 'workshop', 'gallery', 'chamber']);
+  it('walks Prologue, Valley, Workshop, Gallery, Chamber, Horizon, Finale', () => {
+    expect([...new Set(STOPS.map((s) => s.scene))]).toEqual(['prologue', 'valley', 'workshop', 'gallery', 'chamber', 'horizon', 'finale']);
+    expect(STOPS.slice(-4).map((s) => s.id)).toEqual(['horizon_0', 'horizon_1', 'finale_0', 'finale_1']);
     expect(STOPS.filter((s) => s.scene === 'workshop' || s.scene === 'chamber').map((s) => s.id)).toEqual([
       'workshop_0', 'workshop_1', 'workshop_2', 'workshop_3', 'chamber_0', 'chamber_1',
     ]);
@@ -25,7 +26,8 @@ describe('scene registry', () => {
     const at = Object.fromEntries(STOPS.map((s, i) => [s.id, neighbourScenes(i)]));
     expect(at).toMatchObject({
       mouth: [], signal: ['valley'], valley: ['prologue'], terrace: ['prologue', 'workshop'], workshop_0: ['valley'],
-      workshop_3: ['valley', 'gallery'], gallery_0: ['workshop'], gallery_6: ['workshop', 'chamber'], chamber_1: ['gallery'],
+      workshop_3: ['valley', 'gallery'], gallery_0: ['workshop'], gallery_6: ['workshop', 'chamber'], chamber_1: ['gallery', 'horizon'],
+      horizon_1: ['chamber', 'finale'], finale_1: ['horizon'],
     });
   });
 
@@ -35,6 +37,8 @@ describe('scene registry', () => {
       ['terrace', modelUrl('workshop')],
       ['workshop_3', modelUrl('gallery')],
       ['gallery_6', modelUrl('chamber')],
+      ['chamber_1', modelUrl('horizon')],
+      ['horizon_1', modelUrl('finale')],
     ]);
   });
 });

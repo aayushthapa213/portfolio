@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** jsdom has no WebGL: the lazy canvas module is replaced, so no test renders three. */
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,10 +15,12 @@ import ChamberScene from '../../src/experience/scene/ChamberScene.tsx';
 import WorkshopScene from '../../src/experience/scene/WorkshopScene.tsx';
 import { kiriLines, linesFor } from '../../src/data/kiri.ts';
 import { content } from '../../src/data/content.ts';
-import { textOf } from '../../src/data/select.ts';
+import { textOf, valueOf } from '../../src/data/select.ts';
 import GalleryScene from '../../src/experience/scene/GalleryScene.tsx';
 import { KiriModel } from '../../src/experience/scene/KiriModel.tsx';
 import { ModelFallback } from '../../src/experience/scene/ModelFallback.tsx';
+import FinaleScene from '../../src/experience/scene/FinaleScene.tsx';
+import HorizonScene from '../../src/experience/scene/HorizonScene.tsx';
 import { Prop } from '../../src/experience/scene/Props.tsx';
 import { experienceStore, readSavedFallback } from '../../src/stores/experienceStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
@@ -126,7 +128,8 @@ describe('camera stops', () => {
 
   it('maps chapters to shots', () => {
     expect(stopForChapter('prologue')).toBe(0);
-    expect(stopForChapter('finale')).toBeNull();
+    expect(STOPS[stopForChapter('horizon')!]!.id).toBe('horizon_0');
+    expect(STOPS[stopForChapter('finale')!]!.id).toBe('finale_0');
   });
 
   it('walks Prologue, Valley, Terrace, workshop and back, fading only between scenes', () => {
@@ -148,7 +151,7 @@ describe('camera stops', () => {
     expect(ids()).toEqual(['valley', 'valley']);
     act({ type: 'goto', index: 99 });
     act({ type: 'swap' });
-    expect(ids()).toEqual(['chamber_1', 'chamber_1']);
+    expect(ids()).toEqual(['finale_1', 'finale_1']);
     act({ type: 'goto', index: 3 });
     act({ type: 'swap' });
     expect(ids()).toEqual(['terrace', 'terrace']);
@@ -234,7 +237,7 @@ describe('Kiri lines', () => {
     for (const s of STOPS.slice(0, 4)) expect(linesFor(s.id)).toHaveLength(1);
     expect(linesFor('gallery_1')).toHaveLength(1);
     expect(kiriLines.every((line) => line.approved)).toBe(true);
-    for (const s of STOPS.filter((s) => s.scene === 'workshop' || s.scene === 'chamber')) expect(linesFor(s.id)).toHaveLength(1);
+    for (const s of STOPS.filter((s) => ['workshop', 'chamber', 'horizon', 'finale'].includes(s.scene))) expect(linesFor(s.id)).toHaveLength(1);
     expect(linesFor('nowhere')).toEqual([]);
   });
 });
@@ -424,6 +427,52 @@ describe('workshop and chamber', () => {
   });
 });
 
+describe('horizon and finale', () => {
+  const hud = (stop: number, panel: Panel, dispatch = vi.fn()) => (
+    <JourneyHud stop={stop} dispatch={dispatch} panel={panel} setPanel={vi.fn()} caseStudyOpen={false} onExit={vi.fn()} />
+  );
+  const last = STOPS.length - 1;
+
+  it('offers only the verified interests at the horizon', () => {
+    render(hud(STOPS.findIndex((s) => s.id === 'horizon_0'), 'interests'));
+    const card = screen.getByRole('region', { name: 'Interests' });
+    expect(card.textContent).toContain(valueOf(content.profile.interests)![0]);
+    expect(screen.queryByRole('button', { name: /values|direction/i })).toBeNull();
+  });
+
+  it('points the finale links at the profile values', () => {
+    render(hud(last, 'finale'));
+    const panel = screen.getByRole('region', { name: 'The Meeting Place' });
+    const href = (name: RegExp) => within(panel).getByRole('link', { name }).getAttribute('href');
+    expect(href(/github\.com/)).toBe(valueOf(content.profile.github));
+    expect(href(/linkedin\.com/)).toBe(valueOf(content.profile.linkedin));
+    expect(href(/@/)).toBe(`mailto:${valueOf(content.profile.email)}`);
+    expect(href(/See the projects/)).toBe('#projects');
+    expect(panel.textContent).toContain(valueOf(content.profile.summary));
+    expect(within(panel).queryByRole('link', { name: /Download résumé/ })).toBeNull();
+    expect(within(panel).getByRole('navigation', { name: 'Chapters' })).toBeTruthy();
+  });
+
+  it('restarts at the first shot and moves focus to the way forward', () => {
+    const dispatch = vi.fn();
+    render(hud(last, 'finale', dispatch));
+    fireEvent.click(screen.getByRole('button', { name: 'Restart the journey' }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 0 });
+    expect(document.activeElement?.textContent).toContain('Next view');
+  });
+
+  it.each([
+    ['horizon', HorizonScene],
+    ['finale', FinaleScene],
+  ] as const)('keeps a primitive %s when its model fails', (id, Scene) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render(<Scene />);
+    expect(container.querySelector(`[name="${id}-stub"]`)).toBeTruthy();
+    expect(useGLTF).toHaveBeenCalledWith(`/models/env/${id}.glb`, false, true);
+    vi.restoreAllMocks();
+  });
+});
+
 describe('full-screen exploration', () => {
   const page = () => document.getElementById('content')!.parentElement!;
   const cta = () => screen.getByRole('link', { name: 'Enter the world', hidden: true });
@@ -516,12 +565,9 @@ describe('full-screen exploration', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The Entrance');
   });
 
-  it('can be entered from a text-only chapter', async () => {
-    const user = userEvent.setup();
+  it('no longer calls any chapter text only', () => {
     go('#chapters/horizon');
-    expect(screen.getByText(/3D scene coming/)).toBeTruthy();
-    await user.click(screen.getByRole('link', { name: 'Go to the 3D journey' }));
-    expect(await screen.findByTestId('canvas')).toBeTruthy();
+    expect(screen.queryByText(/3D scene coming/)).toBeNull();
   });
 
   it('never mounts 3D from a chapter deep link', () => {

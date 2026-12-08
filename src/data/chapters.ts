@@ -11,4 +11,4 @@ export const chapters: Chapter[] = [
 ];
 
 /** Chapters that have a 3D scene so far. The others are read as HTML. */
-export const BUILT_3D: readonly Chapter['id'][] = ['prologue', 'origins', 'craft', 'creations', 'unmapped'];
+export const BUILT_3D: readonly Chapter['id'][] = ['prologue', 'origins', 'craft', 'creations', 'unmapped', 'horizon', 'finale'];

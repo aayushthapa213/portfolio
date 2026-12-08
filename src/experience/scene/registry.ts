@@ -22,6 +22,8 @@ export const LOADERS: Record<SceneId, Loader> = {
   gallery: () => import('./GalleryScene.tsx'),
   workshop: () => import('./WorkshopScene.tsx'),
   chamber: () => import('./ChamberScene.tsx'),
+  horizon: () => import('./HorizonScene.tsx'),
+  finale: () => import('./FinaleScene.tsx'),
 };
 
 const loaded: Partial<Record<SceneId, ComponentType<SceneProps>>> = {};
@@ -39,6 +41,8 @@ const MODEL_FILES: Record<SceneId, string> = {
   gallery: 'gallery',
   workshop: 'workshop',
   chamber: 'chamber',
+  horizon: 'horizon',
+  finale: 'finale',
 };
 
 export const modelUrl = (scene: SceneId) => `${import.meta.env.BASE_URL}models/env/${MODEL_FILES[scene]}.glb`;

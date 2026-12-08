@@ -63,7 +63,7 @@ export function CameraRig({ journey: { stop, shown }, reducedMotion }: { journey
     camera.fov = lens(aspect, stopId);
     camera.far = 2000; // the baked sky dome and the summit sit beyond the default
     // On a wide screen the title and buttons take the lower third; where the subject sits low, the picture is raised.
-    const lift = stopId === 'terrace' || /_d$/.test(stopId) ? 0.1 : 0;
+    const lift = stopId === 'terrace' || /_\d$/.test(stopId) ? 0.1 : 0;
     if (lift && aspect >= 1.2) camera.setViewOffset(width, height, 0, height * lift, width, height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();

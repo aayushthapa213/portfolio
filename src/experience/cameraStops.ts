@@ -1,9 +1,9 @@
 /** Guided camera: which shot is on screen, and what the keys do. Pure, so it is tested without WebGL. */
 import type { ChapterId } from '../data/types.ts';
 
-export type SceneId = 'prologue' | 'valley' | 'gallery' | 'workshop' | 'chamber';
-export type StopId = 'mouth' | 'signal' | 'valley' | 'terrace' | `gallery_${number}` | `workshop_${number}` | `chamber_${number}`;
-export type CardId = 'origin' | 'education' | 'interests' | 'web' | 'data' | 'tools' | 'explorations';
+export type SceneId = 'prologue' | 'valley' | 'gallery' | 'workshop' | 'chamber' | 'horizon' | 'finale';
+export type StopId = 'mouth' | 'signal' | 'valley' | 'terrace' | `gallery_${number}` | `workshop_${number}` | `chamber_${number}` | `horizon_${number}` | `finale_${number}`;
+export type CardId = 'origin' | 'education' | 'interests' | 'web' | 'data' | 'tools' | 'explorations' | 'finale';
 export type Vec3 = [number, number, number];
 
 export interface Pose {
@@ -88,6 +88,34 @@ const CHAMBER: readonly Stop[] = [
   },
 ];
 
+/** Chapter 05, as baked by tools/blender/env_horizon.py. */
+const HORIZON: readonly Stop[] = [
+  {
+    id: 'horizon_0', scene: 'horizon', chapter: 'horizon', title: 'The quiet horizon',
+    caption: 'A still mountain lake at twilight holds the reflection of a snow peak.',
+    position: [0, 2.7, 7], target: [0, 2, -30], kiri: [1.5, 0.78, 0.6], cards: ['interests'],
+  },
+  {
+    id: 'horizon_1', scene: 'horizon', chapter: 'horizon', title: 'The shore',
+    caption: 'Plain coloured prayer flags hang above the water by the stone shore.',
+    position: [-3.2, 2, 0.5], target: [1, 2.1, -30], kiri: [-1.5, 0.74, -3.4], cards: ['interests'],
+  },
+];
+
+/** The Finale, as baked by tools/blender/env_finale.py. */
+const FINALE: readonly Stop[] = [
+  {
+    id: 'finale_0', scene: 'finale', chapter: 'finale', title: 'The meeting place',
+    caption: 'A timber and stone pavilion stands on a ridge above the valley.',
+    position: [4.6, 2.9, 8.6], target: [-0.7, 1.9, -5], kiri: [1.2, 0.75, -0.2], cards: ['finale'],
+  },
+  {
+    id: 'finale_1', scene: 'finale', chapter: 'finale', title: 'The outlook',
+    caption: 'From inside the pavilion, the valley runs to the snow peak in golden light.',
+    position: [0.2, 2.15, -1.1], target: [-0.2, 1.7, -20], kiri: [1.45, 0.78, -5], cards: ['finale'],
+  },
+];
+
 export const STOPS: readonly Stop[] = [
   {
     id: 'mouth', scene: 'prologue', chapter: 'prologue', title: 'The cavern mouth',
@@ -117,6 +145,8 @@ export const STOPS: readonly Stop[] = [
   },
   ...EXHIBITS.map(exhibitStop),
   ...CHAMBER,
+  ...HORIZON,
+  ...FINALE,
 ];
 
 /** The threshold of each scene: the camera leaves through it and arrives from it. */
@@ -126,6 +156,8 @@ export const DOORS: Record<SceneId, Pose> = {
   gallery: { position: [0, 2.35, 8], target: [0, 1.4, -4] },
   workshop: { position: [0.3, 2.35, 6.4], target: [-0.1, 1.2, -2] },
   chamber: { position: [0, 2.05, 6.4], target: [0, 1.75, -2] },
+  horizon: { position: [0, 2.7, 9], target: [0, 2, -30] },
+  finale: { position: [4.9, 3, 9.6], target: [-0.7, 1.9, -5] },
 };
 
 export type CameraAction = { type: 'next' } | { type: 'previous' } | { type: 'goto'; index: number };

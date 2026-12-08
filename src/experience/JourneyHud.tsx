@@ -6,6 +6,7 @@ import { BUILT_3D } from '../data/chapters.ts';
 import { content } from '../data/content.ts';
 import { linesFor } from '../data/kiri.ts';
 import { findProject, textOf } from '../data/select.ts';
+import type { ChapterId } from '../data/types.ts';
 import { ProjectLink } from '../features/projects/ProjectLink.tsx';
 import { uiStore } from '../stores/uiStore.ts';
 import { chapterHash } from '../utils/nav.ts';
@@ -60,6 +61,14 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
     opener?.focus({ preventScroll: true });
     if (document.activeElement !== opener) root.current?.querySelector<HTMLElement>('[data-more]')?.focus({ preventScroll: true });
   };
+
+  const goToChapter = (id: ChapterId) => {
+    dispatch({ type: 'goto', index: stopForChapter(id)! });
+    setPanel(null);
+    root.current?.querySelector<HTMLElement>('[data-next]')?.focus({ preventScroll: true });
+  };
+  /** Back to the first shot, with focus on the control that walks forward from it. */
+  const restart = () => goToChapter(content.chapters[0]!.id);
 
   const latest = useRef({ panel, close, caseStudyOpen, onExit, dispatch, setPanel });
   useEffect(() => {
@@ -133,8 +142,8 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
         </div>
         {open && (
           <section ref={card} tabIndex={-1} aria-label={open.title} className={sheet}>
-            <p className="mb-2 font-display text-2xl">{open.title}</p>
-            {open.body()}
+            <h2 className="mb-2 font-display text-2xl">{open.title}</h2>
+            {open.body({ onChapter: goToChapter, onRestart: restart })}
             <button type="button" className="btn mt-3" onClick={close}>
               Close card
             </button>
@@ -215,7 +224,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
             <span aria-hidden="true">←</span>
             <span className="max-sm:sr-only">&nbsp;Previous view</span>
           </button>
-          <button type="button" className="btn hud-btn min-w-12" aria-disabled={stop === STOPS.length - 1} onClick={() => dispatch({ type: 'next' })}>
+          <button data-next type="button" className="btn hud-btn min-w-12" aria-disabled={stop === STOPS.length - 1} onClick={() => dispatch({ type: 'next' })}>
             <span className="max-sm:sr-only">Next view&nbsp;</span>
             <span aria-hidden="true">→</span>
           </button>

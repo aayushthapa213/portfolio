@@ -4,8 +4,7 @@
  */
 import { EnvironmentModel } from './EnvironmentModel.tsx';
 import { ModelFallback } from './ModelFallback.tsx';
-
-export const horizonUrl = () => `${import.meta.env.BASE_URL}models/env/horizon.glb`;
+import { modelUrl } from './registry.ts';
 
 /** Horizon haze of the bake after tone mapping (printed by tools/blender/env_export.py). */
 const BAKE_HAZE = '#8a7894';
@@ -56,7 +55,7 @@ function BakedAtmosphere() {
 export default function HorizonScene() {
   return (
     <ModelFallback fallback={<PrimitiveHorizonScene />}>
-      <EnvironmentModel url={horizonUrl()}>{() => <BakedAtmosphere />}</EnvironmentModel>
+      <EnvironmentModel url={modelUrl('horizon')}>{() => <BakedAtmosphere />}</EnvironmentModel>
     </ModelFallback>
   );
 }

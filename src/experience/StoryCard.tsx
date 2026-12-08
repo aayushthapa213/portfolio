@@ -5,7 +5,9 @@ import { skillsByEvidence, textOf, valueOf } from '../data/select.ts';
 import { EVIDENCE_LABELS } from '../data/types.ts';
 import { ProjectLink } from '../features/projects/ProjectLink.tsx';
 import { EducationTimeline, SkillGroups } from '../features/skills/Background.tsx';
+import type { ChapterId } from '../data/types.ts';
 import type { CardId } from './cameraStops.ts';
+import { FinalePanel } from './FinalePanel.tsx';
 
 const { profile } = content;
 
@@ -52,12 +54,18 @@ function Explorations() {
   );
 }
 
+/** Where a card may send the camera. */
+export interface CardNav {
+  onChapter: (id: ChapterId) => void;
+  onRestart: () => void;
+}
+
 interface Card {
   button: string;
   title: string;
   /** Has project links, so it stays under a case study for focus to return to. */
   links?: boolean;
-  body: () => React.ReactNode;
+  body: (nav: CardNav) => React.ReactNode;
 }
 
 export const CARDS: Record<CardId, Card> = {
@@ -100,5 +108,6 @@ export const CARDS: Record<CardId, Card> = {
       </>
     ),
   },
+  finale: { button: 'Contact and links', title: 'The Meeting Place', body: (nav) => <FinalePanel {...nav} /> },
   explorations: { button: 'Look: experiments', title: 'Experiments', links: true, body: () => <Explorations /> },
 };
