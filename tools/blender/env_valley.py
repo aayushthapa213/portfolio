@@ -495,6 +495,26 @@ def peak_height(x: float, y: float) -> float:
     return -25 + base * (0.86 + 0.2 * ridged ** 2) + crag * (4 + base * 0.075)
 
 
+def land_uv(obj) -> None:
+    """One unbroken island per height field, so no bake or mip seam can show on the distant slopes.
+
+    The land takes the lower part of the atlas, with more texels near the camera stops; the peaks take the top strip.
+    """
+    layer = obj.data.uv_layers.new(name="bake")
+    obj.data.uv_layers.active = layer
+    spread = math.atan(300 / 40 * 1.2)
+    coords = []
+    for loop in obj.data.loops:
+        x, y, _ = obj.data.vertices[loop.vertex_index].co
+        if y > 440:   # peaks: x -420..420, y 450..780
+            u, v = (x + 420) / 840, 0.752 + 0.244 * (y - 450) / 330
+        else:         # land: x -300..300, y -40..430
+            u = 0.5 + 0.5 * math.atan(x / (y + 80) * 1.2) / spread
+            v = math.log((y + 70) / 30) / math.log(500 / 30) * 0.744
+        coords += (0.002 + 0.996 * u, 0.002 + v)
+    layer.data.foreach_set("uv", coords)
+
+
 def landscape_materials():
     g = E.Graph("far_forest_floor")
     grass = g.mix(1.0, g.box_texture("forrest_ground_01_diff.jpg", 14.0), (0.55, 0.85, 0.42), "MULTIPLY")
@@ -510,6 +530,13 @@ def landscape_materials():
     crop = g.mix(g.ramp(band, 0.45, 0.55), (0.36, 0.24, 0.05), (0.13, 0.19, 0.035))
     crop = g.mix(g.ramp(up, 0.7, 0.93), (0.07, 0.045, 0.025), crop)
     color = g.mix(g.ramp(attribute, 0.05, 0.4), color, crop)
+    if WEB:   # the browser draws far fewer trees than the still, so the slopes carry their canopy as tone
+        woods = g.math("MULTIPLY", g.ramp(g.noise(0.022, 3.0), 0.4, 0.56), g.ramp(g.noise(0.42, 2.0), 0.4, 0.56))
+        woods = g.math("MULTIPLY", woods, g.ramp(up, 0.45, 0.7))
+        woods = g.math("MULTIPLY", woods, g.math("SUBTRACT", 1.0, g.ramp(attribute, 0.05, 0.4)))
+        away = g.node("ShaderNodeSeparateXYZ", {0: g.position()}).outputs["Y"]
+        woods = g.math("MULTIPLY", woods, g.ramp(away, 55.0, 95.0))
+        color = g.mix(woods, color, (0.012, 0.032, 0.016))
     land = g.finish(g.principled(color, 1.0, g.noise(0.5, 6.0), 0.8, 1.2))
 
     g = E.Graph("snow_peak")
@@ -719,7 +746,7 @@ def light():
 
 VIEWS = {  # name: three.js position / target, matching cameraStops.ts
     "hero": ((0.0, 3.4, 14.0), (0.0, 2.3, -4.0)),
-    "terrace": ((0.8, 4.4, -6.4), (0.0, 4.0, -38.0)),
+    "terrace": ((1.4, 3.35, -8.0), (-0.2, 3.0, -26.0)),
     "house": ((-1.0, 3.6, -3.0), (-7.4, 3.0, -10.5)),
 }
 

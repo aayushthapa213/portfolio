@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Bake and export public/models/env/{cave,valley,gallery}.glb (raw; build_env.sh compresses them).
+"""Bake and export public/models/env/{cave,valley,gallery,props}.glb (raw; build_env.sh compresses them).
 
-    blender -b --factory-startup --python tools/blender/env_export.py -- valley|cave|gallery
+    blender -b --factory-startup --python tools/blender/env_export.py -- valley|cave|gallery|props
 """
 
 from __future__ import annotations
@@ -10,13 +10,14 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import env_bake as B  # noqa: E402
 import env_cave  # noqa: E402
 import env_common as E  # noqa: E402
 import env_gallery  # noqa: E402
+import env_props  # noqa: E402
 import env_valley  # noqa: E402
 
 
@@ -74,7 +75,7 @@ def build_valley() -> list:
     B.drop_undersides(groups["houses"])
     baked = [B.bake("valley_terrain", baked_sets[0], 2048, viewers, 5.0, 13.0),
              B.bake("valley_houses", baked_sets[1], 2048, viewers, 4.0, 18.0, margin=0.0006),
-             B.bake("valley_land", baked_sets[2], 2048, viewers, 40.0, 120.0)]
+             B.bake("valley_land", baked_sets[2], 2048, viewers, 40.0, 120.0, uv=env_valley.land_uv)]
     for obj in baked:
         B.finalize(obj)
 
@@ -162,9 +163,37 @@ def build_gallery() -> list:
     return meshes() + extra if sky else []
 
 
+def build_props() -> list:
+    B.BAKE_SAMPLES = 64
+    E.reset(1920, B.BAKE_SAMPLES, exposure=0.15)
+    m = env_props.materials()
+    gap = env_props.SPACING
+    lights = env_props.valley_light()
+    env_props.ground(m)
+    parts = {"prop_marker": env_props.marker(m, Vector((0, 0, 0))),
+             "prop_telescope": env_props.telescope(m, Vector((gap, 0, 0)))}
+    body, core = env_props.lantern(m, Vector((gap * 2, 0, 0)))
+    viewers = [Vector((0, -4, 2)), Vector((gap, -4, 2)), Vector((gap * 2, -2, 1))]
+    out = [B.bake(name, objects, 1024, viewers, 50.0, 4.0, margin=0.003) for name, objects in parts.items()]
+    for obj in lights:
+        bpy.data.objects.remove(obj)
+    env_props.cave_light(Vector((gap * 2, 0, 0)))
+    bpy.context.scene.view_settings.exposure = 0.25
+    out.append(B.bake("prop_lantern", body, 1024, viewers, 50.0, 4.0, margin=0.003))
+    for obj in out:
+        B.finalize(obj)
+    glow = B.join("prop_lantern_core", core)
+    glow.data.materials.clear()
+    glow.data.materials.append(B.simple_material("LIT_signal_core", color=env_props.SIGNAL))
+    # every prop goes back to the origin: the web code places it
+    for obj, at in zip(out + [glow], (0, gap, gap * 2, gap * 2)):
+        obj.data.transform(Matrix.Translation((-at, 0, 0)))
+    return out + [glow]
+
+
 def main() -> None:
     name = sys.argv[sys.argv.index("--") + 1]
-    objects = {"valley": build_valley, "cave": build_cave, "gallery": build_gallery}[name]()
+    objects = {"valley": build_valley, "cave": build_cave, "gallery": build_gallery, "props": build_props}[name]()
     B.export(E.OUT / f"{name}.raw.glb", objects)
 
 

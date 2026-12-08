@@ -243,10 +243,14 @@ def unwrap(obj: bpy.types.Object, viewers: list[Vector], cell: float, near: floa
 
 
 def bake(name: str, objects: list, size: int, viewers: list[Vector], cell: float, near: float,
-         margin: float = 0.0025) -> bpy.types.Object:
+         margin: float = 0.0025, uv=None) -> bpy.types.Object:
+    """`uv` replaces the automatic unwrap for a mesh that has a natural, seamless one."""
     started = time.perf_counter()
     obj = join(name, objects)
-    unwrap(obj, viewers, cell, near, margin)
+    if uv:
+        uv(obj)
+    else:
+        unwrap(obj, viewers, cell, near, margin)
     log(f"unwrap {name}: {time.perf_counter() - started:.0f}s")
     target = bpy.data.images.new(f"{name}_linear", size, size, alpha=True, float_buffer=True)
     for mat in obj.data.materials:
