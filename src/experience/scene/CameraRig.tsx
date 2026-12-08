@@ -62,8 +62,9 @@ export function CameraRig({ journey: { stop, shown }, reducedMotion }: { journey
     if (!(camera instanceof PerspectiveCamera)) return;
     camera.fov = lens(aspect, stopId);
     camera.far = 2000; // the baked sky dome and the summit sit beyond the default
-    // On a wide screen the gallery's title and exhibit buttons take the lower third, so the picture is raised clear.
-    if (stopId.startsWith('gallery_') && aspect >= 1.2) camera.setViewOffset(width, height, 0, height * 0.1, width, height);
+    // On a wide screen the title and buttons take the lower third; where the subject sits low, the picture is raised.
+    const lift = stopId === 'terrace' ? 0.1 : stopId.startsWith('gallery_') ? 0.1 : 0;
+    if (lift && aspect >= 1.2) camera.setViewOffset(width, height, 0, height * lift, width, height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     invalidate();

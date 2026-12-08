@@ -101,7 +101,8 @@ export function applyMaterials(root: Object3D, anisotropy: number, contrast = 0)
     let replaced = materials.get(source);
     if (!replaced) {
       replaced = webMaterial(source, anisotropy);
-      if (contrast) addContrast(replaced, contrast);
+      // The distant land carries the whole of the baked haze and needs far more of the same grade to hold its depth.
+      if (contrast) addContrast(replaced, source.name === 'BAKED_valley_land' ? contrast * 3.4 : contrast);
       materials.set(source, replaced);
     }
     object.material = replaced;
