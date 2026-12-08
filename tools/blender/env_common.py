@@ -328,6 +328,19 @@ def render_stops(
         print(f"RENDER {scene.render.filepath}")
 
 
+def render_still(camera: bpy.types.Object, position: tuple[float, float, float],
+                 target: tuple[float, float, float], output: Path) -> None:
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = 48
+    camera.location = position
+    aim(camera, target)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    scene.render.filepath = str(output)
+    bpy.ops.render.render(write_still=True)
+    print(f"RENDER {output}")
+
+
 def export_glb(output: Path, collection: bpy.types.Collection) -> tuple[int, int]:
     output.parent.mkdir(parents=True, exist_ok=True)
     objects = list(collection.objects)
