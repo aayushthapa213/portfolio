@@ -213,7 +213,7 @@ def lawn(m) -> None:
     blades = 7 if WEB else 38
     protos = [E.tuft_mesh(f"sward_{i}", m[("leaf", "moss", "dry", "moss")[i]], 300 + i, blades, 0.27, (0.12, 0.085, 0.15, 0.06)[i])
               for i in range(4)]
-    placed, wanted = 0, 1300 if WEB else 11000
+    placed, wanted = 0, 1000 if WEB else 11000
     while placed < wanted:
         y = RNG.uniform(-17.0, 24.0 if RNG.random() < 0.7 else 35.0)
         x = RNG.uniform(-11.0, 11.0)

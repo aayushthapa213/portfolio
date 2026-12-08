@@ -154,7 +154,7 @@ function PrimitiveValleyScene({ onCard }: Pick<SceneProps, 'onCard'>) {
 }
 
 /** Horizon haze of the bake after tone mapping (printed by tools/blender/env_export.py). */
-const BAKE_HAZE = '#c4bcbc';
+const BAKE_HAZE = '#bbb7b6';
 
 const valleyUrl = () => `${import.meta.env.BASE_URL}models/env/valley.glb`;
 

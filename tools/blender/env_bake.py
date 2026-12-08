@@ -172,7 +172,19 @@ def join(name: str, objects: list) -> bpy.types.Object:
     return obj
 
 
-def unwrap(obj: bpy.types.Object, viewers: list[Vector], cell: float, near: float) -> None:
+def drop_undersides(objects: list) -> None:
+    """Faces that only look at the ground are never seen from a camera stop and would waste atlas space."""
+    for obj in objects:
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.normal_update()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -0.93], context="FACES")
+        bm.to_mesh(obj.data)
+        bm.free()
+
+
+def unwrap(obj: bpy.types.Object, viewers: list[Vector], cell: float, near: float,
+           margin: float) -> None:
     """Unique UVs, with texels spent according to how close a surface is to a camera stop."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
@@ -223,14 +235,15 @@ def unwrap(obj: bpy.types.Object, viewers: list[Vector], cell: float, near: floa
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=0.0025)
+    bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=margin)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def bake(name: str, objects: list, size: int, viewers: list[Vector], cell: float, near: float) -> bpy.types.Object:
+def bake(name: str, objects: list, size: int, viewers: list[Vector], cell: float, near: float,
+         margin: float = 0.0025) -> bpy.types.Object:
     started = time.perf_counter()
     obj = join(name, objects)
-    unwrap(obj, viewers, cell, near)
+    unwrap(obj, viewers, cell, near, margin)
     log(f"unwrap {name}: {time.perf_counter() - started:.0f}s")
     target = bpy.data.images.new(f"{name}_linear", size, size, alpha=True, float_buffer=True)
     for mat in obj.data.materials:

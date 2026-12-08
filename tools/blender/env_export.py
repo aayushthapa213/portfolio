@@ -70,8 +70,9 @@ def build_valley() -> list:
     m, groups = env_valley.build()
     viewers = [E.blender(env_valley.VIEWS[v][0]) for v in ("hero", "terrace")]
     baked_sets = [groups["terrain"], groups["houses"], groups["land"]]
+    B.drop_undersides(groups["houses"])
     baked = [B.bake("valley_terrain", baked_sets[0], 2048, viewers, 5.0, 13.0),
-             B.bake("valley_houses", baked_sets[1], 2048, viewers, 4.0, 18.0),
+             B.bake("valley_houses", baked_sets[1], 2048, viewers, 4.0, 18.0, margin=0.0006),
              B.bake("valley_land", baked_sets[2], 2048, viewers, 40.0, 120.0)]
     for obj in baked:
         B.finalize(obj)

@@ -13,6 +13,7 @@ import random
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector, noise
@@ -428,6 +429,11 @@ def scanned_rock(asset: str, triangles: int, haze: bool = True, variant: int = 0
     for other in added:
         if other is not obj:
             bpy.data.objects.remove(other)
+    bm = bmesh.new()   # glTF splits vertices at every seam, which stops the collapse decimator early
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=max(obj.dimensions) * 2e-4)
+    bm.to_mesh(obj.data)
+    bm.free()
     count = sum(len(p.vertices) - 2 for p in obj.data.polygons)
     if count > triangles:
         mod = obj.modifiers.new("decimate", "DECIMATE")
