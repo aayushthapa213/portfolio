@@ -117,7 +117,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
                 </li>
               ))}
             </ul>
-            <Settings />
+            <Settings mute />
           </div>
         )}
       </div>

@@ -192,6 +192,16 @@
   .rail {
     @apply flex flex-col gap-6;
   }
+  /* On a phone the two rails dissolve into one list in project order. */
+  .projects-rails {
+    @apply flex flex-col gap-6;
+  }
+  .projects-rails .rail {
+    display: contents;
+  }
+  .project-card {
+    order: var(--n, 0);
+  }
   .skill-tag {
     @apply border border-hairline px-3 py-1.5 text-body text-ink;
   }
@@ -214,9 +224,18 @@
   }
   .doorway-shade {
     @apply absolute inset-0 -z-10;
-    background: linear-gradient(90deg, #080b12 10%, transparent 90%);
+    background: linear-gradient(90deg, #080b12 35%, rgb(8 11 18 / 0.35) 100%);
   }
   @media (min-width: 768px) {
+    .projects-rails {
+      display: grid;
+    }
+    .projects-rails .rail {
+      display: flex;
+    }
+    .project-card {
+      order: 0;
+    }
     .rails {
       grid-template-columns: minmax(0, 1fr) minmax(12rem, 22vw) minmax(0, 1fr);
       column-gap: 3rem;

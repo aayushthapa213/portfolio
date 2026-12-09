@@ -13,7 +13,7 @@ const delay = (n: number) => ({ '--d': Math.min(n, 4) }) as React.CSSProperties;
 function ProjectCard({ p, k, n }: { p: Project; k: number; n: number }) {
   const sound = useSound();
   return (
-    <li className="project-card" data-reveal data-card onMouseEnter={() => matchMedia('(hover: hover)').matches && sound.cue('hover')} style={{ ...delay(0), '--k': k } as React.CSSProperties}>
+    <li className="project-card" data-reveal data-card onMouseEnter={() => matchMedia('(hover: hover)').matches && sound.cue('hover')} style={{ ...delay(0), '--k': k, '--n': n } as React.CSSProperties}>
       <p className="font-mono text-small tracking-[0.12em] text-stone uppercase">
         {String(n).padStart(2, '0')}
         {isShown(p.status) && <> / {textOf(p.status)}</>}
@@ -43,7 +43,7 @@ export function ProjectsSection() {
         <h2 id="home-projects" tabIndex={-1} className="font-display text-heading" data-reveal>
           Projects
         </h2>
-        <div className="rails mt-8">
+        <div className="rails projects-rails mt-8">
           {(['left', 'right'] as const).map((side) => (
             <ol key={side} className={`rail rail-${side}`}>
               {rows
