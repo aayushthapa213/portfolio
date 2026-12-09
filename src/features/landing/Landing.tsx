@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { experienceStore } from '../../stores/experienceStore.ts';
 import { useSound } from '../sound/index.ts';
 import { enter } from './enter.ts';
+import { HeroName } from './HeroName.tsx';
 import { KiriStage } from './KiriStage.tsx';
 import { landingStore, useLanding, wantsIntro } from './landingStore.ts';
+import { observeSectionCues } from './sectionCues.ts';
 import { Loader } from './Loader.tsx';
 import { liveKiriAllowed } from './mode.ts';
 import { ContactSection, Doorway, EducationSection, ProjectsSection, SkillsSection } from './Sections.tsx';
@@ -45,6 +47,12 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) 
     if (!running) cueRef.current.cue('hero');
   }, [running]);
 
+  // Where the motion module does not run (phones), the threshold cues come from a small observer instead.
+  useEffect(() => {
+    if (typeof matchMedia !== 'function' || matchMedia('(min-width: 768px)').matches) return;
+    return observeSectionCues((name) => cueRef.current.cue(name));
+  }, []);
+
   // Scroll motion is a lazy module started after paint; the page is complete without it.
   useEffect(() => {
     const el = root.current;
@@ -77,9 +85,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) 
         <div aria-hidden="true" className="landing-scrim" />
         <div className="wrap landing-front pt-24 pb-[max(3rem,env(safe-area-inset-bottom))] sm:pb-20">
           <p className="mb-3 font-mono text-small tracking-[0.18em] text-ember uppercase">The first light</p>
-          <h1 tabIndex={-1} className="hero-name font-display text-display font-light">
-            Aayush Thapa
-          </h1>
+          <HeroName />
           <p className="mt-6 max-w-lg text-body text-ink">I build full-stack web apps with React, Next.js and Node.</p>
           <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-8">
             <a href="#chapters" data-enter-world className="btn btn-primary min-h-14 px-8" onClick={(e) => enter(e, cueRef.current)}>

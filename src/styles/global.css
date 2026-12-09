@@ -156,6 +156,29 @@
     @apply relative z-[2];
   }
   .hero-name {
+    position: relative;
+  }
+  .hero-name-real {
+    display: block;
+  }
+  .hero-name-fx {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+    color: #f6dcbc;
+    text-shadow: 0 0 0.4em rgb(229 72 59 / 0.3);
+    filter: url(#hero-heat);
+    mask-image: radial-gradient(circle var(--r, 0px) at var(--mx, 50%) var(--my, 50%), #000 55%, transparent 100%);
+  }
+  .hero-name.is-hot .hero-name-fx {
+    visibility: visible;
+  }
+  .hero-name.is-hot .hero-name-real {
+    mask-image: radial-gradient(circle var(--r, 0px) at var(--mx, 50%) var(--my, 50%), transparent 55%, #000 100%);
+  }
+  .hero-name {
     letter-spacing: -0.03em;
     font-variation-settings: 'opsz' 72;
   }
