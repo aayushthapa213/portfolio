@@ -36,6 +36,12 @@ describe('shell', () => {
     expect(screen.getAllByRole('link', { name: 'Enter the world' })[0]!.getAttribute('href')).toBe('#chapters');
   });
 
+  it('keeps a labelled sound toggle in the header, off by default', () => {
+    render(<App />);
+    const toggle = screen.getByRole('button', { name: /^Sound/ });
+    expect(toggle.getAttribute('aria-pressed')).not.toBe('true');
+  });
+
   it('opens a case study and closes it with Esc, returning focus to the trigger', async () => {
     const user = userEvent.setup();
     go('#projects');

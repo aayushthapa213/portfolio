@@ -10,6 +10,7 @@ import { useRoute } from '../hooks/useRoute.ts';
 import { useExperience } from '../stores/experienceStore.ts';
 import { uiStore } from '../stores/uiStore.ts';
 import { parseHash, type Route } from '../utils/nav.ts';
+import { SoundProvider } from '../features/sound/index.ts';
 import { ExperienceHost } from './ExperienceHost.tsx';
 import { RouteView } from './routes.tsx';
 
@@ -69,7 +70,7 @@ export function App() {
   }, [world]);
 
   return (
-    <>
+    <SoundProvider>
       <div className={`relative flex min-h-dvh flex-col ${world ? 'invisible' : ''}`} inert={world || project !== undefined}>
         <SkipLink target={main} />
         <SiteHeader route={page} />
@@ -81,6 +82,6 @@ export function App() {
       </div>
       <ExperienceHost route={route} open={world} covered={project !== undefined} />
       {project && <CaseStudy key={project.slug} project={project} />}
-    </>
+    </SoundProvider>
   );
 }

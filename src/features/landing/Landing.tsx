@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { experienceStore } from '../../stores/experienceStore.ts';
-import { enterWorld } from '../../components/navigation/enterWorld.ts';
+import { useSound } from '../sound/index.ts';
+import { enter } from './enter.ts';
 import { KiriStage } from './KiriStage.tsx';
 import { landingStore, useLanding, wantsIntro } from './landingStore.ts';
 import { Loader } from './Loader.tsx';
@@ -35,6 +36,14 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) 
   });
   const running = useLanding((s) => s.intro === 'running');
   const root = useRef<HTMLDivElement>(null);
+  const sound = useSound();
+  const cueRef = useRef(sound);
+  cueRef.current = sound;
+
+  // The hero cue plays once the intro is over (or at once when there is none).
+  useEffect(() => {
+    if (!running) cueRef.current.cue('hero');
+  }, [running]);
 
   // Scroll motion is a lazy module started after paint; the page is complete without it.
   useEffect(() => {
@@ -45,9 +54,9 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) 
     let unsub = () => {};
     void import('./motion.ts').then((m) => {
       if (gone) return;
-      stop = m.startMotion(el);
+      stop = m.startMotion(el, { onSection: (name) => cueRef.current.cue(name) });
       // Coming back from the 3D world the page is where it was left; positions are measured again.
-      unsub = experienceStore.subscribe((s, prev) => s.mode === '2d' && prev.mode === '3d' && requestAnimationFrame(m.refreshMotion));
+      unsub = experienceStore.subscribe((s, prev) => s.mode === '2d' && prev.mode === '3d' && (cueRef.current.resume(), requestAnimationFrame(m.refreshMotion)));
     });
     return () => {
       gone = true;
@@ -70,7 +79,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) 
           </h1>
           <p className="mt-6 max-w-lg text-body text-ink">I build full-stack web apps with React, Next.js and Node.</p>
           <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-8">
-            <a href="#chapters" data-enter-world className="btn btn-primary min-h-14 px-8" onClick={enterWorld}>
+            <a href="#chapters" data-enter-world className="btn btn-primary min-h-14 px-8" onClick={(e) => enter(e, cueRef.current)}>
               Enter the world
             </a>
             <ul className="flex gap-6">

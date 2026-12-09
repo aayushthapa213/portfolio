@@ -171,6 +171,10 @@
     }
   }
 
+  .sound-slot button {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
   .wrap.wrap-wide {
     max-width: 90rem;
   }

@@ -1,6 +1,7 @@
 import { ExternalLink } from '../../components/accessibility/ExternalLink.tsx';
 import { Value } from '../../components/accessibility/Value.tsx';
-import { enterWorld } from '../../components/navigation/enterWorld.ts';
+import { useSound } from '../sound/index.ts';
+import { enter } from './enter.ts';
 import { content } from '../../data/content.ts';
 import { isShown, skillsByEvidence, textOf, valueOf } from '../../data/select.ts';
 import { EVIDENCE_LABELS, type Project } from '../../data/types.ts';
@@ -10,8 +11,9 @@ import { ResumeActions } from '../resume/ResumeActions.tsx';
 const delay = (n: number) => ({ '--d': Math.min(n, 4) }) as React.CSSProperties;
 
 function ProjectCard({ p, k, n }: { p: Project; k: number; n: number }) {
+  const sound = useSound();
   return (
-    <li className="project-card" data-reveal data-card style={{ ...delay(0), '--k': k } as React.CSSProperties}>
+    <li className="project-card" data-reveal data-card onMouseEnter={() => matchMedia('(hover: hover)').matches && sound.cue('hover')} style={{ ...delay(0), '--k': k } as React.CSSProperties}>
       <p className="font-mono text-small tracking-[0.12em] text-stone uppercase">
         {String(n).padStart(2, '0')}
         {isShown(p.status) && <> / {textOf(p.status)}</>}
@@ -159,6 +161,7 @@ export function ContactSection() {
 }
 
 export function Doorway() {
+  const sound = useSound();
   return (
     <section aria-labelledby="home-doorway" className="wrap pb-16 sm:pb-24">
       <div className="doorway" data-doorway data-reveal>
@@ -169,7 +172,7 @@ export function Doorway() {
             The journey continues
           </h2>
           <p className="max-w-md text-body text-ink">Follow Kiri from the cave into the valley.</p>
-          <a href="#chapters" data-enter-world className="btn btn-primary min-h-14 w-full px-8 sm:w-auto" onClick={enterWorld}>
+          <a href="#chapters" data-enter-world className="btn btn-primary min-h-14 w-full px-8 sm:w-auto" onClick={(e) => enter(e, sound)}>
             Enter the world
           </a>
         </div>
