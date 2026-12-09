@@ -48,16 +48,19 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) 
   // Scroll motion is a lazy module started after paint; the page is complete without it.
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    // Environments without a real matchMedia (some test runners) get the plain page.
+    if (!el || typeof matchMedia !== 'function' || typeof matchMedia('(min-width: 768px)').addEventListener !== 'function') return;
     let stop = () => {};
     let gone = false;
     let unsub = () => {};
-    void import('./motion.ts').then((m) => {
-      if (gone) return;
-      stop = m.startMotion(el, { onSection: (name) => cueRef.current.cue(name) });
-      // Coming back from the 3D world the page is where it was left; positions are measured again.
-      unsub = experienceStore.subscribe((s, prev) => s.mode === '2d' && prev.mode === '3d' && (cueRef.current.resume(), requestAnimationFrame(m.refreshMotion)));
-    });
+    void import('./motion.ts')
+      .then((m) => {
+        if (gone) return;
+        stop = m.startMotion(el, { onSection: (name) => cueRef.current.cue(name) });
+        // Coming back from the 3D world the page is where it was left; positions are measured again.
+        unsub = experienceStore.subscribe((s, prev) => s.mode === '2d' && prev.mode === '3d' && (cueRef.current.resume(), requestAnimationFrame(m.refreshMotion)));
+      })
+      .catch(() => {}); // without the motion module the page is still complete
     return () => {
       gone = true;
       stop();

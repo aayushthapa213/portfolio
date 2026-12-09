@@ -18,6 +18,7 @@ const SECTIONS: ReadonlyArray<[Section, string, string]> = [
 
 /** Starts the motion on wide screens with motion allowed; returns the cleanup. */
 export function startMotion(root: HTMLElement, opts: MotionOptions = {}): () => void {
+  if (typeof matchMedia !== 'function') return () => {};
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
   const mm = gsap.matchMedia();
