@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { experienceStore } from '../../stores/experienceStore.ts';
 import { enterWorld } from '../../components/navigation/enterWorld.ts';
 import { KiriStage } from './KiriStage.tsx';
 import { landingStore, useLanding, wantsIntro } from './landingStore.ts';
 import { Loader } from './Loader.tsx';
 import { liveKiriAllowed } from './mode.ts';
-import { LegacySections } from './LegacySections.tsx';
+import { ContactSection, Doorway, EducationSection, ProjectsSection, SkillsSection } from './Sections.tsx';
 
 const HERO_LINKS = [
   ['#projects', 'Projects', 'home-projects'],
@@ -33,9 +34,30 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) 
     return play;
   });
   const running = useLanding((s) => s.intro === 'running');
+  const root = useRef<HTMLDivElement>(null);
+
+  // Scroll motion is a lazy module started after paint; the page is complete without it.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let stop = () => {};
+    let gone = false;
+    let unsub = () => {};
+    void import('./motion.ts').then((m) => {
+      if (gone) return;
+      stop = m.startMotion(el);
+      // Coming back from the 3D world the page is where it was left; positions are measured again.
+      unsub = experienceStore.subscribe((s, prev) => s.mode === '2d' && prev.mode === '3d' && requestAnimationFrame(m.refreshMotion));
+    });
+    return () => {
+      gone = true;
+      stop();
+      unsub();
+    };
+  }, []);
 
   return (
-    <div className="landing" aria-busy={intro && running}>
+    <div ref={root} className="landing" aria-busy={intro && running}>
       {intro && running && <Loader />}
       <KiriStage Live={Live} />
       <section className="landing-hero" aria-label="Introduction">
@@ -63,7 +85,13 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) 
           </div>
         </div>
       </section>
-      <LegacySections />
+      <div className="landing-body">
+        <ProjectsSection />
+        <SkillsSection />
+        <EducationSection />
+        <ContactSection />
+        <Doorway />
+      </div>
     </div>
   );
 }

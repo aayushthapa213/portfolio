@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LiveKiriProps } from './Landing.tsx';
+import { useExperience } from '../../stores/experienceStore.ts';
 import { landingStore, useLanding } from './landingStore.ts';
 import { liveKiriAllowed } from './mode.ts';
 
@@ -15,6 +16,11 @@ export function KiriStage({ Live }: { Live: React.ComponentType<LiveKiriProps> }
   const ready = useLanding((s) => s.kiriReady);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const lost = useRef(false);
+  // One WebGL context at a time: the canvas goes while the 3D world is open and comes back after.
+  const world = useExperience((s) => s.mode === '3d');
+  useEffect(() => {
+    if (world) landingStore.setState({ kiriReady: false });
+  }, [world]);
 
   // Start the download after first paint, and never hold the page for it: the intro has its own cap.
   const [go, setGo] = useState(false);
@@ -41,7 +47,7 @@ export function KiriStage({ Live }: { Live: React.ComponentType<LiveKiriProps> }
           height={540}
           fetchPriority="high"
         />
-        {live && go && !failed && (
+        {live && go && !failed && !world && (
           <div ref={setHost} className="kiri-live" data-ready={ready}>
             {host && <Live host={host} onReady={() => landingStore.setState({ kiriReady: true })} onFail={fail} />}
           </div>

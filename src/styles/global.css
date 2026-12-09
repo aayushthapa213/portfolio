@@ -171,6 +171,101 @@
     }
   }
 
+  .wrap.wrap-wide {
+    max-width: 90rem;
+  }
+  .land-section {
+    @apply py-14 sm:py-20;
+  }
+  .rails {
+    @apply grid gap-8;
+  }
+  .project-card {
+    @apply max-w-md overflow-hidden border border-hairline border-l-ember/70 p-6 [overflow-wrap:anywhere] transition-[transform,opacity] duration-500 ease-out;
+    background: color-mix(in srgb, #111722 92%, transparent);
+    box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.6);
+  }
+  .rail {
+    @apply flex flex-col gap-6;
+  }
+  .skill-tag {
+    @apply border border-hairline px-3 py-1.5 text-body text-ink;
+  }
+  .timeline {
+    @apply flex flex-col gap-8 border-l border-hairline pl-6;
+  }
+  .contact-link {
+    @apply flex min-h-11 flex-col gap-1 border border-hairline px-5 py-4 text-ink transition-colors duration-150 ease-out hover:border-ember;
+  }
+  .contact-link:hover span:last-child {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .doorway {
+    @apply relative isolate overflow-hidden border border-hairline;
+    transition: clip-path 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .doorway-img {
+    @apply absolute inset-0 -z-20 size-full object-cover;
+  }
+  .doorway-shade {
+    @apply absolute inset-0 -z-10;
+    background: linear-gradient(90deg, #080b12 10%, transparent 90%);
+  }
+  @media (min-width: 768px) {
+    .rails {
+      grid-template-columns: minmax(0, 1fr) minmax(12rem, 22vw) minmax(0, 1fr);
+      column-gap: 3rem;
+    }
+    .rail-left {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .rail-right {
+      grid-column: 3;
+      grid-row: 1;
+    }
+    .land-section {
+      min-height: 80dvh;
+    }
+    .rail .project-card {
+      position: sticky;
+      top: calc(16dvh + var(--k, 0) * 1.5rem);
+      margin-bottom: 30dvh;
+    }
+    .rail-right.rail {
+      padding-top: 28dvh;
+    }
+    .project-card.is-under {
+      transform: scale(0.95) translateY(-0.5rem);
+      opacity: 0.55;
+    }
+  }
+
+  /* Set by the landing motion module once it has loaded, so a failed chunk never leaves hidden content. */
+  .landing.is-animated [data-reveal] {
+    opacity: 0;
+    transform: translateY(1.25rem);
+    transition:
+      opacity 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(var(--d, 0) * 70ms);
+  }
+  .landing.is-animated [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+  .landing.is-animated .doorway[data-reveal] {
+    transform: none;
+    clip-path: inset(14% 10% 14% 10%);
+  }
+  .landing.is-animated .doorway[data-reveal].is-in {
+    clip-path: inset(0);
+  }
+  .landing.is-animated .project-card[data-reveal].is-in {
+    transition-delay: 0ms;
+  }
+
   .rise {
     animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     animation-delay: calc(var(--rise, 0) * 80ms);
