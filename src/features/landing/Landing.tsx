@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { enterWorld } from '../../components/navigation/enterWorld.ts';
+import { KiriStage } from './KiriStage.tsx';
+import { landingStore, useLanding, wantsIntro } from './landingStore.ts';
+import { Loader } from './Loader.tsx';
+import { liveKiriAllowed } from './mode.ts';
+import { LegacySections } from './LegacySections.tsx';
+
+const HERO_LINKS = [
+  ['#projects', 'Projects', 'home-projects'],
+  ['#contact', 'Contact', 'home-contact'],
+] as const;
+
+function scrollTo(e: React.MouseEvent, id: string) {
+  const target = document.getElementById(id);
+  if (!target || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  target.focus({ preventScroll: true });
+}
+
+export interface LiveKiriProps {
+  host: HTMLElement;
+  onReady: () => void;
+  onFail: () => void;
+}
+
+/** The landing page. Plain HTML in reading order; Kiri and the motion decorate it after first paint. */
+export function Landing({ Live }: { Live: React.ComponentType<LiveKiriProps> }) {
+  const [intro] = useState(() => {
+    const play = wantsIntro(liveKiriAllowed());
+    if (play) landingStore.setState({ intro: 'running' });
+    return play;
+  });
+  const running = useLanding((s) => s.intro === 'running');
+
+  return (
+    <div className="landing" aria-busy={intro && running}>
+      {intro && running && <Loader />}
+      <KiriStage Live={Live} />
+      <section className="landing-hero" aria-label="Introduction">
+        <img className="landing-cave" src={`${import.meta.env.BASE_URL}images/hero-cave.webp`} alt="" fetchPriority="high" />
+        <div aria-hidden="true" className="landing-scrim" />
+        <div className="wrap landing-front pt-24 pb-[max(3rem,env(safe-area-inset-bottom))] sm:pb-20">
+          <p className="mb-3 font-mono text-small tracking-[0.18em] text-ember uppercase">The first light</p>
+          <h1 tabIndex={-1} className="hero-name font-display text-display font-light">
+            Aayush Thapa
+          </h1>
+          <p className="mt-6 max-w-lg text-body text-ink">I build full-stack web apps with React, Next.js and Node.</p>
+          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-8">
+            <a href="#chapters" data-enter-world className="btn btn-primary min-h-14 px-8" onClick={enterWorld}>
+              Enter the world
+            </a>
+            <ul className="flex gap-6">
+              {HERO_LINKS.map(([href, label, id]) => (
+                <li key={href}>
+                  <a className="link inline-flex min-h-11 items-center text-body" href={href} onClick={(e) => scrollTo(e, id)}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+      <LegacySections />
+    </div>
+  );
+}

@@ -8,3 +8,15 @@
   --font-sans: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 }
+
+/* The four text sizes of the landing. Nothing on the landing uses another size. */
+@theme {
+  --text-display: clamp(3.25rem, 8vw, 7rem);
+  --text-display--line-height: 0.95;
+  --text-heading: clamp(2rem, 3.4vw, 3.5rem);
+  --text-heading--line-height: 1.08;
+  --text-body: clamp(1rem, 1.2vw, 1.125rem);
+  --text-body--line-height: 1.6;
+  --text-small: clamp(0.75rem, 0.85vw, 0.875rem);
+  --text-small--line-height: 1.5;
+}

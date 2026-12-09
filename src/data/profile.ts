@@ -4,7 +4,7 @@ import { TODO, type EducationEntry, type Profile } from './types.ts';
 export const profile: Profile = {
   name: { value: 'Aayush Thapa', verified: true },
   // source: https://aayush04.com.np/cv (owner's published portfolio), fetched 2026-12-07
-  headline: { value: 'Full-stack web developer · final semester of BCA', verified: true },
+  headline: { value: 'Full-stack web developer, final semester of BCA', verified: true },
   summary: {
     value:
       'Hi, I’m Aayush — a web developer and final-semester BCA student in Kathmandu. I build full-stack web apps with React, Next.js and Node, and I use AI agents to design, code and ship faster.',

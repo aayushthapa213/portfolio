@@ -2,7 +2,7 @@
  * The one hash-route scheme, shared by the 2D views now and the 3D scene later:
  *   (empty)            opening screen
  *   #projects          #projects/SLUG
- *   #skills
+ *   #skills            #education
  *   #chapters          #chapters/ID
  *   #resume            #resume/print
  *   #contact
@@ -14,6 +14,7 @@ export type Route =
   | { view: 'home' }
   | { view: 'projects'; slug: string | null }
   | { view: 'skills' }
+  | { view: 'education' }
   | { view: 'chapters'; chapter: ChapterId | null }
   | { view: 'resume'; print: boolean }
   | { view: 'contact' }
@@ -32,6 +33,7 @@ export function parseHash(hash: string): Route {
     case 'resume':
       return { view, print: sub === 'print' };
     case 'skills':
+    case 'education':
     case 'contact':
     case 'journey':
       return { view };

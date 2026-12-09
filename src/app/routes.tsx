@@ -4,7 +4,7 @@ import { ContactView } from '../features/contact/ContactView.tsx';
 import { ProjectsView } from '../features/projects/ProjectsView.tsx';
 import { ResumePrint } from '../features/resume/ResumePrint.tsx';
 import { ResumeView } from '../features/resume/ResumeView.tsx';
-import { SkillsView } from '../features/skills/SkillsView.tsx';
+import { EducationView, SkillsView } from '../features/skills/SkillsView.tsx';
 import type { Route } from '../utils/nav.ts';
 import { Home } from './Home.tsx';
 
@@ -17,6 +17,8 @@ export function RouteView({ route }: { route: Route }) {
       return <ProjectsView />;
     case 'skills':
       return <SkillsView />;
+    case 'education':
+      return <EducationView />;
     case 'chapters':
       return route.chapter ? <ChapterView id={route.chapter} /> : <ChapterMap />;
     case 'resume':

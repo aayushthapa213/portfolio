@@ -61,13 +61,13 @@
     @apply grid gap-6 border-t border-hairline pt-8 pb-16 sm:pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12;
   }
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center border border-hairline px-5 py-2 font-medium text-ink transition-colors hover:border-ink aria-disabled:cursor-default aria-disabled:text-stone;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center border border-hairline px-5 py-2 text-body font-medium text-ink transition-colors hover:border-ink aria-disabled:cursor-default aria-disabled:text-stone;
   }
   .btn-primary {
     @apply border-ink bg-ink text-void hover:border-ember hover:bg-ember;
   }
   .nav-link {
-    @apply flex min-h-11 items-center border-b border-transparent px-3 text-sm text-stone hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink;
+    @apply flex min-h-11 items-center border-b border-transparent px-3 text-body text-stone hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink;
   }
   .link {
     @apply text-ink underline decoration-stone underline-offset-4 hover:decoration-ink;
@@ -107,6 +107,70 @@
     font-weight: 300;
     font-variation-settings: 'opsz' 72;
   }
+  /* The landing: Kiri is pinned in a sticky stage; the sections pass over it. */
+  .landing {
+    @apply relative;
+  }
+  .kiri-stage {
+    @apply pointer-events-none absolute inset-x-0 top-0 z-[1];
+    height: 100svh;
+  }
+  .kiri-box {
+    @apply absolute left-1/2 -translate-x-1/2;
+    top: 11svh;
+    width: min(60vw, 15rem);
+    aspect-ratio: 460 / 540;
+  }
+  .kiri-still,
+  .kiri-live {
+    @apply absolute transition-opacity duration-500 ease-out;
+  }
+  .kiri-still {
+    @apply inset-0 size-full object-contain;
+  }
+  .kiri-still.is-hidden {
+    opacity: 0;
+  }
+  .kiri-float {
+    animation: kiri-float 6s ease-in-out infinite;
+  }
+  .kiri-live {
+    inset: -25%;
+    opacity: 0;
+  }
+  .kiri-live[data-ready='true'] {
+    opacity: 1;
+  }
+  .landing-hero {
+    @apply relative flex min-h-svh flex-col justify-end overflow-hidden;
+  }
+  .landing-cave {
+    @apply absolute inset-0 z-0 size-full object-cover;
+  }
+  .landing-scrim {
+    @apply absolute inset-x-0 bottom-0 z-0 h-3/4;
+    background: linear-gradient(transparent, #111722 85%);
+  }
+  .landing-front,
+  .landing-body {
+    @apply relative z-[2];
+  }
+  .hero-name {
+    letter-spacing: -0.03em;
+    font-variation-settings: 'opsz' 72;
+  }
+  @media (min-width: 768px) {
+    .kiri-stage {
+      @apply sticky;
+      height: 100dvh;
+      margin-bottom: -100dvh;
+    }
+    .kiri-box {
+      top: 7dvh;
+      width: min(30vw, 24rem);
+    }
+  }
+
   .rise {
     animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     animation-delay: calc(var(--rise, 0) * 80ms);
@@ -149,6 +213,12 @@
   }
   .cv-line {
     @apply mt-3 text-sm text-stone;
+  }
+}
+
+@keyframes kiri-float {
+  50% {
+    transform: translateY(-0.75rem);
   }
 }
 

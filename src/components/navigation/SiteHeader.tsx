@@ -1,16 +1,16 @@
 import { useEffect, useRef } from 'react';
+import { SoundSlot } from './SoundSlot.tsx';
 import { uiStore, useUi } from '../../stores/uiStore.ts';
 import type { Route } from '../../utils/nav.ts';
 
 const NAV_ITEMS = [
-  { view: 'projects', label: 'Projects' },
-  { view: 'skills', label: 'Skills & Background' },
-  { view: 'chapters', label: 'Chapter Map' },
-  { view: 'resume', label: 'Résumé' },
-  { view: 'contact', label: 'Contact' },
+  { view: 'projects', label: 'Projects', section: 'home-projects' },
+  { view: 'skills', label: 'Skills', section: 'home-skills' },
+  { view: 'education', label: 'Education', section: 'home-education' },
+  { view: 'contact', label: 'Contact', section: 'home-contact' },
 ] as const;
 
-/** On the landing page the header floats over the hero and shows where I am instead of my name. */
+/** On the landing page the header floats over the hero; its left side is deliberately empty. */
 export function SiteHeader({ route }: { route: Route }) {
   const open = useUi((s) => s.menuOpen);
   const button = useRef<HTMLButtonElement>(null);
@@ -27,28 +27,40 @@ export function SiteHeader({ route }: { route: Route }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  /** On the landing page the links scroll to their section; elsewhere they are the usual routes. */
+  const follow = (e: React.MouseEvent, section: string) => {
+    uiStore.getState().setMenuOpen(false);
+    const target = home && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey ? document.getElementById(section) : null;
+    if (!target) return;
+    e.preventDefault();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    target.focus({ preventScroll: true });
+  };
+
   const place = home ? 'absolute inset-x-0 top-0' : 'sticky top-0 border-b border-hairline bg-void';
   return (
-    <header className={`site-header z-20 ${place} ${open ? 'max-lg:bg-void' : ''}`}>
+    <header className={`site-header z-30 ${place} ${open ? 'max-lg:bg-void' : ''}`}>
       <div className="wrap flex flex-wrap items-center justify-between gap-x-6">
         {home ? (
-          <p className="meta flex min-h-16 min-w-0 flex-1 items-center">Kathmandu · BCA, final semester</p>
+          <span className="mr-auto" aria-hidden="true" />
         ) : (
-          <a href="#" className="mr-auto flex min-h-16 items-center font-display text-xl">
+          <a href="#" className="mr-auto flex min-h-16 items-center font-display text-body">
             Aayush Thapa
           </a>
         )}
+        <SoundSlot className="order-2 lg:order-3" />
         <button
           ref={button}
           type="button"
-          className="-mr-3 min-h-11 cursor-pointer px-3 text-sm font-medium lg:hidden"
+          className="order-3 -mr-3 min-h-11 cursor-pointer px-3 text-body font-medium lg:hidden"
           aria-expanded={open}
           aria-controls="site-nav"
           onClick={() => uiStore.getState().setMenuOpen(!open)}
         >
           Menu
         </button>
-        <nav id="site-nav" aria-label="Main" className={`${open ? 'block' : 'hidden'} w-full lg:block lg:w-auto`}>
+        <nav id="site-nav" aria-label="Main" className={`order-4 lg:order-2 ${open ? 'block' : 'hidden'} w-full lg:block lg:w-auto`}>
           <ul className="-mx-3 flex flex-col pb-3 lg:flex-row lg:pb-0">
             {NAV_ITEMS.map((item) => (
               <li key={item.view}>
@@ -56,7 +68,7 @@ export function SiteHeader({ route }: { route: Route }) {
                   href={`#${item.view}`}
                   className="nav-link"
                   aria-current={route.view === item.view ? 'page' : undefined}
-                  onClick={() => uiStore.getState().setMenuOpen(false)}
+                  onClick={(e) => follow(e, item.section)}
                 >
                   {item.label}
                 </a>

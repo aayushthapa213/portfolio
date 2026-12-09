@@ -23,15 +23,14 @@ const go = (hash: string) => {
 };
 
 describe('shell', () => {
-  it('shows the name and the five fast-lane destinations', () => {
+  it('shows the name and the four fast-lane destinations', () => {
     render(<App />);
-    expect(h1s().map((h) => h.textContent)).toEqual(['Hi, I’m Aayush.']);
+    expect(h1s().map((h) => h.textContent)).toEqual(['Aayush Thapa']);
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Projects', '#projects'],
-      ['Skills & Background', '#skills'],
-      ['Chapter Map', '#chapters'],
-      ['Résumé', '#resume'],
+      ['Skills', '#skills'],
+      ['Education', '#education'],
       ['Contact', '#contact'],
     ]);
     expect(screen.getByRole('link', { name: 'Enter the world' }).getAttribute('href')).toBe('#chapters');
@@ -64,7 +63,7 @@ describe('shell', () => {
     const trigger = screen.getByRole('link', { name: /Open case study.*lamjung-drop/ });
     await user.click(trigger);
     expect(await screen.findByRole('dialog')).toBeTruthy();
-    expect(h1s()[0]!.textContent).toBe('Hi, I’m Aayush.');
+    expect(h1s()[0]!.textContent).toBe('Aayush Thapa');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(location.hash).toBe('');
@@ -118,6 +117,7 @@ describe('shell', () => {
     '',
     '#projects',
     '#skills',
+    '#education',
     '#chapters',
     ...content.chapters.map((c) => `#chapters/${c.id}`),
     '#resume',

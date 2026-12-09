@@ -501,7 +501,7 @@ describe('full-screen exploration', () => {
     expect(page().contains(stage())).toBe(false);
     expect(document.documentElement.style.overflow).toBe('hidden');
     expect(document.activeElement).toBe(stage());
-    expect(screen.getByRole('heading', { level: 1, hidden: true }).textContent).toBe('Hi, I’m Aayush.');
+    expect(screen.getByRole('heading', { level: 1, hidden: true }).textContent).toBe('Aayush Thapa');
   });
 
   it.each([
