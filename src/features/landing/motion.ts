@@ -58,7 +58,7 @@ export function startMotion(root: HTMLElement, opts: MotionOptions = {}): () => 
         if (!next) return;
         ScrollTrigger.create({
           trigger: next,
-          start: 'top 62%',
+          start: 'top 42%',
           onEnter: () => card.classList.add('is-under'),
           onLeaveBack: () => card.classList.remove('is-under'),
         });

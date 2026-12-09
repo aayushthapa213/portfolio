@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { KIRI_POINTS } from './loaderPoints.ts';
 import { landingStore, markIntroSeen, useLanding } from './landingStore.ts';
 
-const MIN = 1400;
+const MIN = 1600;
 const CAP = 2500;
 
 const decode = () => {
   const raw = atob(KIRI_POINTS);
-  return Array.from({ length: raw.length / 2 }, (_, i) => [raw.charCodeAt(i * 2) / 255, raw.charCodeAt(i * 2 + 1) / 255] as const);
+  const list = Array.from({ length: raw.length / 2 }, (_, i) => [raw.charCodeAt(i * 2) / 255, raw.charCodeAt(i * 2 + 1) / 255] as const);
+  // Centre the outline on its own extent, so the horn does not pull the shape off to one side.
+  const xs = list.map((p) => p[0]);
+  const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+  return list.map(([x, y]) => [x - mid + 0.5, y] as const);
 };
-const ease = (t: number) => 1 - (1 - t) ** 3;
 
 /**
  * The full-screen intro: warm particles gather into Kiri while a counter runs. It lives in the initial bundle
@@ -45,15 +48,23 @@ export function Loader() {
       const timeP = Math.min(el_ / MIN, 1);
       const finish = (readyRef.current && el_ >= MIN) || el_ >= CAP;
       if (finish && !doneAt) doneAt = now;
-      const shown = finish ? 100 : Math.min(99, Math.floor(ease(timeP) * 99));
+      const shown = finish ? 100 : Math.min(99, Math.floor(timeP * 99));
       if (counter.current) counter.current.textContent = String(shown).padStart(2, '0');
-      const p = ease(finish ? 1 : timeP);
+      // The shape is whole by about 60%; the rest of the run is a warm glow before the hand-off.
+      const p = finish ? 1 : 1 - (1 - Math.min(1, shown / 58)) ** 2;
+      const glow = Math.max(0, (shown - 58) / 42);
       const h = Math.min(innerHeight * 0.5, 460) * dpr;
       const cx = (innerWidth * dpr) / 2;
       const top = innerHeight * dpr * 0.5 - h / 2;
       ctx.clearRect(0, 0, el.width, el.height);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = 'rgba(255,176,102,0.85)';
+      ctx.fillStyle = `rgba(255,${176 + 50 * glow | 0},${102 + 70 * glow | 0},${0.8 + 0.2 * glow})`;
+      const halo = ctx.createRadialGradient(cx, top + h * 0.55, 0, cx, top + h * 0.55, h * 0.8);
+      halo.addColorStop(0, `rgba(255,150,70,${0.22 * glow})`);
+      halo.addColorStop(1, 'rgba(255,150,70,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, el.width, el.height);
+      ctx.fillStyle = `rgba(255,${176 + 50 * glow | 0},${102 + 70 * glow | 0},${0.8 + 0.2 * glow})`;
       pts.forEach(([x, y], i) => {
         const [a, b, c] = from[i]!;
         const tx = cx + (x - 0.5) * h;
@@ -62,7 +73,7 @@ export function Loader() {
         const sy = el.height * b;
         const drift = (1 - p) * Math.sin(now / 400 + c * 9) * 14 * dpr;
         ctx.beginPath();
-        ctx.arc(sx + (tx - sx) * p + drift, sy + (ty - sy) * p, (1.2 + c * 1.8) * dpr, 0, 6.283);
+        ctx.arc(sx + (tx - sx) * p + drift, sy + (ty - sy) * p, (1.1 + c * 1.1 + glow * 0.9) * dpr, 0, 6.283);
         ctx.fill();
       });
       if (doneAt && now - doneAt > 250) {
@@ -84,6 +95,18 @@ export function Loader() {
     landingStore.setState({ intro: 'done' });
   };
 
+  // The hard cap does not depend on the animation frame, the canvas, a transition event or the model: whatever
+  // has happened by CAP, the intro begins to leave, and it is gone a third of a second later.
+  useEffect(() => {
+    const cap = setTimeout(() => setLeaving(true), CAP);
+    return () => clearTimeout(cap);
+  }, []);
+  useEffect(() => {
+    if (!leaving) return;
+    const gone = setTimeout(end, 340);
+    return () => clearTimeout(gone);
+  }, [leaving]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && end();
     document.addEventListener('keydown', onKey);
@@ -96,7 +119,7 @@ export function Loader() {
       aria-label="Loading"
       onClick={end}
       onTransitionEnd={() => leaving && end()}
-      className="fixed inset-0 z-[70] bg-void transition-opacity duration-500 ease-out"
+      className="fixed inset-0 z-[70] bg-void transition-opacity duration-300 ease-out"
       style={{ opacity: leaving ? 0 : 1, pointerEvents: leaving ? 'none' : 'auto' }}
     >
       <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />

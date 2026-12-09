@@ -129,10 +129,12 @@ export default function KiriCanvas({ host, onReady, onLost }: { host: HTMLElemen
       }}
       aria-hidden="true"
     >
-      <ambientLight intensity={1.1} color="#ffe9d2" />
-      <directionalLight position={[-2.5, 2.5, 3]} intensity={2.2} color="#ffd9b0" />
-      <directionalLight position={[3, 1, -2]} intensity={1.4} color="#e5a070" />
-      <pointLight position={[0.4, 0.2, 2]} intensity={3} color="#ffc99a" distance={6} />
+      <ambientLight intensity={0.85} color="#ffe9d2" />
+      {/* A warm key from the front left and a stronger amber rim from behind, so Kiri keeps an edge of light on dark ground. */}
+      <directionalLight position={[-2.5, 2.5, 3]} intensity={2} color="#ffd9b0" />
+      <directionalLight position={[3, 1.5, -2.5]} intensity={3.2} color="#ff9a4a" />
+      <directionalLight position={[-3, 0.5, -2]} intensity={1.4} color="#ff8a50" />
+      <pointLight position={[0.4, 0.2, 2]} intensity={2.4} color="#ffc99a" distance={6} />
       <Kiri onFrame={onReady} />
       <Driver host={host} />
     </Canvas>
