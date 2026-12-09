@@ -33,7 +33,7 @@ describe('shell', () => {
       ['Education', '#education'],
       ['Contact', '#contact'],
     ]);
-    expect(screen.getByRole('link', { name: 'Enter the world' }).getAttribute('href')).toBe('#chapters');
+    expect(screen.getAllByRole('link', { name: 'Enter the world' })[0]!.getAttribute('href')).toBe('#chapters');
   });
 
   it('opens a case study and closes it with Esc, returning focus to the trigger', async () => {
