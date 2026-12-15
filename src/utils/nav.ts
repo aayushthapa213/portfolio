@@ -7,7 +7,9 @@
  *   #resume            #resume/print
  *   #contact
  *   #journey           the full-screen 3D journey; shows the 2D Prologue when 3D is not available
+ *   #journey/PLACE     the journey at a semantic place (data/places.ts), e.g. #journey/skills, #journey/project:buildmypc
  */
+import { isPlaceId } from '../data/places.ts';
 import { CHAPTER_IDS, type ChapterId } from '../data/types.ts';
 
 export type Route =
@@ -18,7 +20,7 @@ export type Route =
   | { view: 'chapters'; chapter: ChapterId | null }
   | { view: 'resume'; print: boolean }
   | { view: 'contact' }
-  | { view: 'journey' };
+  | { view: 'journey'; place: string | null };
 
 export const HASH_EVENT = 'fa:hash';
 
@@ -35,8 +37,9 @@ export function parseHash(hash: string): Route {
     case 'skills':
     case 'education':
     case 'contact':
-    case 'journey':
       return { view };
+    case 'journey':
+      return { view, place: sub && isPlaceId(sub) ? sub : null };
     default:
       return { view: 'home' };
   }
@@ -71,9 +74,9 @@ export function closeProject(): void {
 }
 
 /** Enters the 3D journey as its own history entry, so Back leaves it. */
-export function openWorld(): void {
+export function openWorld(place?: string): void {
   closing = false;
-  history.pushState({ faWorld: true }, '', '#journey');
+  history.pushState({ faWorld: true }, '', place ? `#journey/${place}` : '#journey');
   announce();
 }
 

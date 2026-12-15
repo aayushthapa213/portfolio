@@ -1,7 +1,11 @@
-/** State shared by the 2D views and the 3D scene: chapter, intro, sound, quality, mode and 2D fallback. */
+/** State shared by the 2D views and the 3D scene: chapter, journey, quality, mode and 2D fallback. */
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
+import { stopIdForPlace, placeForStop } from '../data/places.ts';
 import type { ChapterId } from '../data/types.ts';
+import { chapterHash, openWorld, replaceHash } from '../utils/nav.ts';
+import { cameraReducer, journeyReducer, startJourney, STOPS, stopForChapter, type CameraAction, type Journey } from '../experience/cameraStops.ts';
+import { loadedScene } from '../experience/scene/registry.ts';
 
 export type Quality = 'high' | 'balanced' | 'lite';
 /** 0 = no WebGL, or a software renderer. */
@@ -13,8 +17,6 @@ export type Notice = 'unavailable' | 'context-lost' | 'load-failed';
 export interface ExperienceState {
   chapter: ChapterId;
   introDone: boolean;
-  /** Muted by default. There is no audio yet. */
-  muted: boolean;
   quality: Quality;
   tier: Tier;
   reducedMotion: boolean;
@@ -34,12 +36,34 @@ export interface ExperienceState {
   setSceneReady(ready: boolean): void;
   setChapter(chapter: ChapterId): void;
   setIntroDone(done: boolean): void;
-  setMuted(muted: boolean): void;
+  /** Where the visitor is in the world. Input (gestures, buttons, later voice) only ever calls the methods below. */
+  journey: Journey;
+  /** Starts a visit at a stop index (a deep link, or 0). */
+  beginJourney(stop: number): void;
+  /** Applies a camera action. `instant` cuts instead of fading between scenes. */
+  move(action: CameraAction & { instant?: boolean }): void;
+  /** The scene swap finished. */
+  settle(): void;
+  /** A semantic place id (see data/places.ts). Unknown ids return false and change nothing. */
+  goToStop(place: string, opts?: { instant?: boolean }): boolean;
+  goToChapter(id: ChapterId, opts?: { instant?: boolean }): boolean;
+  stepStop(dir: 'next' | 'previous', opts?: { instant?: boolean }): void;
+  /** A small read-only picture of the world for a brain to describe or act on. */
+  snapshot(): WorldSnapshot;
   setQuality(quality: Quality): void;
 }
 
+export interface WorldSnapshot {
+  mode: ViewMode;
+  /** Public place id for the current stop, null on the landing. */
+  place: string | null;
+  stopIndex: number;
+  stopCount: number;
+  chapter: ChapterId;
+  transitioning: boolean;
+}
+
 const QUALITY_KEY = 'fa:quality';
-const MUTED_KEY = 'fa:muted';
 const FALLBACK_KEY = 'fa:fallback2d';
 
 type Reader = Pick<Storage, 'getItem'> | undefined;
@@ -77,8 +101,6 @@ export function readSavedQuality(storage: Reader = safeStorage()): Quality | nul
 
 export const saveQuality = (q: Quality, storage?: Writer) => write(QUALITY_KEY, q, storage);
 
-export const readSavedMuted = (storage: Reader = safeStorage()): boolean => read(MUTED_KEY, storage) !== 'false';
-
 function safeSession(): Storage | undefined {
   try {
     return typeof sessionStorage === 'undefined' ? undefined : sessionStorage;
@@ -93,10 +115,50 @@ export const readSavedFallback = (storage: Reader = safeSession()): boolean => r
 export const allows3d = (quality: Quality, tier: Tier, fallback2d: boolean): boolean =>
   quality !== 'lite' && tier > 0 && !fallback2d;
 
-export const experienceStore = createStore<ExperienceState>((set) => ({
+export const experienceStore = createStore<ExperienceState>((set, get) => ({
+  journey: startJourney(0),
+  beginJourney: (stop) => set({ journey: startJourney(Math.min(STOPS.length - 1, Math.max(0, stop))) }),
+  // Reduced motion cuts, except to a scene still downloading: that one waits behind the threshold.
+  move: (action) =>
+    set((s) => {
+      const next = STOPS[cameraReducer(s.journey.stop, action)]!.scene;
+      const instant = action.instant ?? (s.reducedMotion && loadedScene(next) !== undefined);
+      return { journey: journeyReducer(s.journey, { ...action, instant }) };
+    }),
+  settle: () => set((s) => ({ journey: journeyReducer(s.journey, { type: 'swap' }) })),
+  goToStop: (place, opts) => {
+    const id = stopIdForPlace(place);
+    const index = id ? STOPS.findIndex((st) => st.id === id) : -1;
+    if (index < 0) return false;
+    const s = get();
+    if (s.mode === '3d') s.move({ type: 'goto', index, instant: opts?.instant });
+    else {
+      s.beginJourney(index);
+      if (s.canRender3d) openWorld(place);
+      else replaceHash(chapterHash(STOPS[index]!.chapter));
+    }
+    return true;
+  },
+  goToChapter: (id, opts) => {
+    const index = stopForChapter(id);
+    if (index === null) return false;
+    const place = placeForStop(STOPS[index]!.id, STOPS.map((st) => st.id));
+    return get().goToStop(place, opts);
+  },
+  stepStop: (dir, opts) => get().move({ type: dir, instant: opts?.instant }),
+  snapshot: () => {
+    const { mode, journey, chapter } = get();
+    return {
+      mode,
+      place: mode === '3d' ? placeForStop(STOPS[journey.stop]!.id, STOPS.map((st) => st.id)) : null,
+      stopIndex: journey.stop,
+      stopCount: STOPS.length,
+      chapter,
+      transitioning: journey.stop !== journey.shown,
+    };
+  },
   chapter: 'prologue',
-  introDone: true, // there is no intro yet
-  muted: true,
+  introDone: true,
   quality: 'balanced',
   tier: 0,
   reducedMotion: false,
@@ -115,10 +177,6 @@ export const experienceStore = createStore<ExperienceState>((set) => ({
   setSceneReady: (sceneReady) => set({ sceneReady }),
   setChapter: (chapter) => set({ chapter }),
   setIntroDone: (introDone) => set({ introDone }),
-  setMuted: (muted) => {
-    write(MUTED_KEY, String(muted));
-    set({ muted });
-  },
   setQuality: (quality) => {
     saveQuality(quality);
     set((s) => {

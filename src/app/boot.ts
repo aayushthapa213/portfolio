@@ -1,5 +1,5 @@
 /** Capability detection. Decides whether the 3D journey is offered; the page always starts in 2D. */
-import { allows3d, experienceStore, readSavedFallback, readSavedMuted, readSavedQuality, type Quality, type Tier } from '../stores/experienceStore.ts';
+import { allows3d, experienceStore, readSavedFallback, readSavedQuality, type Quality, type Tier } from '../stores/experienceStore.ts';
 
 export interface GpuSignals {
   webgl2: boolean;
@@ -75,7 +75,6 @@ export function boot(): () => void {
     tier,
     fallback2d,
     quality,
-    muted: readSavedMuted(),
     reducedMotion: mq.matches,
     canRender3d: allows3d(quality, tier, fallback2d),
   });

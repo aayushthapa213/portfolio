@@ -1,20 +1,23 @@
 /** The lazy 3D chunk: one canvas, the active scene and its HTML controls. */
 import { ContactShadows, useGLTF } from '@react-three/drei';
 import { addAfterEffect, Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgXToneMapping, SRGBColorSpace } from 'three';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
-import { openProject } from '../utils/nav.ts';
-import { cameraReducer, journeyReducer, startJourney, STOPS, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
+import { uiStore } from '../stores/uiStore.ts';
+import { placeForStop } from '../data/places.ts';
+import { openProject, replaceHash } from '../utils/nav.ts';
+import { STOPS, type CameraAction, type SceneId, type Vec3 } from './cameraStops.ts';
 import { onContextLost } from './contextLoss.ts';
 import { JourneyHud, type Panel } from './JourneyHud.tsx';
 import { CARDS } from './StoryCard.tsx';
 import { mark } from './perf.ts';
 import { CameraRig } from './scene/CameraRig.tsx';
-import { Kiri } from './scene/Kiri.tsx';
-import { kiriUrl } from './scene/KiriModel.tsx';
+import { preloadRobot } from './robot/RobotModel.tsx';
+import { Robot } from './scene/Robot.tsx';
+import { useWorldNavigation } from './useWorldNavigation.ts';
 import { Ticker } from './scene/Ticker.tsx';
-import { loadedScene, loadScene, modelsToPrefetch, neighbourScenes } from './scene/registry.ts';
+import { loadScene, modelsToPrefetch, neighbourScenes } from './scene/registry.ts';
 import { useScene } from './scene/useScene.ts';
 import { renderBudget } from './tiers.ts';
 
@@ -35,8 +38,8 @@ const FADE_MS = 550;
 /** Only the scenes without a baked floor get a live contact shadow; another pass would darken a baked one twice. */
 const SHADOW_AT: Partial<Record<SceneId, Vec3>> = { prologue: [1.5, 0.05, -2], valley: [0, 0.05, 1] };
 
-/** Kiri is smaller indoors. */
-const KIRI_SCALE: Partial<Record<SceneId, number>> = { gallery: 0.6, workshop: 0.6, chamber: 0.7, finale: 0.8 };
+/** The robot is smaller indoors. */
+const COMPANION_SCALE: Partial<Record<SceneId, number>> = { gallery: 0.6, workshop: 0.6, chamber: 0.7, finale: 0.8 };
 
 /** Reports the first drawn frame, so the veil can lift. `useFrame` runs before a draw, the after-effect once it is done. */
 function SceneReady() {
@@ -82,7 +85,7 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
   }, [ready]);
   const reducedMotion = useExperience((s) => s.reducedMotion);
   const budget = renderBudget(quality);
-  const [journey, send] = useReducer(journeyReducer, startJourney(0));
+  const journey = useExperience((s) => s.journey);
   const [panel, setPanel] = useState<Panel>(null);
   /** The exhibit under the pointer or holding focus; otherwise the one the camera is at. */
   const [pointed, setPointed] = useState<string | null>(null);
@@ -92,24 +95,25 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
 
   const highlight = pointed ?? STOPS[stop]!.exhibit ?? null;
 
-  // Entering 3D starts the model download beside the scene build, with the same loader options as KiriModel.
-  useState(() => useGLTF.preload(kiriUrl(), false, true));
+  // Entering 3D starts the model download beside the scene build, with the same loader options as RobotModel.
+  useState(() => preloadRobot());
 
-  // Reduced motion cuts, except to a scene still downloading: that one waits behind the threshold.
-  const dispatch = useCallback(
-    (action: CameraAction) => {
-      const next = STOPS[cameraReducer(stop, action)]!.scene;
-      send({ ...action, instant: reducedMotion && loadedScene(next) !== undefined });
-    },
-    [stop, reducedMotion],
-  );
+  // Every input (buttons, keys, gestures, later voice) goes through the store; it decides cut or fade.
+  const dispatch = useCallback((action: CameraAction) => experienceStore.getState().move(action), []);
+  const sentinel = useWorldNavigation(() => caseStudyOpen || uiStore.getState().menuOpen);
+
+  // The address follows the visitor, without adding history entries, so Back still leaves the world in one press.
+  useEffect(() => {
+    const hash = `#journey/${placeForStop(STOPS[stop]!.id, STOPS.map((s) => s.id))}`;
+    if (location.hash !== hash) replaceHash(hash);
+  }, [stop]);
 
   useEffect(() => {
     if (stop === shown) return;
     let cancelled = false;
     const faded = new Promise((done) => window.setTimeout(done, reducedMotion ? 0 : FADE_MS));
     Promise.all([loadScene(STOPS[stop]!.scene), faded]).then(
-      () => !cancelled && send({ type: 'swap' }),
+      () => !cancelled && experienceStore.getState().settle(),
       (error: Error) => !cancelled && fail(error),
     );
     return () => void (cancelled = true);
@@ -125,17 +129,18 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
   // "Continue in 2D" opens the chapter of the current shot.
   useEffect(() => experienceStore.getState().setChapter(STOPS[stop]!.chapter), [stop]);
 
-  // Story cards belong to their shot (Kiri and the map carry over). Under a case study only a card with project
+  // Story cards belong to their shot (the guide and the map carry over). Under a case study only a card with project
   // links stays, so that focus can return to the link that opened it.
   // The last shot opens the finale's links by itself: it is where a visitor is most likely to leave from.
-  useEffect(() => setPanel((p) => (p === 'map' || p === 'kiri' || p === 'menu' ? p : STOPS[stop]!.id === 'finale_1' ? 'finale' : null)), [stop]);
+  useEffect(() => setPanel((p) => (p === 'map' || p === 'guide' || p === 'menu' ? p : STOPS[stop]!.id === 'finale_1' ? 'finale' : null)), [stop]);
   useEffect(() => setPointed(null), [stop]);
   useEffect(() => {
-    if (caseStudyOpen) setPanel((p) => (p && p !== 'kiri' && p !== 'map' && p !== 'menu' && CARDS[p].links ? p : null));
+    if (caseStudyOpen) setPanel((p) => (p && p !== 'guide' && p !== 'map' && p !== 'menu' && CARDS[p].links ? p : null));
   }, [caseStudyOpen]);
 
   return (
     <>
+      <div ref={sentinel} hidden />
       {/* Decorative and not focusable: the HTML controls carry every interaction. */}
       <div className="absolute inset-0" aria-hidden="true">
         {/* Antialiasing is fixed when the context is created, so a quality change needs a new canvas. */}
@@ -150,7 +155,7 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
           <CameraRig journey={journey} reducedMotion={reducedMotion} />
           {/* Only the active scene is mounted; leaving it disposes its geometry and materials. */}
           {Scene && <Scene onCard={setPanel} onOpen={openProject} highlight={highlight} onHighlight={setPointed} />}
-          <Kiri at={STOPS[shown]!.kiri} scale={KIRI_SCALE[scene] ?? 1} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('kiri')} />
+          <Robot at={STOPS[shown]!.companion} scale={COMPANION_SCALE[scene] ?? 1} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('guide')} />
           {Scene && SHADOW_AT[scene] && budget.contactShadow && (
             <ContactShadows key={scene} position={SHADOW_AT[scene]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
           )}

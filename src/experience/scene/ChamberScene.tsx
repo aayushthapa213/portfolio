@@ -47,7 +47,7 @@ function PrimitiveChamberScene({ onCard }: Pick<SceneProps, 'onCard'>) {
   );
 }
 
-/** Lights only Kiri: the chamber is baked. */
+/** Lights only the guide robot: the chamber is baked. */
 function BakedAtmosphere() {
   return (
     <>

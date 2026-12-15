@@ -175,7 +175,7 @@ function PrimitiveValleyScene({ onCard }: Pick<SceneProps, 'onCard'>) {
 /** Horizon haze of the bake after tone mapping (printed by tools/blender/env_export.py). */
 const BAKE_HAZE = '#bbb7b6';
 
-/** Lights only Kiri and the loose props; the sun matches the bake, the fog the baked horizon haze. */
+/** Lights only the guide robot and the loose props; the sun matches the bake, the fog the baked horizon haze. */
 function BakedAtmosphere() {
   return (
     <>

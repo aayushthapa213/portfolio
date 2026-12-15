@@ -98,7 +98,7 @@ function PrimitiveHorizonScene() {
   );
 }
 
-/** Lights only Kiri and the instanced pines, tufts and rocks; the land and water are baked. */
+/** Lights only the guide robot and the instanced pines, tufts and rocks; the land and water are baked. */
 function BakedAtmosphere() {
   return (
     <>

@@ -99,7 +99,7 @@ function PrimitiveGalleryScene(props: Omit<BayProps, 'bays'>) {
   );
 }
 
-/** Lights only Kiri and the glass: everything else in the hall is baked. */
+/** Lights only the guide robot and the glass: everything else in the hall is baked. */
 function BakedAtmosphere() {
   return (
     <>

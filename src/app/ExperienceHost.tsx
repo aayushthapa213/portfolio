@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LoadingVeil } from '../components/overlays/LoadingVeil.tsx';
+import { stopIdForPlace } from '../data/places.ts';
+import { STOPS } from '../experience/cameraStops.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { chapterHash, closeWorld, replaceHash, type Route } from '../utils/nav.ts';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
@@ -36,6 +38,9 @@ export function ExperienceHost({ route, open, covered }: Props) {
   const ready = useExperience((s) => s.sceneReady);
   const stage = useRef<HTMLElement>(null);
   const { view } = route;
+  const place = route.view === 'journey' ? route.place : null;
+  /** The visit has been pointed at its first stop (0, or the place in a deep link) before the canvas mounts. */
+  const [begun, setBegun] = useState(false);
 
   // #journey asks for 3D; where it is not allowed, the store keeps 2D and says why.
   useEffect(() => {
@@ -45,8 +50,17 @@ export function ExperienceHost({ route, open, covered }: Props) {
 
   useEffect(() => {
     // Focus goes into the world, so its keys work at once.
-    if (open) stage.current?.focus({ preventScroll: true });
-    else experienceStore.getState().exit3d();
+    if (open) {
+      const id = place ? stopIdForPlace(place) : null;
+      const index = id ? STOPS.findIndex((s) => s.id === id) : -1;
+      experienceStore.getState().beginJourney(Math.max(index, 0));
+      setBegun(true);
+      stage.current?.focus({ preventScroll: true });
+    } else {
+      setBegun(false);
+      experienceStore.getState().exit3d();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the moment the world opens matters
   }, [open]);
 
   if (!open) return null;
@@ -54,7 +68,7 @@ export function ExperienceHost({ route, open, covered }: Props) {
     <section ref={stage} data-stage tabIndex={-1} aria-label="3D journey" aria-busy={!ready} className="stage" inert={covered}>
       <ErrorBoundary onError={() => experienceStore.getState().fail3d('load-failed')}>
         <Suspense fallback={<EscapeWhileLoading />}>
-          <ExperienceCanvas caseStudyOpen={covered} onExit={closeWorld} />
+          {begun && <ExperienceCanvas caseStudyOpen={covered} onExit={closeWorld} />}
         </Suspense>
       </ErrorBoundary>
       {!ready && <LoadingVeil onContinue={continueIn2d} />}

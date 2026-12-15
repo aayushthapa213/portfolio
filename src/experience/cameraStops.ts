@@ -18,8 +18,8 @@ export interface Stop extends Pose {
   title: string;
   /** Read out and shown with the shot; the HTML equivalent of what the camera frames. */
   caption: string;
-  /** Where Kiri waits for this shot. */
-  kiri: Vec3;
+  /** Where the guide robot waits for this shot. */
+  companion: Vec3;
   /** Story cards offered at this shot. */
   cards?: readonly CardId[];
   /** The project exhibited at this shot. */
@@ -46,7 +46,7 @@ function exhibitStop({ slug, caption }: (typeof EXHIBITS)[number], i: number): S
   return {
     id: `gallery_${i + 1}`, scene: 'gallery', chapter: 'creations', title: `Exhibit ${i + 1}`, caption, exhibit: slug,
     position: [side * 0.25, 2.05, 1.9 - depth], target: [side * 2.72, 1.24, -depth - 0.02],
-    kiri: [side * 2.18, 1.05, -depth - 0.78],
+    companion: [side * 2.18, 1.05, -depth - 0.78],
   };
 }
 
@@ -55,22 +55,22 @@ const WORKSHOP: readonly Stop[] = [
   {
     id: 'workshop_0', scene: 'workshop', chapter: 'craft', title: 'The workshop',
     caption: 'A timber workshop with a long bench, shelves of books and a wall of pinned diagrams.',
-    position: [0.3, 2.35, 5.7], target: [-0.1, 1.2, -2], kiri: [0.9, 0.75, 1.4], cards: ['education'],
+    position: [0.3, 2.35, 5.7], target: [-0.1, 1.2, -2], companion: [0.9, 0.75, 1.4], cards: ['education'],
   },
   {
     id: 'workshop_1', scene: 'workshop', chapter: 'craft', title: 'The long bench',
     caption: 'A laptop, a notebook and a small prototype board under a warm lamp.',
-    position: [-1, 2.05, -0.35], target: [-1.7, 1.12, -3.3], kiri: [-0.2, 1.25, -2.45], cards: ['web'],
+    position: [-1, 2.05, -0.35], target: [-1.7, 1.12, -3.3], companion: [-0.2, 1.25, -2.45], cards: ['web'],
   },
   {
     id: 'workshop_2', scene: 'workshop', chapter: 'craft', title: 'The diagram wall',
     caption: 'Pinned sheets of charts and linked shapes above a desk of sketches.',
-    position: [1.2, 1.95, -0.6], target: [2.55, 1.45, -3.8], kiri: [1.45, 1.2, -2.7], cards: ['data'],
+    position: [1.2, 1.95, -0.6], target: [2.55, 1.45, -3.8], companion: [1.45, 1.2, -2.7], cards: ['data'],
   },
   {
     id: 'workshop_3', scene: 'workshop', chapter: 'craft', title: 'The tool table',
     caption: 'Hand tools and a half-built frame, beside shelves of books.',
-    position: [-0.7, 2.15, 2.9], target: [-3.7, 1.2, 0.1], kiri: [-2.55, 1.2, -0.35], cards: ['tools'],
+    position: [-0.7, 2.15, 2.9], target: [-3.7, 1.2, 0.1], companion: [-2.55, 1.2, -0.35], cards: ['tools'],
   },
 ];
 
@@ -79,12 +79,12 @@ const CHAMBER: readonly Stop[] = [
   {
     id: 'chamber_0', scene: 'chamber', chapter: 'unmapped', title: 'The unmapped chamber',
     caption: 'A quiet stone chamber where slabs and rings float in cobalt and warm light.',
-    position: [0, 2.05, 5.4], target: [0, 1.75, -2], kiri: [0.95, 0.85, 1.2], cards: ['explorations'],
+    position: [0, 2.05, 5.4], target: [0, 1.75, -2], companion: [0.95, 0.85, 1.2], cards: ['explorations'],
   },
   {
     id: 'chamber_1', scene: 'chamber', chapter: 'unmapped', title: 'The open ring',
     caption: 'A great ring circles a warm light above a low stone dais.',
-    position: [1.7, 1.75, 2.6], target: [-0.1, 1.8, -2.8], kiri: [-0.9, 1, -1.35], cards: ['explorations'],
+    position: [1.7, 1.75, 2.6], target: [-0.1, 1.8, -2.8], companion: [-0.9, 1, -1.35], cards: ['explorations'],
   },
 ];
 
@@ -92,13 +92,13 @@ const CHAMBER: readonly Stop[] = [
 const HORIZON: readonly Stop[] = [
   {
     id: 'horizon_0', scene: 'horizon', chapter: 'horizon', title: 'The quiet horizon',
-    caption: 'A still mountain lake at twilight holds the reflection of a snow peak.',
-    position: [0, 2.7, 7], target: [0, 2, -30], kiri: [1.5, 0.78, 0.6], cards: ['interests'],
+    caption: 'A still mountain lake holds the reflection of a snow peak.',
+    position: [0, 2.7, 7], target: [0, 2, -30], companion: [1.5, 0.78, 0.6], cards: ['interests'],
   },
   {
     id: 'horizon_1', scene: 'horizon', chapter: 'horizon', title: 'The shore',
     caption: 'Plain coloured prayer flags hang above the water by the stone shore.',
-    position: [-3.2, 2, 0.5], target: [1, 2.1, -30], kiri: [-1.5, 0.74, -3.4], cards: ['interests'],
+    position: [-3.2, 2, 0.5], target: [1, 2.1, -30], companion: [-1.5, 0.74, -3.4], cards: ['interests'],
   },
 ];
 
@@ -107,12 +107,12 @@ const FINALE: readonly Stop[] = [
   {
     id: 'finale_0', scene: 'finale', chapter: 'finale', title: 'The meeting place',
     caption: 'A timber and stone pavilion stands on a ridge above the valley.',
-    position: [4.6, 2.9, 8.6], target: [-0.7, 1.9, -5], kiri: [1.2, 0.75, -0.2], cards: ['finale'],
+    position: [4.6, 2.9, 8.6], target: [-0.7, 1.9, -5], companion: [1.2, 0.75, -0.2], cards: ['finale'],
   },
   {
     id: 'finale_1', scene: 'finale', chapter: 'finale', title: 'The outlook',
     caption: 'From inside the pavilion, the valley runs to the snow peak in golden light.',
-    position: [0.2, 2.15, -1.1], target: [-0.2, 1.7, -20], kiri: [1.45, 0.78, -5], cards: ['finale'],
+    position: [0.2, 2.15, -1.1], target: [-0.2, 1.7, -20], companion: [1.45, 0.78, -5], cards: ['finale'],
   },
 ];
 
@@ -120,28 +120,28 @@ export const STOPS: readonly Stop[] = [
   {
     id: 'mouth', scene: 'prologue', chapter: 'prologue', title: 'The cavern mouth',
     caption: 'From inside the cave, the opening frames a sunlit valley.',
-    position: [-0.2, 2.3, 11], target: [0.2, 0.9, 0], kiri: [0.9, 0.62, -1.4],
+    position: [-0.2, 2.3, 11], target: [0.2, 0.9, 0], companion: [0.9, 0.62, -1.4],
   },
   {
     id: 'signal', scene: 'prologue', chapter: 'prologue', title: 'The signal',
-    caption: 'Kiri waits beside a warm red beacon at the threshold.',
-    position: [-0.5, 1.7, 3.4], target: [1.3, 1, -2], kiri: [0.9, 0.62, -1.4],
+    caption: 'A warm red beacon glows at the threshold.',
+    position: [-0.5, 1.7, 3.4], target: [1.3, 1, -2], companion: [0.9, 0.62, -1.4],
   },
   {
     id: 'valley', scene: 'valley', chapter: 'origins', title: 'The valley trail',
     caption: 'A sheltered valley. Two trail markers stand beside the path up to a terrace.',
-    position: [0, 3.4, 14], target: [0, 2.3, -4], kiri: [0.5, 0.45, -0.6], cards: ['origin', 'education'],
+    position: [0, 3.4, 14], target: [0, 2.3, -4], companion: [0.5, 0.45, -0.6], cards: ['origin', 'education'],
   },
   {
     id: 'terrace', scene: 'valley', chapter: 'origins', title: 'The observation terrace',
-    caption: 'On the terrace, a viewing instrument points toward the ridges.',
-    position: [1.4, 3.35, -8], target: [-0.2, 3, -26], kiri: [2.15, 1.5, -13.9], cards: ['interests'],
+    caption: 'From the terrace, the whole valley lies open to look over.',
+    position: [1.4, 3.35, -8], target: [-0.2, 3, -26], companion: [2.15, 1.5, -13.9], cards: ['interests'],
   },
   ...WORKSHOP,
   {
     id: 'gallery_0', scene: 'gallery', chapter: 'creations', title: 'The gallery',
     caption: 'A stone and timber hall cut into the mountain, with six exhibits along the walk.',
-    position: [0, 2.35, 6.6], target: [0, 1.35, -6], kiri: [0.75, 1.05, 2.4],
+    position: [0, 2.35, 6.6], target: [0, 1.35, -6], companion: [0.75, 1.05, 2.4],
   },
   ...EXHIBITS.map(exhibitStop),
   ...CHAMBER,
@@ -202,7 +202,7 @@ export interface KeyInput {
 }
 
 export interface KeyContext {
-  /** Focus is on or inside the 3D stage. Arrow keys and M work only then (WCAG 2.1.4). */
+  /** Focus is on or inside the 3D stage. Arrow and Page keys and M work only then (WCAG 2.1.4), so they never take over the page or a screen reader's browse mode. */
   inStage: boolean;
   /** Focus is in a form field or a dialog. */
   inField: boolean;
@@ -214,7 +214,7 @@ export function keyCommand(e: KeyInput, ctx: KeyContext): KeyCommand | null {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || ctx.inField || ctx.blocked) return null;
   if (e.key === 'Escape') return 'escape';
   if (!ctx.inStage) return null;
-  if (e.key === 'ArrowRight') return 'next';
-  if (e.key === 'ArrowLeft') return 'previous';
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') return 'next';
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') return 'previous';
   return e.key === 'm' || e.key === 'M' ? 'map' : null;
 }

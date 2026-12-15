@@ -1,4 +1,4 @@
-/** Where Kiri should look: x and y in -1..1, written by pointer events (sampled at about 30 Hz) and read per frame. */
+/** Where the robot should look: x and y in -1..1, written by pointer events (sampled at about 30 Hz) and read per frame. */
 export const look = { x: 0, y: 0, active: false, last: 0 };
 
 const STEP = 33;

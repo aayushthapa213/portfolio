@@ -4,16 +4,17 @@ import { TodoMark } from '../components/accessibility/Value.tsx';
 import { Settings } from '../components/navigation/Settings.tsx';
 import { BUILT_3D } from '../data/chapters.ts';
 import { content } from '../data/content.ts';
-import { linesFor } from '../data/kiri.ts';
+import { linesFor } from '../data/companion.ts';
 import { findProject, textOf } from '../data/select.ts';
 import type { ChapterId } from '../data/types.ts';
+import { experienceStore } from '../stores/experienceStore.ts';
 import { ProjectLink } from '../features/projects/ProjectLink.tsx';
 import { uiStore } from '../stores/uiStore.ts';
 import { chapterHash } from '../utils/nav.ts';
-import { EXHIBITS, keyCommand, STOPS, stopForChapter, type CameraAction, type CardId } from './cameraStops.ts';
+import { EXHIBITS, keyCommand, STOPS, type CameraAction, type CardId } from './cameraStops.ts';
 import { CARDS } from './StoryCard.tsx';
 
-export type Panel = 'kiri' | 'map' | 'menu' | CardId | null;
+export type Panel = 'guide' | 'map' | 'menu' | CardId | null;
 
 interface Props {
   stop: number;
@@ -46,10 +47,10 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
   const chapter = content.chapters.find((c) => c.id === shot.chapter)!;
   const exhibit = shot.exhibit ? findProject(content.projects, shot.exhibit) : undefined;
   const title = exhibit ? textOf(exhibit.name) : shot.title;
-  // Kiri has an approved-or-marked line for most stops; elsewhere in the gallery Kiri repeats approved content.
+  // The guide has an approved line for most stops; elsewhere in the gallery it repeats approved content.
   const lines = linesFor(shot.id);
   const aside = exhibit ? textOf(exhibit.summary) : chapter.title;
-  const open = panel && panel !== 'kiri' && panel !== 'map' && panel !== 'menu' ? CARDS[panel] : null;
+  const open = panel && panel !== 'guide' && panel !== 'map' && panel !== 'menu' ? CARDS[panel] : null;
 
   useEffect(() => {
     if (open) card.current?.focus({ preventScroll: true });
@@ -63,7 +64,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
   };
 
   const goToChapter = (id: ChapterId) => {
-    dispatch({ type: 'goto', index: stopForChapter(id)! });
+    experienceStore.getState().goToChapter(id);
     setPanel(null);
     root.current?.querySelector<HTMLElement>('[data-next]')?.focus({ preventScroll: true });
   };
@@ -123,11 +124,11 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
       </div>
 
       <div className="hud-scrim mt-auto flex min-h-0 flex-col items-center gap-3 px-3 pt-16 short:pt-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8">
-        {/* The live region is always mounted, so Kiri's lines are announced when they appear. */}
+        {/* The live region is always mounted, so the guide's lines are announced when they appear. */}
         <div aria-live="polite" className="flex w-full justify-center empty:hidden">
-          {panel === 'kiri' && (
-            <section aria-label="Kiri" className={sheet}>
-              <p className="meta mb-2">Kiri</p>
+          {panel === 'guide' && (
+            <section aria-label="Aayush Jr." className={sheet}>
+              <p className="meta mb-2">Aayush Jr. says</p>
               {lines.length === 0 && <p>{aside}</p>}
               {lines.map((line) => (
                 <p key={line.text}>
@@ -135,7 +136,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
                 </p>
               ))}
               <button type="button" className="btn mt-3" onClick={close}>
-                Close Kiri
+                Close
               </button>
             </section>
           )}
@@ -159,7 +160,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
                       type="button"
                       className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left hover:underline"
                       onClick={() => {
-                        dispatch({ type: 'goto', index: stopForChapter(c.id)! });
+                        experienceStore.getState().goToChapter(c.id);
                         close();
                       }}
                     >
@@ -237,15 +238,15 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
                 {CARDS[id].button}
               </button>
             ))}
-            <button data-opener="kiri" type="button" className="btn hud-btn" aria-expanded={panel === 'kiri'} onClick={() => choose('kiri')}>
-              Talk to Kiri
+            <button data-opener="guide" type="button" className="btn hud-btn" aria-expanded={panel === 'guide'} onClick={() => choose('guide')}>
+              Aayush Jr. says
             </button>
             <button data-opener="map" type="button" className="btn hud-btn" aria-expanded={panel === 'map'} onClick={() => toggle('map')}>
               Map (M)
             </button>
           </div>
         </div>
-        <p className="meta hidden text-center md:block short:hidden">← → change view, M map, Esc closes a panel then exits</p>
+        <p className="meta hidden text-center md:block short:hidden">Scroll, swipe or use the arrow keys to change view. M map, Esc closes a panel then exits</p>
       </div>
     </div>
   );

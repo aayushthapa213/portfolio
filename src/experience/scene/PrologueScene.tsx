@@ -132,7 +132,7 @@ function PrimitivePrologueScene() {
   );
 }
 
-/** Lights only Kiri and the loose props; matched to the bake (sun entering through the mouth). */
+/** Lights only the guide robot and the loose props; matched to the bake (sun entering through the mouth). */
 function BakedAtmosphere() {
   return (
     <>
