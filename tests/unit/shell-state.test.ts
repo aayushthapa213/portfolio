@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decideQuality, isSoftwareRenderer, tierFromSignals } from '../../src/app/boot.ts';
-import { experienceStore, readSavedMuted, readSavedQuality, saveQuality } from '../../src/stores/experienceStore.ts';
+import { experienceStore, readSavedQuality, saveQuality } from '../../src/stores/experienceStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
 
 const base = { webgl2: true, renderer: 'NVIDIA GeForce', coarsePointer: false, screenWidth: 1920 };
@@ -44,13 +44,12 @@ describe('stores', () => {
     expect(readSavedQuality(s)).toBeNull();
   });
 
-  it('survives storage that throws, and is muted by default', () => {
+  it('survives storage that throws', () => {
     const deny = () => {
       throw new Error('denied');
     };
     const bad = { getItem: deny, setItem: deny };
     expect(readSavedQuality(bad)).toBeNull();
-    expect(readSavedMuted(bad)).toBe(true);
     expect(() => saveQuality('high', bad)).not.toThrow();
   });
 
@@ -65,11 +64,10 @@ describe('stores', () => {
     expect(experienceStore.getState().canRender3d).toBe(false);
   });
 
-  it('keeps mute, chapter and menu state', () => {
-    experienceStore.getState().setMuted(false);
+  it('keeps chapter and menu state', () => {
     experienceStore.getState().setChapter('finale');
     uiStore.getState().setMenuOpen(true);
-    expect(experienceStore.getState()).toMatchObject({ muted: false, chapter: 'finale' });
+    expect(experienceStore.getState()).toMatchObject({ chapter: 'finale' });
     expect(uiStore.getState().menuOpen).toBe(true);
   });
 });

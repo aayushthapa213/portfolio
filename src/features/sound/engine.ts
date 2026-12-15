@@ -7,6 +7,8 @@ const QUIET_GAIN = 0.001;
 export type SoundEngine = {
   cue(name: CueName): void;
   pause(): void;
+  /** Lowers the whole mix while the robot speaks or the mic is open; false restores it. */
+  setDucked(ducked: boolean): void;
   resume(): Promise<boolean>;
   stopAll(): void;
 };
@@ -38,6 +40,7 @@ export function createSoundEngine(): SoundEngine {
   const master = context.createGain();
   const bedGain = context.createGain();
   const duckGain = context.createGain();
+  const speechGain = context.createGain();
   const voices = new Set<Voice>();
   const padFrequencies = [context.createOscillator(), context.createOscillator(), context.createOscillator()];
   const padFilter = context.createBiquadFilter();
@@ -71,13 +74,15 @@ export function createSoundEngine(): SoundEngine {
   master.gain.setValueAtTime(QUIET_GAIN, context.currentTime);
   bedGain.gain.setValueAtTime(0.62, context.currentTime);
   duckGain.gain.setValueAtTime(1, context.currentTime);
+  speechGain.gain.setValueAtTime(1, context.currentTime);
   padGain.gain.setValueAtTime(0.5, context.currentTime);
   windGain.gain.setValueAtTime(0.12, context.currentTime);
 
   compressor.connect(context.destination);
   master.connect(compressor);
   bedGain.connect(duckGain);
-  duckGain.connect(master);
+  duckGain.connect(speechGain);
+  speechGain.connect(master);
   padFilter.type = 'lowpass';
   padFilter.frequency.setValueAtTime(900, context.currentTime);
   padFilter.Q.setValueAtTime(0.7, context.currentTime);
@@ -337,5 +342,11 @@ export function createSoundEngine(): SoundEngine {
     else if (!stopped) void resume();
   });
 
-  return { cue, pause, resume, stopAll };
+  const setDucked = (ducked: boolean) => {
+    const now = context.currentTime;
+    speechGain.gain.cancelScheduledValues(now);
+    speechGain.gain.setTargetAtTime(ducked ? 0.2 : 1, now, 0.15);
+  };
+
+  return { cue, pause, setDucked, resume, stopAll };
 }

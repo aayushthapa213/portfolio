@@ -3,7 +3,6 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { stopIdForPlace, placeForStop } from '../data/places.ts';
 import type { ChapterId } from '../data/types.ts';
-import { chapterHash, openWorld, replaceHash } from '../utils/nav.ts';
 import { cameraReducer, journeyReducer, startJourney, STOPS, stopForChapter, type CameraAction, type Journey } from '../experience/cameraStops.ts';
 import { loadedScene } from '../experience/scene/registry.ts';
 
@@ -52,6 +51,15 @@ export interface ExperienceState {
   snapshot(): WorldSnapshot;
   setQuality(quality: Quality): void;
 }
+
+/**
+ * How the store reaches the address bar. Stores may not import utils, so the app connects this once at start-up
+ * (src/app/navBridge.ts). Unconnected, the calls are no-ops.
+ */
+export const navBridge = {
+  openWorld: undefined as ((place: string) => void) | undefined,
+  show2dChapter: undefined as ((chapter: ChapterId) => void) | undefined,
+};
 
 export interface WorldSnapshot {
   mode: ViewMode;
@@ -134,8 +142,8 @@ export const experienceStore = createStore<ExperienceState>((set, get) => ({
     if (s.mode === '3d') s.move({ type: 'goto', index, instant: opts?.instant });
     else {
       s.beginJourney(index);
-      if (s.canRender3d) openWorld(place);
-      else replaceHash(chapterHash(STOPS[index]!.chapter));
+      if (s.canRender3d) navBridge.openWorld?.(place);
+      else navBridge.show2dChapter?.(STOPS[index]!.chapter);
     }
     return true;
   },

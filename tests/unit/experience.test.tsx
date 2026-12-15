@@ -13,11 +13,12 @@ import { renderBudget } from '../../src/experience/tiers.ts';
 import { STATION_SKILLS } from '../../src/experience/StoryCard.tsx';
 import ChamberScene from '../../src/experience/scene/ChamberScene.tsx';
 import WorkshopScene from '../../src/experience/scene/WorkshopScene.tsx';
-import { kiriLines, linesFor } from '../../src/data/kiri.ts';
+import { guideLines, linesFor } from '../../src/data/companion.ts';
 import { content } from '../../src/data/content.ts';
 import { textOf, valueOf } from '../../src/data/select.ts';
 import GalleryScene from '../../src/experience/scene/GalleryScene.tsx';
-import { KiriModel } from '../../src/experience/scene/KiriModel.tsx';
+import { RobotModel } from '../../src/experience/robot/RobotModel.tsx';
+import { SoundProvider } from '../../src/features/sound/index.ts';
 import { ModelFallback } from '../../src/experience/scene/ModelFallback.tsx';
 import FinaleScene from '../../src/experience/scene/FinaleScene.tsx';
 import HorizonScene from '../../src/experience/scene/HorizonScene.tsx';
@@ -41,7 +42,7 @@ vi.mock('../../src/experience/ExperienceCanvas.tsx', async () => {
 
 const useGLTF = vi.hoisted(() =>
   vi.fn(() => {
-    throw new Error('404 models/kiri.glb');
+    throw new Error('404 models/robot-expressive.glb');
   }),
 );
 vi.mock('@react-three/drei', () => ({ useGLTF }));
@@ -191,16 +192,16 @@ describe('journey controls', () => {
     );
   }
 
-  it('opens Kiri from a button, then Esc closes one layer per press', async () => {
+  it('opens the guide from a button, then Esc closes one layer per press', async () => {
     const user = userEvent.setup();
     const onExit = vi.fn();
     render(<Hud onExit={onExit} />);
-    const talk = screen.getByRole('button', { name: 'Talk to Kiri' });
+    const talk = screen.getByRole('button', { name: 'Aayush Jr. says' });
     await user.click(talk);
-    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).toContain('Others begin with a question.');
-    expect(screen.getByRole('region', { name: 'Kiri' }).textContent).not.toContain('TODO');
+    expect(screen.getByRole('region', { name: 'Aayush Jr.' }).textContent).toContain('Others begin with a question.');
+    expect(screen.getByRole('region', { name: 'Aayush Jr.' }).textContent).not.toContain('TODO');
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('region', { name: 'Kiri' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Aayush Jr.' })).toBeNull();
     expect(document.activeElement).toBe(talk);
     expect(onExit).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
@@ -209,13 +210,18 @@ describe('journey controls', () => {
 
   it('has a compact menu with the fast lane, mute and a quality downgrade', async () => {
     const user = userEvent.setup();
-    experienceStore.setState({ muted: true });
-    render(<Hud onExit={() => {}} />);
+    render(
+      <SoundProvider>
+        <Hud onExit={() => {}} />
+      </SoundProvider>,
+    );
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     const menu = within(screen.getByRole('group', { name: 'Menu' }));
     expect(menu.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#projects', '#resume', '#contact']);
-    await user.click(menu.getByRole('checkbox', { name: 'Mute sound' }));
-    expect(state().muted).toBe(false);
+    const mute = menu.getByRole<HTMLInputElement>('checkbox', { name: 'Mute sound' });
+    expect(mute.checked).toBe(true); // muted until the visitor asks for sound
+    await user.click(mute);
+    expect(mute.checked).toBe(false);
     await user.click(menu.getByRole('radio', { name: 'Balanced' }));
     expect(state().quality).toBe('balanced');
   });
@@ -223,7 +229,7 @@ describe('journey controls', () => {
   it('changes view with arrows and opens the map with M', async () => {
     const user = userEvent.setup();
     render(<Hud onExit={() => {}} />);
-    screen.getByRole('button', { name: 'Talk to Kiri' }).focus();
+    screen.getByRole('button', { name: 'Aayush Jr. says' }).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByText(/view 2 of/)).toBeTruthy();
     await user.keyboard('m');
@@ -231,28 +237,28 @@ describe('journey controls', () => {
   });
 });
 
-describe('Kiri lines', () => {
+describe('guide lines', () => {
   it('gives every existing line its approved status', () => {
     // The other gallery stops repeat approved project content instead of separate lines.
     for (const s of STOPS.slice(0, 4)) expect(linesFor(s.id)).toHaveLength(1);
     expect(linesFor('gallery_1')).toHaveLength(1);
-    expect(kiriLines.every((line) => line.approved)).toBe(true);
+    expect(guideLines.every((line) => line.approved)).toBe(true);
     for (const s of STOPS.filter((s) => ['workshop', 'chamber', 'horizon', 'finale'].includes(s.scene))) expect(linesFor(s.id)).toHaveLength(1);
     expect(linesFor('nowhere')).toEqual([]);
   });
 });
 
-describe('missing kiri.glb', () => {
+describe('missing robot model', () => {
   it('shows the placeholder, keeps 3D on, and never asks for Draco', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     state().enter3d();
     render(
       <ModelFallback fallback={<p>placeholder</p>}>
-        <KiriModel animate cue="a" />
+        <RobotModel animate />
       </ModelFallback>,
     );
     expect(screen.getByText('placeholder')).toBeTruthy();
-    expect(useGLTF).toHaveBeenCalledWith('/models/kiri.glb', false, true);
+    expect(useGLTF).toHaveBeenCalledWith('/models/robot-expressive.glb', false, true);
     expect(state()).toMatchObject({ mode: '3d', fallback2d: false });
     vi.restoreAllMocks();
   });
@@ -333,7 +339,7 @@ describe('gallery exhibits', () => {
     const user = userEvent.setup();
     canvasStop.index = first;
     render(<App />);
-    await user.click(screen.getAllByRole('link', { name: 'Enter the world' })[0]!);
+    await user.click(screen.getAllByRole('link', { name: 'Explore Aayush’s world' })[0]!);
     const link = (await screen.findByRole('navigation', { name: 'Exhibits' })).querySelector<HTMLElement>('[data-project-link="lamjung-drop"]')!;
     await user.click(link);
     const dialog = await screen.findByRole('dialog');
@@ -454,10 +460,10 @@ describe('horizon and finale', () => {
   });
 
   it('restarts at the first shot and moves focus to the way forward', () => {
-    const dispatch = vi.fn();
-    render(hud(last, 'finale', dispatch));
+    experienceStore.setState({ mode: '3d', journey: startJourney(last) });
+    render(hud(last, 'finale', vi.fn()));
     fireEvent.click(screen.getByRole('button', { name: 'Restart the journey' }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 0 });
+    expect(state().journey.stop).toBe(0);
     expect(document.activeElement?.textContent).toContain('Next view');
   });
 
@@ -475,7 +481,7 @@ describe('horizon and finale', () => {
 
 describe('full-screen exploration', () => {
   const page = () => document.getElementById('content')!.parentElement!;
-  const cta = () => screen.getAllByRole('link', { name: 'Enter the world', hidden: true })[0]!;
+  const cta = () => screen.getAllByRole('link', { name: 'Explore Aayush’s world', hidden: true })[0]!;
 
   async function enter() {
     const user = userEvent.setup();
@@ -501,7 +507,7 @@ describe('full-screen exploration', () => {
     expect(page().contains(stage())).toBe(false);
     expect(document.documentElement.style.overflow).toBe('hidden');
     expect(document.activeElement).toBe(stage());
-    expect(screen.getByRole('heading', { level: 1, hidden: true }).textContent).toBe('Aayush Thapa');
+    expect(screen.getByRole('heading', { level: 1, hidden: true }).textContent).toBe('Aayush Jr.');
   });
 
   it.each([

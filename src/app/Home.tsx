@@ -1,20 +1,20 @@
 import { lazy, Suspense } from 'react';
-import { Landing, type LiveKiriProps } from '../features/landing/Landing.tsx';
+import { Landing, type LiveRobotProps } from '../features/landing/Landing.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 
 // three, R3F and drei live behind this import and nowhere else in the landing.
-const KiriCanvas = lazy(() => import('../experience/landing/KiriCanvas.tsx'));
+const RobotCanvas = lazy(() => import('../experience/landing/RobotCanvas.tsx'));
 
-function LiveKiri({ host, onReady, onFail }: LiveKiriProps) {
+function LiveRobot({ host, frame, onReady, onFail }: LiveRobotProps) {
   return (
     <ErrorBoundary onError={onFail}>
       <Suspense fallback={null}>
-        <KiriCanvas host={host} onReady={onReady} onLost={onFail} />
+        <RobotCanvas host={host} frame={frame} onReady={onReady} onLost={onFail} />
       </Suspense>
     </ErrorBoundary>
   );
 }
 
 export function Home() {
-  return <Landing Live={LiveKiri} />;
+  return <Landing Live={LiveRobot} />;
 }

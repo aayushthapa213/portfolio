@@ -71,7 +71,7 @@ export function App() {
 
   return (
     <SoundProvider>
-      <div className={`relative flex min-h-dvh flex-col ${world ? 'invisible' : ''}`} inert={world || project !== undefined}>
+      <div className={`relative flex min-h-dvh flex-col ${page.view === 'home' ? 'theme-paper' : ''} ${world ? 'invisible' : ''}`} inert={world || project !== undefined}>
         <SkipLink target={main} />
         <SiteHeader route={page} />
         <main id="content" ref={main} tabIndex={-1} className="flex-1">

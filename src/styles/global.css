@@ -107,249 +107,126 @@
     font-weight: 300;
     font-variation-settings: 'opsz' 72;
   }
-  /* The landing: Kiri is pinned in a sticky stage; the sections pass over it. */
+  /* The landing wears the paper palette: the same variables, different values, so every utility follows. */
+  .theme-paper {
+    --color-void: var(--color-paper);
+    --color-ink: #202b28;
+    --color-stone: #4a5853;
+    --color-hairline: #c8c0ac;
+    --color-ember: var(--color-clay);
+    color-scheme: light;
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .theme-paper .btn-primary {
+    @apply border-forest bg-forest text-white hover:border-clay hover:bg-clay;
+  }
+  .theme-paper .btn {
+    background: transparent;
+  }
+  .theme-paper .btn:not(.btn-primary) {
+    @apply border-forest text-forest;
+  }
+  .theme-paper .btn[aria-pressed='true'] {
+    @apply bg-sage;
+  }
+  .theme-paper :focus-visible {
+    outline-color: var(--color-forest);
+    outline-width: 3px;
+  }
+  .theme-paper .link {
+    @apply text-forest decoration-forest;
+  }
+
+  /* The landing: robot on one side, copy on the other; one column on a phone. */
   .landing {
     @apply relative;
-    overflow-x: clip;
-  }
-  .kiri-stage {
-    @apply pointer-events-none absolute inset-x-0 top-0 z-[1] overflow-hidden;
-    height: 100svh;
-  }
-  .kiri-box {
-    @apply absolute left-1/2 -translate-x-1/2;
-    top: 11svh;
-    width: min(60vw, 15rem);
-    aspect-ratio: 460 / 540;
-  }
-  /* A soft warm glow behind Kiri, moving and scaling with it. */
-  .kiri-box::before {
-    content: '';
-    @apply pointer-events-none absolute -z-10;
-    inset: -70% -90%;
-    background: radial-gradient(closest-side, rgb(232 140 70 / 0.2), rgb(200 90 50 / 0.08) 50%, transparent 100%);
-  }
-  /* A faint drift of warm dust; absent in the still-only layout and under reduced motion. */
-  .kiri-stage::after {
-    content: '';
-    @apply pointer-events-none absolute inset-0 opacity-40;
-    background-image:
-      radial-gradient(circle, rgb(255 200 140 / 0.55) 0 1px, transparent 1.5px),
-      radial-gradient(circle, rgb(255 170 100 / 0.4) 0 1.5px, transparent 2px);
-    background-size: 237px 311px, 401px 353px;
-    background-position: 0 0, 130px 170px;
-    animation: dust 90s linear infinite;
-  }
-  .kiri-stage:has(.kiri-float)::after {
-    display: none;
-  }
-  .kiri-still,
-  .kiri-live {
-    @apply absolute transition-opacity duration-500 ease-out;
-  }
-  .kiri-still {
-    @apply inset-0 size-full object-contain;
-  }
-  .kiri-still.is-hidden {
-    opacity: 0;
-  }
-  .kiri-float {
-    animation: kiri-float 6s ease-in-out infinite;
-  }
-  .kiri-live {
-    inset: -25%;
-    opacity: 0;
-  }
-  .kiri-live[data-ready='true'] {
-    opacity: 1;
   }
   .landing-hero {
-    @apply relative flex min-h-svh flex-col justify-end overflow-hidden;
+    @apply grid items-center gap-6 pt-20 pb-[max(2rem,env(safe-area-inset-bottom))] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16 lg:pt-16;
+    min-height: 100svh;
   }
-  .landing-cave {
-    @apply absolute inset-0 z-0 size-full object-cover;
+  .robot-stage {
+    @apply order-first flex flex-col items-center gap-2 lg:order-last;
   }
-  .landing-scrim {
-    @apply absolute inset-x-0 bottom-0 z-0 h-[85%];
-    background: linear-gradient(transparent, #111722 55%, #080b12 100%);
+  .robot-frame {
+    @apply relative w-full overflow-hidden border border-hairline bg-sage;
+    max-width: 30rem;
+    aspect-ratio: 460 / 540;
+    max-height: 44svh;
+    border-radius: 12rem 12rem 1rem 1rem;
+    background-image: linear-gradient(transparent 55%, rgb(255 248 236 / 0.5)), url('/images/hero-cave.webp');
+    background-size: cover;
+    background-position: center;
+    animation: arrive 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  .landing-front,
-  .landing-body {
-    @apply relative z-[2];
-  }
-  .hero-name {
-    position: relative;
-  }
-  .hero-name-real {
-    display: block;
-  }
-  .hero-name-fx {
-    position: absolute;
-    inset: 0;
-    visibility: hidden;
-    pointer-events: none;
-    user-select: none;
-    color: #f6dcbc;
-    text-shadow: 0 0 0.4em rgb(229 72 59 / 0.3);
-    filter: url(#hero-heat);
-    mask-image: radial-gradient(circle var(--r, 0px) at var(--mx, 50%) var(--my, 50%), #000 55%, transparent 100%);
-  }
-  .hero-name.is-hot .hero-name-fx {
-    visibility: visible;
-  }
-  .hero-name.is-hot .hero-name-real {
-    mask-image: radial-gradient(circle var(--r, 0px) at var(--mx, 50%) var(--my, 50%), transparent 55%, #000 100%);
-  }
-  .hero-name {
-    letter-spacing: -0.03em;
-    font-variation-settings: 'opsz' 72;
-  }
-  @media (min-width: 768px) {
-    .kiri-stage {
-      @apply sticky;
-      height: 100dvh;
-      margin-bottom: -100dvh;
+  @media (min-width: 1024px) {
+    .robot-frame {
+      max-height: 70svh;
     }
-    .kiri-box {
-      top: 7dvh;
-      width: min(30vw, 24rem);
-    }
+  }
+  .robot-still {
+    @apply absolute transition-opacity duration-500 ease-out;
+  }
+  .robot-still {
+    @apply inset-0 size-full object-contain;
+  }
+  .robot-still.is-hidden {
+    opacity: 0;
+  }
+  /* The flight canvas fills the hero and never takes a click. */
+  .robot-fly {
+    @apply pointer-events-none absolute inset-0 z-[3];
+  }
+  .robot-badge {
+    @apply absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-small whitespace-nowrap text-deep-ink;
+  }
+  .robot-loading {
+    @apply text-small text-stone;
+  }
+  .landing-copy {
+    @apply flex flex-col items-start gap-4;
+  }
+  .landing-eyebrow {
+    @apply font-sans text-small font-semibold tracking-[0.14em] text-forest uppercase;
+  }
+  .landing-title {
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  .landing-lines {
+    @apply flex max-w-xl flex-col gap-2 text-body text-ink;
+  }
+  .landing-lines li {
+    @apply border-l-4 border-transparent pl-3;
+    animation: rise-in 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(500ms + var(--i, 0) * 350ms);
+  }
+  .landing-lines li.is-now {
+    @apply border-clay;
+  }
+  .landing-captions {
+    @apply max-w-xl rounded-md bg-deep-ink px-3 py-2 text-small text-white;
+  }
+  .landing-captions[data-on='false'] {
+    display: none;
+  }
+  .landing-controls {
+    @apply flex flex-wrap gap-2;
+  }
+  .landing-go {
+    @apply flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-6;
+  }
+  .landing-bypass {
+    @apply inline-flex min-h-11 cursor-pointer items-center text-body;
   }
 
   .sound-slot button {
     font-size: var(--text-small);
     line-height: var(--text-small--line-height);
   }
-  .wrap.wrap-wide {
-    max-width: 90rem;
-  }
-  .land-section {
-    @apply py-14 sm:py-20;
-  }
-  .rails {
-    @apply grid gap-8;
-  }
-  .project-card {
-    @apply max-w-md overflow-hidden border border-hairline border-l-ember/70 p-6 [overflow-wrap:anywhere] transition-[transform,opacity] duration-500 ease-out;
-    background: #0e131d;
-    box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.6);
-  }
-  .rail {
-    @apply flex flex-col gap-6;
-  }
-  /* On a phone the two rails dissolve into one list in project order. */
-  .projects-rails {
-    @apply flex flex-col gap-6;
-  }
-  .projects-rails .rail {
-    display: contents;
-  }
-  .project-card {
-    order: var(--n, 0);
-  }
-  .skill-tag {
-    @apply border border-hairline px-3 py-1.5 text-body text-ink;
-  }
-  .timeline {
-    @apply flex flex-col gap-8 border-l border-hairline pl-6;
-  }
-  .contact-link {
-    @apply flex min-h-11 flex-col gap-1 border border-hairline px-5 py-4 text-ink transition-colors duration-150 ease-out hover:border-ember;
-  }
-  .contact-link:hover span:last-child {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .doorway {
-    @apply relative isolate overflow-hidden border border-hairline;
-    transition: clip-path 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  .doorway-img {
-    @apply absolute inset-0 -z-20 size-full object-cover;
-  }
-  .doorway-shade {
-    @apply absolute inset-0 -z-10;
-    background: linear-gradient(90deg, #080b12 35%, rgb(8 11 18 / 0.35) 100%);
-  }
-  @media (min-width: 768px) {
-    .projects-rails {
-      display: grid;
-    }
-    .projects-rails .rail {
-      display: flex;
-    }
-    .project-card {
-      order: 0;
-    }
-    .rails {
-      grid-template-columns: minmax(0, 1fr) minmax(12rem, 22vw) minmax(0, 1fr);
-      column-gap: 3rem;
-    }
-    .rail-left {
-      grid-column: 1;
-      grid-row: 1;
-    }
-    .rail-right {
-      grid-column: 3;
-      grid-row: 1;
-    }
-    .land-section {
-      min-height: 80dvh;
-    }
-    /* The deck only stacks once the motion module has marked the page, so no-JS and reduced motion stay a plain list. */
-    .landing.is-animated .rail .project-card {
-      position: sticky;
-      top: calc(16dvh + var(--k, 0) * 0.5rem);
-      margin-bottom: 30dvh;
-      transition:
-        opacity 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
-        transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
-        clip-path 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-    .landing.is-animated .rail .project-card > * {
-      transition: opacity 260ms ease-out;
-    }
-    .rail-right.rail {
-      padding-top: 28dvh;
-    }
-    /* A card that has been stepped over keeps only a thin deck edge: its content fades and the panel is cut to a strip. */
-    .landing.is-animated .project-card.is-under {
-      clip-path: inset(0 0 calc(100% - 10px) 0);
-    }
-    .landing.is-animated .project-card.is-under > * {
-      opacity: 0;
-    }
-  }
-
-  /* Set by the landing motion module once it has loaded, so a failed chunk never leaves hidden content. */
-  .landing.is-animated [data-reveal] {
-    opacity: 0;
-    transform: translateY(1.25rem);
-    transition:
-      opacity 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
-      transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
-    transition-delay: calc(var(--d, 0) * 70ms);
-  }
-  .landing.is-animated [data-reveal].is-in {
-    opacity: 1;
-    transform: none;
-  }
-  .landing.is-animated .doorway[data-reveal] {
-    transform: none;
-    clip-path: inset(14% 10% 14% 10%);
-  }
-  .landing.is-animated .doorway[data-reveal].is-in {
-    clip-path: inset(0);
-  }
-  .landing.is-animated .project-card[data-reveal].is-in {
-    transition-delay: 0ms;
-  }
-
-  .rise {
-    animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--rise, 0) * 80ms);
-  }
-
   /* Exploration mode: the world takes the whole viewport. */
   .stage {
     @apply fixed top-0 left-0 isolate z-50 overflow-hidden bg-void;
@@ -390,22 +267,17 @@
   }
 }
 
-@keyframes dust {
-  to {
-    background-position: -190px -460px, -230px -150px;
-  }
-}
-
-@keyframes kiri-float {
-  50% {
-    transform: translateY(-0.75rem);
-  }
-}
-
-@keyframes rise {
+@keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(1.25rem);
+    transform: translateY(1.5rem) scale(0.97);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
   }
 }
 

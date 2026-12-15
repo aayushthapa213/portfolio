@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useSound } from '../../features/sound/index.ts';
 import { experienceStore, useExperience, type Quality } from '../../stores/experienceStore.ts';
 
 const QUALITIES: ReadonlyArray<{ id: Quality; label: string }> = [
@@ -7,16 +8,16 @@ const QUALITIES: ReadonlyArray<{ id: Quality; label: string }> = [
   { id: 'lite', label: 'Lite / 2D' },
 ];
 
-/** The one sound control, shared by the footer settings and the journey controls. */
+/** The one mute: the same state as the header's sound toggle, shared by the footer settings and the journey menu. */
 export function MuteToggle({ className = '' }: { className?: string }) {
-  const muted = useExperience((s) => s.muted);
+  const { muted, setMuted } = useSound();
   return (
     <label className={`flex min-h-11 items-center gap-2 ${className}`}>
       <input
         type="checkbox"
         className="size-4"
         checked={muted}
-        onChange={(e) => experienceStore.getState().setMuted(e.target.checked)}
+        onChange={(e) => setMuted(e.target.checked)}
       />
       Mute sound
     </label>

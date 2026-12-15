@@ -2,20 +2,22 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
 export interface LandingState {
-  /** The full-screen intro: not running, running, or over. */
-  intro: 'off' | 'running' | 'done';
-  /** The live Kiri has drawn its first frame. */
-  kiriReady: boolean;
-  /** The live Kiri failed or lost its context: the still takes over. */
-  kiriFailed: boolean;
+  /** The live robot has drawn its first frame. */
+  robotReady: boolean;
+  /** The live robot failed or lost its context: the still takes over. */
+  robotFailed: boolean;
+  /** Which intro line is being spoken, or -1. */
+  speaking: number;
+  /** Explore was pressed: the robot flies at the camera while the world loads. */
+  leaving: boolean;
 }
 
-export const landingStore = createStore<LandingState>(() => ({ intro: 'off', kiriReady: false, kiriFailed: false }));
+export const landingStore = createStore<LandingState>(() => ({ robotReady: false, robotFailed: false, speaking: -1, leaving: false }));
 export const useLanding = <T,>(sel: (s: LandingState) => T): T => useStore(landingStore, sel);
 
-const KEY = 'fa:intro';
+const KEY = 'fa:intro-skipped';
 
-function seen(): boolean {
+export function introSkipped(): boolean {
   try {
     return sessionStorage.getItem(KEY) === '1';
   } catch {
@@ -23,17 +25,10 @@ function seen(): boolean {
   }
 }
 
-export function markIntroSeen(): void {
+export function saveIntroSkipped(skipped: boolean): void {
   try {
-    sessionStorage.setItem(KEY, '1');
+    sessionStorage.setItem(KEY, skipped ? '1' : '0');
   } catch {
-    /* the intro may play again on reload */
+    /* the intro may show again on reload */
   }
-}
-
-/** Once per session, never for deep links or lite mode, never under reduced motion, only where a live Kiri will follow. */
-export function wantsIntro(live: boolean): boolean {
-  if (!live || seen()) return false;
-  if (location.hash && location.hash !== '#') return false;
-  return !new URLSearchParams(location.search).has('lite');
 }

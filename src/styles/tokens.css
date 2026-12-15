@@ -4,6 +4,13 @@
   --color-stone: #8a8f98;
   --color-hairline: #232b3a;
   --color-ember: #e5483b;
+  /* The v7 palette (creative identity.md). The landing wears it through .theme-paper; the rest of the site stays dark. */
+  --color-paper: #fff8ec;
+  --color-forest: #245b48;
+  --color-clay: #b84f32;
+  --color-butter: #f1c96b;
+  --color-sage: #dde8d8;
+  --color-deep-ink: #17231f;
   --font-display: 'Newsreader Variable', Georgia, serif;
   --font-sans: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;

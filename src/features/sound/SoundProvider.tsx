@@ -37,6 +37,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   const enableCuePendingRef = useRef(false);
   const engineRef = useRef<SoundEngine | null>(null);
   const loadingRef = useRef<Promise<SoundEngine> | null>(null);
+  const duckedRef = useRef(false);
 
   const getEngine = useCallback((): Promise<SoundEngine> => {
     if (engineRef.current) return Promise.resolve(engineRef.current);
@@ -46,6 +47,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       .then(({ createSoundEngine }) => {
         const engine = createSoundEngine();
         engineRef.current = engine;
+        if (duckedRef.current) engine.setDucked(true);
         loadingRef.current = null;
         return engine;
       })
@@ -92,6 +94,23 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       engineRef.current.stopAll();
     }
   }, [start]);
+
+  const setMuted = useCallback(
+    (muted: boolean) => {
+      if (muted === !enabledRef.current) return;
+      toggle();
+    },
+    [toggle],
+  );
+
+  const setDucked = useCallback((ducked: boolean) => {
+    duckedRef.current = ducked;
+    engineRef.current?.setDucked(ducked);
+  }, []);
+
+  const pause = useCallback(() => {
+    engineRef.current?.pause();
+  }, []);
 
   const cue = useCallback((name: CueName) => {
     if (!enabledRef.current || !engineRef.current) return;
@@ -141,7 +160,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   }, [enabled, engineReady, start]);
 
   return (
-    <SoundContext.Provider value={{ enabled, supported: AUDIO_SUPPORTED, toggle, cue, stopAll, resume }}>
+    <SoundContext.Provider value={{ enabled, muted: !enabled, setMuted, setDucked, pause, supported: AUDIO_SUPPORTED, toggle, cue, stopAll, resume }}>
       {children}
     </SoundContext.Provider>
   );

@@ -26,3 +26,13 @@ export const guideLines: readonly GuideLine[] = [
 ];
 
 export const linesFor = (stopId: string): GuideLine[] => guideLines.filter((line) => line.stopId === stopId);
+
+/**
+ * The landing intro, spoken by the robot as itself. DRAFT copy from the creative scout (copy.md), built only from the
+ * owner-approved story (video editing first, then software and AI-powered apps). Captain to correct.
+ */
+export const introLines: readonly string[] = [
+  'Hi, I’m Aayush Jr., your guide to Aayush’s work.',
+  'He started in video editing, then moved into software and AI-powered apps.',
+  'Want to explore? Come on in.',
+];

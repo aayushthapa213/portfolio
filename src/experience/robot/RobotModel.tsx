@@ -5,9 +5,10 @@
  */
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import { AnimationMixer, Box3, LoopOnce, Mesh, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimationMixer, Box3, LoopOnce, Vector3, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
 import { useRobot } from '../../stores/robotStore.ts';
+import { Thrusters } from './Thrusters.tsx';
 import { activeRobot, robotUrl, type RobotAdapter, type RobotState } from './adapters.ts';
 
 /** No Draco: drei would fetch that decoder from a CDN. Meshopt is bundled. */
@@ -28,14 +29,19 @@ interface Props {
   animate: boolean;
   /** Overrides the shared robot state (the landing and the world each pass their own). */
   state?: RobotState;
+  /** 0..1 thrust, written by whoever flies the robot. Without it the robot hovers at a steady idle thrust. */
+  thrust?: { current: number };
 }
 
-export function RobotModel({ adapter = activeRobot, animate, state }: Props) {
+const IDLE_THRUST = { current: 0.35 };
+
+export function RobotModel({ adapter = activeRobot, animate, state, thrust = IDLE_THRUST }: Props) {
   const shared = useRobot((s) => s.state);
   const current = state ?? shared;
   const { scene, animations } = useGLTF(robotUrl(adapter), false, true);
   const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
-  const holder = useRef<Group>(null);
+  const holder = useRef<Group | null>(null);
+  const [holderObj, setHolderObj] = useState<Group | null>(null);
   const idleAction = useRef<AnimationAction | null>(null);
   const plan = adapter.states[current];
   const morphs = useMemo(() => morphMeshes(scene), [scene]);
@@ -97,10 +103,17 @@ export function RobotModel({ adapter = activeRobot, animate, state }: Props) {
 
   return (
     // The loader caches the scene, so R3F must not dispose it on unmount.
-    <group ref={holder} dispose={null}>
+    <group
+      ref={(g) => {
+        holder.current = g;
+        setHolderObj(g);
+      }}
+      dispose={null}
+    >
       <group scale={fit.scale} position={[0, fit.y, 0]} rotation={[0, adapter.yaw, 0]}>
         <primitive object={scene} />
       </group>
+      <Thrusters scene={scene} holder={holderObj} thrust={thrust} animate={animate} height={adapter.height} />
     </group>
   );
 }

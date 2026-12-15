@@ -60,7 +60,6 @@ export function ExperienceHost({ route, open, covered }: Props) {
       setBegun(false);
       experienceStore.getState().exit3d();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the moment the world opens matters
   }, [open]);
 
   if (!open) return null;
