@@ -69,7 +69,7 @@ describe('shell', () => {
     const trigger = screen.getByRole('link', { name: /Open case study.*lamjung-drop/ });
     await user.click(trigger);
     expect(await screen.findByRole('dialog')).toBeTruthy();
-    expect(h1s()[0]!.textContent).toBe('Projects');
+    expect(h1s()[0]!.textContent).toBe('My projects');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(location.hash).toBe('#projects');

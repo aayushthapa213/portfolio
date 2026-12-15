@@ -31,7 +31,7 @@ export const PLACES: readonly Place[] = [
   ...Object.entries(PROJECT_STOPS).map(([slug, stop]) => ({ id: `project:${slug}`, label: `Project: ${slug}`, stop })),
   { id: 'experiments', label: 'The unmapped chamber', stop: 'chamber_0' },
   { id: 'horizon', label: 'The quiet horizon', stop: 'horizon_0' },
-  { id: 'contact', label: 'The meeting place', stop: 'finale_1' },
+  { id: 'contact', label: 'The meeting place', stop: 'finale_0' },
 ];
 
 export const PLACE_IDS: readonly string[] = PLACES.map((p) => p.id);
