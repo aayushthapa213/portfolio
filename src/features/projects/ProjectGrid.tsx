@@ -14,7 +14,6 @@ export function ProjectGrid({ projects, level = 2 }: { projects: readonly Projec
             <Heading className="text-3xl leading-tight sm:text-4xl">
               <Value field={p.name} />
             </Heading>
-            {isShown(p.status) && <p className="status">Status: {textOf(p.status)}</p>}
           </div>
           {isShown(p.summary) && (
             <p className="mt-3 max-w-xl text-stone">

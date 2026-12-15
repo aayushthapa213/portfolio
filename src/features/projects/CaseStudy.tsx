@@ -68,9 +68,6 @@ export function CaseStudy({ project }: { project: Project }) {
       <h2 id="case-study-title" className="text-4xl leading-tight sm:text-5xl">
         {textOf(project.name)}
       </h2>
-      <p className="mt-3">
-        <span className="status">Status: {textOf(project.status)}</span>
-      </p>
       <Links project={project} />
       {isShown(project.media) && (
         <section className="mt-8">

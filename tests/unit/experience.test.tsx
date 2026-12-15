@@ -306,10 +306,10 @@ describe('gallery exhibits', () => {
     expect(hall.slice(1).map((s) => s.exhibit)).toEqual(EXHIBITS.map((e) => e.slug));
   });
 
-  it('lists a button per bay with name and status as text, each deep-linking to its case study', async () => {
+  it('lists a button per bay with its name, with no status label, each deep-linking to its case study', async () => {
     const user = userEvent.setup();
     hud(first);
-    expect(links().map((a) => a.textContent)).toEqual(content.projects.map((p) => `${textOf(p.name)}Status: ${textOf(p.status)}`));
+    expect(links().map((a) => a.textContent)).toEqual(content.projects.map((p) => textOf(p.name)));
     for (const [i, link] of links().entries()) {
       const { slug } = content.projects[i]!;
       expect(link.getAttribute('href')).toBe(`#projects/${slug}`);

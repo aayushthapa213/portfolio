@@ -48,10 +48,9 @@ export function ResumePrint() {
         {visibleProjects.length > 0 && <h2>Projects</h2>}
         {visibleProjects.map((p) => (
           <section key={p.slug}>
-            {(isShown(p.name) || isShown(p.status)) && (
+            {isShown(p.name) && (
               <h3>
-                {isShown(p.name) && <Value field={p.name} />}
-                {isShown(p.status) && <> ({textOf(p.status)})</>}
+                <Value field={p.name} />
               </h3>
             )}
             {isShown(p.summary) && (

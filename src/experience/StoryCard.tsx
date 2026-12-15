@@ -41,7 +41,6 @@ function Explorations() {
       {experiments.map((p) => (
         <div key={p.slug}>
           <p className="font-medium">{textOf(p.name)}</p>
-          <p className="font-mono text-xs text-stone">Status: {textOf(p.status)}</p>
           <p className="mt-2">
             <Value field={p.summary} />
           </p>

@@ -1,7 +1,7 @@
 import { Dialog } from '../../components/overlays/Dialog.tsx';
 
 const LINKS = [
-  ['#projects', 'Projects', 'Every project, with status'],
+  ['#projects', 'Projects', 'Every project, with its live link'],
   ['#contact', 'Contact', 'Email, LinkedIn and GitHub'],
   ['#resume', 'Résumé', 'Read or print the résumé'],
 ] as const;
