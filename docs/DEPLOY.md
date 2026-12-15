@@ -5,7 +5,7 @@ The production hostname remains on the existing `aayush-portfolio` Worker until 
 ## Deploy and verify the new Worker
 
 1. From the release branch, run `npm run deploy:prod`. This builds `dist/` and deploys the asset-only Worker named `finding-aayush`.
-2. Open `https://finding-aayush.<account-subdomain>.workers.dev/` and verify the landing page, navigation, projects, 3D journey, Kiri, contact links, and security headers before changing any production routes.
+2. Open `https://finding-aayush.<account-subdomain>.workers.dev/` and verify the landing page, navigation, projects, 3D journey, the Aayush Jr. guide robot, contact links, and security headers before changing any production routes.
 3. Check the Worker response and Cloudflare request ID:
 
    ```sh

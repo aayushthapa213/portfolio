@@ -49,7 +49,8 @@ export function Thrusters({ scene, holder, thrust, animate, height }: Props) {
   const feet = useMemo(() => {
     const found: Object3D[] = [];
     scene.traverse((o) => {
-      if (/^Foot\.(L|R)$/.test(o.name) && !found.some((f) => f.name === o.name)) found.push(o);
+      // The glTF loader strips dots from node names, so the bones read FootL and FootR.
+      if (/^foot[._]?(l|r)$/i.test(o.name) && !found.some((f) => f.name === o.name)) found.push(o);
     });
     return found;
   }, [scene]);
@@ -57,7 +58,9 @@ export function Thrusters({ scene, holder, thrust, animate, height }: Props) {
   const parts = useMemo(() => {
     const make = (color: Color) => {
       const m = new SpriteMaterial({ map: texture, color: color.clone(), transparent: true, depthWrite: false });
-      return new Sprite(m);
+      const sprite = new Sprite(m);
+      sprite.visible = false; // placed on the first frame that finds the feet
+      return sprite;
     };
     return [0, 1].map(() => ({
       flame: make(BUTTER),

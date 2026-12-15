@@ -128,7 +128,7 @@ export function JourneyHud({ stop, dispatch, panel, setPanel, caseStudyOpen, onE
         <div aria-live="polite" className="flex w-full justify-center empty:hidden">
           {panel === 'guide' && (
             <section aria-label="Aayush Jr." className={sheet}>
-              <p className="meta mb-2">Aayush Jr. says</p>
+              <p className="meta mb-2">Aayush Jr. says (stand-in robot)</p>
               {lines.length === 0 && <p>{aside}</p>}
               {lines.map((line) => (
                 <p key={line.text}>

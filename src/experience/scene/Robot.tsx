@@ -23,7 +23,9 @@ interface RobotProps {
 }
 
 /** Where the robot hovers, in the camera's own frame: ahead, to the right, a little below eye level. */
-const HOVER = { ahead: 2.1, right: 0.85, up: -0.3 };
+const HOVER = { ahead: 2.3, right: 0.95, up: -0.4 };
+/** Robot size in the world, as a share of its authored size. */
+const SIZE = 0.3;
 
 /**
  * The companion in the world: it flies beside the camera, a little ahead, and trails it when the camera moves
@@ -46,8 +48,8 @@ export function Robot({ scale = 1, scene, animate, onSelect }: RobotProps) {
     const { target, right, forward } = tmp;
     camera.getWorldDirection(forward);
     right.crossVectors(forward, tmp.up).normalize();
-    target.copy(camera.position).addScaledVector(forward, HOVER.ahead * scale).addScaledVector(right, HOVER.right * scale);
-    target.y += HOVER.up * scale + (animate ? bob(clock.elapsedTime) : 0);
+    target.copy(camera.position).addScaledVector(forward, HOVER.ahead).addScaledVector(right, HOVER.right);
+    target.y += HOVER.up + (animate ? bob(clock.elapsedTime) : 0);
     // A new scene, or reduced motion, is a cut: the robot is simply there.
     const jump = !animate || sceneSeen.current !== scene;
     sceneSeen.current = scene;
@@ -65,10 +67,10 @@ export function Robot({ scale = 1, scene, animate, onSelect }: RobotProps) {
   });
 
   return (
-    <group ref={root} scale={scale * 0.62}>
+    <group ref={root} scale={SIZE * (0.75 + 0.25 * scale)}>
       <Hotspot radius={0.8} onSelect={onSelect}>
         {/* A small soft fill so the robot reads against the backlight. */}
-        <pointLight position={[-0.5, 0.6, 1.1]} color="#ffe2c4" intensity={2.4} distance={3} decay={2} />
+        <pointLight position={[-0.5, 0.6, 1.1]} color="#ffe2c4" intensity={0.7} distance={3} decay={2} />
         {ready && (
           <ModelFallback fallback={null}>
             <RobotModel animate={animate} thrust={thrust} />

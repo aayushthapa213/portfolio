@@ -121,11 +121,8 @@
   .theme-paper .btn-primary {
     @apply border-forest bg-forest text-white hover:border-clay hover:bg-clay;
   }
-  .theme-paper .btn {
-    background: transparent;
-  }
   .theme-paper .btn:not(.btn-primary) {
-    @apply border-forest text-forest;
+    @apply border-forest bg-transparent text-forest;
   }
   .theme-paper .btn[aria-pressed='true'] {
     @apply bg-sage;

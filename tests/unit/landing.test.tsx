@@ -12,7 +12,15 @@ const cancel = vi.fn();
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {});
-  vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text: string) {} });
+  vi.stubGlobal(
+    'SpeechSynthesisUtterance',
+    class {
+      text: string;
+      constructor(text: string) {
+        this.text = text;
+      }
+    },
+  );
   vi.stubGlobal('speechSynthesis', { speak, cancel, getVoices: () => [] });
   speak.mockClear();
   cancel.mockClear();
