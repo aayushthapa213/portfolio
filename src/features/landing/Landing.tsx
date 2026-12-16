@@ -1,36 +1,61 @@
 import { useEffect, useRef, useState } from 'react';
-import { introLines } from '../../data/companion.ts';
+import { heroLine, introLines } from '../../data/companion.ts';
 import { useExperience } from '../../stores/experienceStore.ts';
 import { robotStore } from '../../stores/robotStore.ts';
 import { useSound } from '../sound/index.ts';
 import { BypassPanel } from './BypassPanel.tsx';
 import { enter } from './enter.ts';
 import { introSkipped, landingStore, saveIntroSkipped, useLanding } from './landingStore.ts';
-import { RobotStage } from './RobotStage.tsx';
+import { RobotDock, RobotFlight } from './RobotStage.tsx';
 import { speakLines, speechSupported, stopSpeech } from './speech.ts';
 
 export interface LiveRobotProps {
   /** The full-hero overlay the canvas fills. */
   host: HTMLElement;
-  /** The stage frame: where the robot settles. */
-  frame: HTMLElement;
+  /** The free area the robot may roam in: no text is laid out inside it. */
+  zone: HTMLElement;
+  /** Where the robot settles, beside its speech bubble. */
+  dock: HTMLElement;
   onReady: () => void;
   onFail: () => void;
 }
 
+const BACKDROP = `${import.meta.env.BASE_URL}images/hero-cave.webp`;
+
+const icon = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
+const SpeakerIcon = () => (
+  <svg {...icon}>
+    <path d="M11 5 6 9H3v6h3l5 4V5z" />
+    <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+  </svg>
+);
+const MuteIcon = () => (
+  <svg {...icon}>
+    <path d="M11 5 6 9H3v6h3l5 4V5zM16 9l6 6M22 9l-6 6" />
+  </svg>
+);
+const SkipIcon = () => (
+  <svg {...icon}>
+    <path d="m5 5 9 7-9 7V5zM19 5v14" />
+  </svg>
+);
+
 /**
- * The landing page: Aayush Jr. greets, three caption lines say who Aayush is, and one button goes in.
- * Plain HTML in reading order. Speech starts only after a tap; captions are always the same visible text.
+ * The landing page: one screen on the cave mouth. Aayush's name and line, and Aayush Jr. introducing itself from a
+ * speech bubble. Plain HTML; speech starts only after a tap, and the bubble's text is the caption.
  */
 export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> }) {
   const sound = useSound();
   const soundRef = useRef(sound);
   soundRef.current = sound;
   const speaking = useLanding((s) => s.speaking);
+  const leaving = useLanding((s) => s.leaving);
   const world = useExperience((s) => s.mode === '3d');
   const [skipped, setSkipped] = useState(introSkipped);
   const [bypass, setBypass] = useState(false);
   const [canSpeak] = useState(speechSupported);
+  const [zone, setZone] = useState<HTMLDivElement | null>(null);
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const bypassButton = useRef<HTMLButtonElement>(null);
   const explore = useRef<HTMLAnchorElement>(null);
 
@@ -86,38 +111,51 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
   };
 
   return (
-    <div className="landing">
+    <div className="landing" data-leaving={leaving}>
       <div inert={bypass}>
-        <section className="landing-hero wrap" aria-label="Introduction">
-          <RobotStage Live={Live} />
-          <div className="landing-copy">
-            <p className="landing-eyebrow">Meet your guide</p>
-            <h1 className="landing-title">Aayush Jr.</h1>
-            {!skipped && (
-              <ol className="landing-lines" aria-label="Aayush Jr. says">
-                {introLines.map((line, i) => (
-                  <li key={line} className={speaking === i ? 'is-now' : undefined} style={{ ['--i' as string]: i }}>
-                    {line}
-                  </li>
-                ))}
-              </ol>
-            )}
-            {/* A visual mirror of the line being spoken: the lines above are the accessible text. */}
-            <p className="landing-captions" aria-hidden="true" data-on={speaking >= 0}>
-              {speaking >= 0 ? `Captions on. ${introLines[speaking]}` : ''}
-            </p>
-            <div className="landing-controls" role="group" aria-label="Voice and intro controls">
-              {canSpeak && (
-                <button type="button" className="btn" aria-pressed={speaking >= 0} onClick={hear}>
-                  {speaking >= 0 ? 'Stop' : 'Tap to hear'}
-                </button>
-              )}
-              <button type="button" className="btn" aria-pressed={sound.muted} onClick={sound.muted ? () => sound.setMuted(false) : mute}>
-                Mute
-              </button>
-              <button type="button" className="btn" aria-pressed={skipped} onClick={skip}>
-                {skipped ? 'Show intro' : 'Skip intro'}
-              </button>
+        <section className="landing-hero" aria-label="Introduction">
+          <div className="landing-backdrop" aria-hidden="true">
+            <img className="cave-view" src={BACKDROP} alt="" fetchPriority="high" />
+          </div>
+          <div className="landing-scrim" aria-hidden="true" />
+          <div ref={setZone} className="robot-zone" aria-hidden="true" />
+          <div className="landing-grid">
+            <div className="landing-who">
+              <h1 className="landing-title">Aayush Thapa</h1>
+              <p className="landing-line">{heroLine}</p>
+            </div>
+            <div className="landing-guide">
+              <div className="bubble">
+                <div className="bubble-head">
+                  {canSpeak && (
+                    <button type="button" className="bubble-btn" aria-pressed={speaking >= 0} onClick={hear}>
+                      <SpeakerIcon />
+                      {speaking >= 0 ? 'Stop' : 'Tap to hear'}
+                    </button>
+                  )}
+                  <span className="bubble-badge">Stand-in robot</span>
+                </div>
+                {!skipped && (
+                  <ol className="bubble-lines" aria-label="Aayush Jr. says">
+                    {introLines.map((line, i) => (
+                      <li key={line} className={speaking === i ? 'is-now' : undefined} style={{ ['--i' as string]: i }}>
+                        {line}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <div className="bubble-foot" role="group" aria-label="Voice and intro controls">
+                  <button type="button" className="bubble-btn" aria-pressed={sound.muted} onClick={sound.muted ? () => sound.setMuted(false) : mute}>
+                    <MuteIcon />
+                    Mute
+                  </button>
+                  <button type="button" className="bubble-btn" onClick={skip}>
+                    <SkipIcon />
+                    {skipped ? 'Show intro' : 'Skip intro'}
+                  </button>
+                </div>
+              </div>
+              <RobotDock ref={setDock} />
             </div>
             <div className="landing-go">
               <a ref={explore} href="#chapters" data-enter-world className="btn btn-primary min-h-14 px-8" onClick={(e) => enter(e, soundRef.current)}>
@@ -128,6 +166,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
               </button>
             </div>
           </div>
+          <RobotFlight Live={Live} zone={zone} dock={dock} />
         </section>
       </div>
       {bypass && <BypassPanel onClose={() => setBypass(false)} returnFocus={() => bypassButton.current} />}

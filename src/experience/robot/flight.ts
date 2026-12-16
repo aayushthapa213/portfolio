@@ -40,14 +40,16 @@ export interface Waypoint {
   hold: number;
 }
 
-/** In from off-screen left, then two or three spots across the screen. The last stop (beside the headline) is added by the caller. */
+/**
+ * Two or three roams, as fractions of the free flight zone (0,0 top left to 1,1 bottom right). The zone is laid out
+ * by the page and holds no text, so the path stays clear of it at any screen size. The caller adds the way in from
+ * off-screen and the final spot beside the speech bubble.
+ */
 export const HERO_ROAM: readonly Waypoint[] = [
-  { x: -0.42, y: 0.34, hold: 0.55 },
-  { x: 0.5, y: 0.1, hold: 0.6 },
-  { x: -0.05, y: 0.42, hold: 0.45 },
+  { x: 0.16, y: 0.3, hold: 0.45 },
+  { x: 0.84, y: 0.5, hold: 0.45 },
+  { x: 0.42, y: 0.22, hold: 0.35 },
 ];
-
-export const OFFSCREEN: Waypoint = { x: -1.35, y: 0.05, hold: 0 };
 
 /** A plan is a cursor over waypoints; it advances once the body has nearly stopped near the current one. */
 export class Plan {

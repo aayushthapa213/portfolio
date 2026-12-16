@@ -167,7 +167,7 @@ function PrefetchValley() {
 
 export default function PrologueScene() {
   return (
-    <ModelFallback fallback={<PrimitivePrologueScene />}>
+    <ModelFallback suspend fallback={<PrimitivePrologueScene />}>
       <EnvironmentModel url={modelUrl('prologue')}>
         {(anchors) => (
           <>

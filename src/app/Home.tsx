@@ -5,11 +5,11 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 // three, R3F and drei live behind this import and nowhere else in the landing.
 const RobotCanvas = lazy(() => import('../experience/landing/RobotCanvas.tsx'));
 
-function LiveRobot({ host, frame, onReady, onFail }: LiveRobotProps) {
+function LiveRobot({ host, zone, dock, onReady, onFail }: LiveRobotProps) {
   return (
     <ErrorBoundary onError={onFail}>
       <Suspense fallback={null}>
-        <RobotCanvas host={host} frame={frame} onReady={onReady} onLost={onFail} />
+        <RobotCanvas host={host} zone={zone} dock={dock} onReady={onReady} onLost={onFail} />
       </Suspense>
     </ErrorBoundary>
   );

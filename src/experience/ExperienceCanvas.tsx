@@ -1,7 +1,7 @@
 /** The lazy 3D chunk: one canvas, the active scene and its HTML controls. */
 import { ContactShadows, useGLTF } from '@react-three/drei';
 import { addAfterEffect, Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import { AgXToneMapping, SRGBColorSpace } from 'three';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { uiStore } from '../stores/uiStore.ts';
@@ -154,14 +154,19 @@ export default function ExperienceCanvas({ caseStudyOpen, onExit }: Props) {
         >
           <CameraRig journey={journey} reducedMotion={reducedMotion} />
           {/* Only the active scene is mounted; leaving it disposes its geometry and materials. */}
-          {Scene && <Scene onCard={setPanel} onOpen={openProject} highlight={highlight} onHighlight={setPointed} />}
+          {/* The first frame is reported from inside this boundary, so a scene still loading its model keeps the veil up. */}
+          {Scene && (
+            <Suspense fallback={null}>
+              <Scene onCard={setPanel} onOpen={openProject} highlight={highlight} onHighlight={setPointed} />
+              <SceneReady />
+            </Suspense>
+          )}
           <Robot at={STOPS[shown]!.companion} scale={COMPANION_SCALE[scene] ?? 1} scene={scene} animate={!reducedMotion} onSelect={() => setPanel('guide')} />
           {Scene && SHADOW_AT[scene] && budget.contactShadow && (
             <ContactShadows key={scene} position={SHADOW_AT[scene]} scale={6} blur={2.4} far={2.5} opacity={0.6} frames={1} />
           )}
           {!reducedMotion && <Ticker />}
           <ContextLossGuard />
-          {Scene && <SceneReady />}
         </Canvas>
       </div>
       {/* The threshold between scenes fades through dark, never through white. */}

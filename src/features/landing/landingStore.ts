@@ -8,7 +8,7 @@ export interface LandingState {
   robotFailed: boolean;
   /** Which intro line is being spoken, or -1. */
   speaking: number;
-  /** Explore was pressed: the robot flies at the camera while the world loads. */
+  /** Explore was pressed: the robot flies into the cave mouth, then the world opens. */
   leaving: boolean;
 }
 

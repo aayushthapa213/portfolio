@@ -36,7 +36,8 @@ afterEach(() => {
 describe('hero landing', () => {
   it('is one screen: the name, three caption lines, Explore, and no stacked sections', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Aayush Jr.');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Aayush Thapa');
+    expect(screen.getByText('AI engineer who loves building scalable solutions and learning about intelligent systems.')).toBeTruthy();
     for (const line of introLines) expect(screen.getByText(line)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Explore Aayush’s world' })).toBeTruthy();
     expect(document.querySelectorAll('main section')).toHaveLength(1);

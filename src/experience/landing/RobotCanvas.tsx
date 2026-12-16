@@ -1,12 +1,13 @@
 /**
  * The live robot on the hero. Lazy chunk: three, R3F and drei are never part of the initial graph.
- * The canvas covers the whole hero (it never takes a click), and the robot flies across it: in from off-screen,
- * to two or three spots, then settles in the stage frame and points at Explore. On Explore it flies at the camera.
+ * The canvas covers the whole hero (it never takes a click). The robot enters from off-screen, roams inside the
+ * page's flight zone, then settles in the dock beside its speech bubble and points at Explore. On Explore it turns
+ * away and flies into the cave mouth, shrinking into the depth.
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { MathUtils, type Group } from 'three';
-import { attitude, bob, HERO_ROAM, OFFSCREEN, Plan, stepBody, thrustFor, type Body } from '../robot/flight.ts';
+import { attitude, bob, HERO_ROAM, Plan, stepBody, thrustFor, type Body, type Waypoint } from '../robot/flight.ts';
 import { RobotModel } from '../robot/RobotModel.tsx';
 import { activeRobot } from '../robot/adapters.ts';
 import { experienceStore } from '../../stores/experienceStore.ts';
@@ -20,24 +21,45 @@ const DIST = 7;
 const VIEW_H = 2 * Math.tan(MathUtils.degToRad(FOV / 2)) * DIST;
 /** Where the model's visual centre sits above its origin, as a share of its height. */
 const CENTRE = 0.195 / 1.15;
+/** Seconds the flight into the cave takes. Matches DIVE_MS in the landing. */
+const DIVE_S = 1.1;
+/** The cave mouth, as a point in hero-cave.webp (fractions of the image). */
+const MOUTH = { u: 0.52, v: 0.34, w: 1920, h: 1080 };
 
-interface Anchor {
-  x: number;
-  y: number;
-  /** The robot's height in canvas heights while settled. */
-  h: number;
+interface Layout {
+  /** Where the robot settles, in canvas coordinates (-1..1, y up), and its height as a share of the canvas. */
+  dock: { x: number; y: number; h: number };
+  roam: { points: Waypoint[]; h: number };
+  mouth: { x: number; y: number };
 }
 
-/** The stage frame's centre and size in canvas coordinates. */
-function readAnchor(host: HTMLElement, frame: HTMLElement): Anchor {
+function readLayout(host: HTMLElement, zone: HTMLElement, dock: HTMLElement): Layout {
   const c = host.getBoundingClientRect();
-  const f = frame.getBoundingClientRect();
-  const x = ((f.left + f.width / 2 - c.left) / c.width) * 2 - 1;
-  const y = -(((f.top + f.height * 0.56 - c.top) / c.height) * 2 - 1);
-  return { x, y, h: Math.min(0.5, (f.height * 0.62) / c.height) };
+  const z = zone.getBoundingClientRect();
+  const d = dock.getBoundingClientRect();
+  const at = (px: number, py: number) => ({ x: ((px - c.left) / c.width) * 2 - 1, y: -(((py - c.top) / c.height) * 2 - 1) });
+  const dockH = Math.min(d.height * 0.68, d.width * 0.82);
+  const roamH = Math.min(dockH * 0.82, z.height * 0.55, z.width * 0.4);
+  // The robot's centre stays far enough inside the zone for its arms, the overshoot and the exhaust.
+  const padX = roamH * 0.62;
+  const top = roamH * 0.62;
+  const bottom = roamH * 0.85;
+  const points = HERO_ROAM.map((p) => ({
+    ...at(z.left + padX + p.x * Math.max(0, z.width - 2 * padX), z.top + top + p.y * Math.max(0, z.height - top - bottom)),
+    hold: p.hold,
+  }));
+  // Where the mouth of the cave lands on screen under object-fit: cover.
+  const img = host.parentElement?.querySelector<HTMLElement>('.cave-view');
+  const [px = 0.5, py = 0.5] = img ? getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100) : [];
+  const s = Math.max(c.width / MOUTH.w, c.height / MOUTH.h);
+  return {
+    dock: { ...at(d.left + d.width / 2, d.top + d.height * 0.44), h: dockH / c.height },
+    roam: { points, h: roamH / c.height },
+    mouth: at(c.left + (c.width - MOUTH.w * s) * px + MOUTH.u * MOUTH.w * s, c.top + (c.height - MOUTH.h * s) * py + MOUTH.v * MOUTH.h * s),
+  };
 }
 
-function Flyer({ host, frame, onFrame }: { host: HTMLElement; frame: HTMLElement; onFrame: () => void }) {
+function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLElement; dock: HTMLElement; onFrame: () => void }) {
   const aspect = useThree((s) => s.size.width / s.size.height);
   const root = useRef<Group>(null);
   const turn = useRef<Group>(null);
@@ -45,78 +67,87 @@ function Flyer({ host, frame, onFrame }: { host: HTMLElement; frame: HTMLElement
   const thrust = useRef(0.35);
   const animate = !experienceStore.getState().reducedMotion;
   const state = useRobot((s) => s.state);
-  const anchor = useRef<Anchor>({ x: 0.5, y: 0, h: 0.4 });
-  const body = useMemo<Body>(() => ({ x: OFFSCREEN.x, y: OFFSCREEN.y, vx: 0, vy: 0 }), []);
+  const layout = useRef<Layout | null>(null);
+  const body = useMemo<Body>(() => ({ x: 1.6, y: 0.6, vx: 0, vy: 0 }), []);
   const plan = useRef<Plan | null>(null);
   const settled = useRef(false);
-  const dive = useRef(0);
+  const size = useRef(0);
+  const dive = useRef<{ t: number; x: number; y: number; h: number } | null>(null);
   const yaw = useRef(0);
 
   useEffect(() => {
-    const measure = () => {
-      anchor.current = readAnchor(host, frame);
-      const a = anchor.current;
-      plan.current = new Plan([OFFSCREEN, ...HERO_ROAM, { x: a.x, y: a.y, hold: 0 }]);
-      if (!animate) {
-        body.x = a.x;
-        body.y = a.y;
-        settled.current = true;
-      }
-    };
-    measure();
-    const ro = new ResizeObserver(() => {
-      const a = (anchor.current = readAnchor(host, frame));
-      // After a resize only the final spot moves; the plan keeps going.
-      if (settled.current) {
-        body.x = a.x;
-        body.y = a.y;
-      }
-    });
-    ro.observe(host);
-    ro.observe(frame);
+    const l = (layout.current = readLayout(host, zone, dock));
+    // In from beyond the right edge, level with the first roam.
+    body.x = 1.6;
+    body.y = l.roam.points[0]!.y;
+    size.current = l.roam.h;
+    plan.current = new Plan([...l.roam.points, { x: l.dock.x, y: l.dock.y, hold: 0 }]);
+    // After a resize the plan keeps going; only the dock and the mouth move.
+    const ro = new ResizeObserver(() => void (layout.current = readLayout(host, zone, dock)));
+    for (const el of [host, zone, dock]) ro.observe(el);
     return () => ro.disconnect();
-  }, [host, frame, animate, body]);
+  }, [host, zone, dock, body]);
 
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);
     const t = clock.elapsedTime;
-    const a = anchor.current;
-    const leaving = landingStore.getState().leaving;
-    if (animate && !settled.current && plan.current) {
-      plan.current.update(body, dt);
-      const p = plan.current.current;
-      // The last point follows the frame if the layout moves.
-      const target = plan.current.done ? a : p;
-      stepBody(body, target.x, target.y, dt);
-      if (plan.current.done) {
-        settled.current = true;
-        // Settled beside the headline: point at Explore, then rest.
-        robotStore.getState().set('pointing');
-        window.setTimeout(() => robotStore.getState().state === 'pointing' && robotStore.getState().set('idle'), 2600);
+    const l = layout.current;
+    if (!l || !plan.current) return;
+    const leaving = animate && landingStore.getState().leaving;
+    let wobble = animate ? bob(t) : 0;
+    let h: number;
+    let turnAway = 0;
+    let z = 0;
+    if (leaving) {
+      // Explore: turn away from the visitor, then fly a rising curve into the cave mouth and shrink into it.
+      const from = (dive.current ??= { t: 0, x: body.x, y: body.y, h: size.current });
+      from.t = Math.min(1, from.t + dt / DIVE_S);
+      turnAway = Math.PI * MathUtils.smootherstep(from.t, 0, 0.32);
+      const u = MathUtils.smootherstep(from.t, 0.16, 1);
+      const lift = Math.sin(Math.PI * u) * 0.22;
+      body.x = MathUtils.lerp(from.x, l.mouth.x, u);
+      body.y = MathUtils.lerp(from.y, l.mouth.y, u) + lift;
+      body.vx = body.vy = 0;
+      h = from.h * MathUtils.lerp(1, 0.035, Math.pow(u, 0.72));
+      wobble *= 1 - u;
+      z = -u * 0.5;
+      thrust.current = 1;
+    } else {
+      if (!animate || settled.current) {
+        if (!animate) {
+          body.x = l.dock.x;
+          body.y = l.dock.y;
+        } else stepBody(body, l.dock.x, l.dock.y, dt, { k: 22, c: 7 });
+      } else {
+        plan.current.update(body, dt);
+        const p = plan.current.current;
+        const target = plan.current.done ? l.dock : p;
+        stepBody(body, target.x, target.y, dt);
+        if (plan.current.done) {
+          settled.current = true;
+          // Settled beside its speech bubble: point at Explore, then rest.
+          robotStore.getState().set('pointing');
+          window.setTimeout(() => robotStore.getState().state === 'pointing' && robotStore.getState().set('idle'), 2600);
+        }
       }
-    } else if (animate && settled.current && !leaving) {
-      stepBody(body, a.x, a.y, dt, { k: 22, c: 7 });
+      const last = plan.current.current;
+      const landing = settled.current || (last.hold === 0 && Math.hypot(body.x - last.x, body.y - last.y) < 0.6);
+      size.current = animate ? MathUtils.damp(size.current, landing ? l.dock.h : l.roam.h, 3, dt) : l.dock.h;
+      h = size.current;
+      thrust.current = animate ? thrustFor(body) : 0.3;
     }
-    // Explore: fly at the camera, growing, with a long ease-in.
-    if (leaving) dive.current = Math.min(1, dive.current + dt / 0.65);
-    const d = dive.current * dive.current;
-    const scaleToCanvas = a.h * (1 + d * 5);
-    const s = (scaleToCanvas * VIEW_H) / activeRobot.height;
-    const wobble = animate ? bob(t) : 0;
-    const x = ((body.x * VIEW_H * aspect) / 2) * (1 - d * 0.9);
-    const y = (body.y * VIEW_H) / 2 + wobble - CENTRE * activeRobot.height * s + d * 0.4;
+    const s = (h * VIEW_H) / activeRobot.height;
     const g = root.current;
     if (g) {
-      g.position.set(x, y, d * 5.5);
+      g.position.set((body.x * VIEW_H * aspect) / 2, (body.y * VIEW_H) / 2 + wobble - CENTRE * activeRobot.height * s, z);
       g.scale.setScalar(s);
     }
-    thrust.current = animate ? thrustFor(body) : 0.3;
     const att = attitude(body);
     // Face the pointer a little, or sway when nobody is moving one.
     const idleTurn = !look.active || performance.now() - look.last > 2500 ? Math.sin(t * 0.45) * 0.35 : look.x;
     yaw.current = MathUtils.damp(yaw.current, animate ? idleTurn * MathUtils.degToRad(25) : 0, 5, dt);
     if (turn.current) {
-      turn.current.rotation.set(animate ? att.pitch : 0, yaw.current, animate ? att.roll : 0);
+      turn.current.rotation.set(animate ? att.pitch + (leaving ? 0.35 : 0) : 0, yaw.current + turnAway, animate ? att.roll : 0);
     }
     if (first.current) {
       first.current = false;
@@ -158,12 +189,14 @@ function Driver({ host }: { host: HTMLElement }) {
 
 export default function RobotCanvas({
   host,
-  frame,
+  zone,
+  dock,
   onReady,
   onLost,
 }: {
   host: HTMLElement;
-  frame: HTMLElement;
+  zone: HTMLElement;
+  dock: HTMLElement;
   onReady: () => void;
   onLost: () => void;
 }) {
@@ -187,7 +220,7 @@ export default function RobotCanvas({
       <directionalLight position={[-2.5, 2.5, 3]} intensity={2.4} color="#fff1dd" />
       <directionalLight position={[3, 1.5, -2.5]} intensity={1.6} color="#ffd9b0" />
       <pointLight position={[0.4, 0.2, 2]} intensity={1.2} color="#ffe8d0" distance={6} />
-      <Flyer host={host} frame={frame} onFrame={onReady} />
+      <Flyer host={host} zone={zone} dock={dock} onFrame={onReady} />
       <Driver host={host} />
     </Canvas>
   );
