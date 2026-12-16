@@ -1,13 +1,13 @@
 /**
  * The live robot on the hero. Lazy chunk: three, R3F and drei are never part of the initial graph.
- * The canvas covers the whole hero (it never takes a click). The robot enters from off-screen, roams inside the
- * page's flight zone, then settles in the dock beside its speech bubble and points at Explore. On Explore it turns
+ * The canvas covers the whole hero (it never takes a click). The robot enters from off-screen, loops once around the
+ * name, then settles big in the dock beside its speech bubble and points at Explore. On Explore it turns
  * away and flies into the cave mouth, shrinking into the depth.
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { MathUtils, type Group } from 'three';
-import { attitude, bob, HERO_ROAM, Plan, stepBody, thrustFor, type Body, type Waypoint } from '../robot/flight.ts';
+import { attitude, bob, orbit, Plan, stepBody, thrustFor, type Body, type Waypoint } from '../robot/flight.ts';
 import { RobotModel } from '../robot/RobotModel.tsx';
 import { activeRobot } from '../robot/adapters.ts';
 import { experienceStore } from '../../stores/experienceStore.ts';
@@ -38,16 +38,13 @@ function readLayout(host: HTMLElement, zone: HTMLElement, dock: HTMLElement): La
   const z = zone.getBoundingClientRect();
   const d = dock.getBoundingClientRect();
   const at = (px: number, py: number) => ({ x: ((px - c.left) / c.width) * 2 - 1, y: -(((py - c.top) / c.height) * 2 - 1) });
-  const dockH = Math.min(d.height * 0.68, d.width * 0.82);
-  const roamH = Math.min(dockH * 0.82, z.height * 0.55, z.width * 0.4);
-  // The robot's centre stays far enough inside the zone for its arms, the overshoot and the exhaust.
-  const padX = roamH * 0.62;
-  const top = roamH * 0.62;
-  const bottom = roamH * 0.85;
-  const points = HERO_ROAM.map((p) => ({
-    ...at(z.left + padX + p.x * Math.max(0, z.width - 2 * padX), z.top + top + p.y * Math.max(0, z.height - top - bottom)),
-    hold: p.hold,
-  }));
+  // The dock box is sized by the page (at least 35% of the viewport height on desktop, 28% on phones).
+  const dockH = d.height * 0.94;
+  const roamH = dockH * 0.72;
+  // The loop stays on screen with room for the arms, the overshoot and the exhaust.
+  const clampX = (x: number) => Math.min(c.right - roamH * 0.4, Math.max(c.left + roamH * 0.4, x));
+  const clampY = (y: number) => Math.min(c.bottom - roamH * 0.55, Math.max(c.top + roamH * 0.6, y));
+  const points: Waypoint[] = orbit(z, { x: roamH * 0.3, y: roamH * 0.45 }).map((p) => ({ ...at(clampX(p.x), clampY(p.y)), hold: 0.01, pass: 0.24 }));
   // Where the mouth of the cave lands on screen under object-fit: cover.
   const img = host.parentElement?.querySelector<HTMLElement>('.cave-view');
   const [px = 0.5, py = 0.5] = img ? getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100) : [];
@@ -74,6 +71,7 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
   const size = useRef(0);
   const dive = useRef<{ t: number; x: number; y: number; h: number } | null>(null);
   const yaw = useRef(0);
+  const lookPitch = useRef(0);
 
   useEffect(() => {
     const l = (layout.current = readLayout(host, zone, dock));
@@ -146,8 +144,11 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
     // Face the pointer a little, or sway when nobody is moving one.
     const idleTurn = !look.active || performance.now() - look.last > 2500 ? Math.sin(t * 0.45) * 0.35 : look.x;
     yaw.current = MathUtils.damp(yaw.current, animate ? idleTurn * MathUtils.degToRad(25) : 0, 5, dt);
+    // And nod toward it: a finger low on a phone, the cursor on Explore.
+    const fresh = look.active && performance.now() - look.last < 2500;
+    lookPitch.current = MathUtils.damp(lookPitch.current, fresh ? look.y * 0.18 : 0, 4, dt);
     if (turn.current) {
-      turn.current.rotation.set(animate ? att.pitch + (leaving ? 0.35 : 0) : 0, yaw.current + turnAway, animate ? att.roll : 0);
+      turn.current.rotation.set(animate ? att.pitch + (leaving ? 0.35 : lookPitch.current) : 0, yaw.current + turnAway, animate ? att.roll : 0);
     }
     if (first.current) {
       first.current = false;
@@ -207,6 +208,9 @@ export default function RobotCanvas({
       dpr={high ? [1, 2] : [1, 1.25]}
       gl={{ alpha: true, antialias: high, powerPreference: 'high-performance' }}
       camera={{ position: [0, 0, DIST], fov: FOV }}
+      // R3F gives its wrapper an inline pointer-events:auto, which beats the parent's class: the canvas then sat over
+      // every hero control and swallowed the taps. The robot reads the pointer from window listeners instead.
+      style={{ pointerEvents: 'none' }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
         gl.domElement.addEventListener('webglcontextlost', (ev) => {

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { heroLine, introLines } from '../../data/companion.ts';
+import { heroKicker, heroLine, introLines } from '../../data/companion.ts';
 import { useExperience } from '../../stores/experienceStore.ts';
 import { robotStore } from '../../stores/robotStore.ts';
 import { useSound } from '../sound/index.ts';
 import { BypassPanel } from './BypassPanel.tsx';
+import { HeroScene } from './HeroScene.tsx';
 import { enter } from './enter.ts';
 import { introSkipped, landingStore, saveIntroSkipped, useLanding } from './landingStore.ts';
 import { RobotDock, RobotFlight } from './RobotStage.tsx';
@@ -12,7 +13,7 @@ import { onVoicesChanged, resolveNarrator, stopSpeech } from './speech.ts';
 export interface LiveRobotProps {
   /** The full-hero overlay the canvas fills. */
   host: HTMLElement;
-  /** The free area the robot may roam in: no text is laid out inside it. */
+  /** What the robot loops around once on its way in: the name. */
   zone: HTMLElement;
   /** Where the robot settles, beside its speech bubble. */
   dock: HTMLElement;
@@ -20,7 +21,8 @@ export interface LiveRobotProps {
   onFail: () => void;
 }
 
-const BACKDROP = `${import.meta.env.BASE_URL}images/hero-cave.webp`;
+/** Track B's chat panel listens for this; the landing only asks for it. */
+export const OPEN_CHAT = 'aj:open-chat';
 
 const icon = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 const SpeakerIcon = () => (
@@ -32,6 +34,12 @@ const SpeakerIcon = () => (
 const MuteIcon = () => (
   <svg {...icon}>
     <path d="M11 5 6 9H3v6h3l5 4V5zM16 9l6 6M22 9l-6 6" />
+  </svg>
+);
+const ChatIcon = () => (
+  <svg {...icon}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+    <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
   </svg>
 );
 const SkipIcon = () => (
@@ -54,7 +62,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
   const [skipped, setSkipped] = useState(introSkipped);
   const [bypass, setBypass] = useState(false);
   const canSpeak = useSyncExternalStore(onVoicesChanged, () => resolveNarrator() !== null);
-  const [zone, setZone] = useState<HTMLDivElement | null>(null);
+  const [zone, setZone] = useState<HTMLHeadingElement | null>(null);
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const bypassButton = useRef<HTMLButtonElement>(null);
   const explore = useRef<HTMLAnchorElement>(null);
@@ -113,23 +121,43 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
     if (next) explore.current?.focus({ preventScroll: true });
   };
 
+  const say = speaking >= 0 ? introLines[speaking] : heroKicker;
+
   return (
     <div className="landing" data-leaving={leaving}>
       <div inert={bypass}>
         <section className="landing-hero" aria-label="Introduction">
-          <div className="landing-backdrop" aria-hidden="true">
-            <img className="cave-view" src={BACKDROP} alt="" fetchPriority="high" />
-          </div>
-          <div className="landing-scrim" aria-hidden="true" />
-          <div ref={setZone} className="robot-zone" aria-hidden="true" />
+          <HeroScene />
           <div className="landing-grid">
             <div className="landing-who">
-              <h1 className="landing-title">Aayush Thapa</h1>
+              <h1 ref={setZone} className="landing-title">
+                <span>Aayush</span> <span>Thapa</span>
+              </h1>
               <p className="landing-line">{heroLine}</p>
+              <div className="landing-go">
+                <a ref={explore} href="#chapters" data-enter-world className="btn btn-primary landing-explore" onClick={(e) => enter(e, soundRef.current)}>
+                  Explore Aayush’s world
+                  <span aria-hidden="true" className="landing-explore-arrow">
+                    →
+                  </span>
+                </a>
+                <button type="button" className="talk-chip" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_CHAT))}>
+                  <ChatIcon />
+                  Talk to me
+                </button>
+              </div>
+              <button ref={bypassButton} type="button" className="link landing-bypass" onClick={() => setBypass(true)}>
+                Just show me the work
+              </button>
             </div>
             <div className="landing-guide">
-              <div className="bubble">
-                <div className="bubble-head">
+              <div className="bubble" data-quiet={skipped && speaking < 0}>
+                {(!skipped || speaking >= 0) && (
+                  <p className="bubble-say" aria-live="polite" aria-label="Aayush Jr. says">
+                    {say}
+                  </p>
+                )}
+                <div className="bubble-foot" role="group" aria-label="Voice and intro controls">
                   {canSpeak ? (
                     <button type="button" className="bubble-btn" aria-pressed={speaking >= 0} onClick={hear}>
                       <SpeakerIcon />
@@ -138,37 +166,17 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
                   ) : (
                     <p className="bubble-note">Voice coming soon on this device</p>
                   )}
-                  <span className="bubble-badge">Stand-in robot</span>
-                </div>
-                {!skipped && (
-                  <ol className="bubble-lines" aria-label="Aayush Jr. says">
-                    {introLines.map((line, i) => (
-                      <li key={line} className={speaking === i ? 'is-now' : undefined} style={{ ['--i' as string]: i }}>
-                        {line}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                <div className="bubble-foot" role="group" aria-label="Voice and intro controls">
                   <button type="button" className="bubble-btn" aria-pressed={sound.muted} onClick={sound.muted ? () => sound.setMuted(false) : mute}>
                     <MuteIcon />
-                    Mute
+                    <span className="bubble-btn-label">Mute</span>
                   </button>
                   <button type="button" className="bubble-btn" onClick={skip}>
                     <SkipIcon />
-                    {skipped ? 'Show intro' : 'Skip intro'}
+                    <span className="bubble-skip-label">{skipped ? 'Show intro' : 'Skip intro'}</span>
                   </button>
                 </div>
               </div>
               <RobotDock ref={setDock} />
-            </div>
-            <div className="landing-go">
-              <a ref={explore} href="#chapters" data-enter-world className="btn btn-primary min-h-14 px-8" onClick={(e) => enter(e, soundRef.current)}>
-                Explore Aayush’s world
-              </a>
-              <button ref={bypassButton} type="button" className="link landing-bypass" onClick={() => setBypass(true)}>
-                Skip the intro. Show me the work
-              </button>
             </div>
           </div>
           <RobotFlight Live={Live} zone={zone} dock={dock} />

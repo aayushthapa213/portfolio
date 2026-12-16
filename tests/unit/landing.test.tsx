@@ -3,7 +3,9 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
-import { introLines } from '../../src/data/companion.ts';
+import { heroKicker, introLines } from '../../src/data/companion.ts';
+import { OPEN_CHAT } from '../../src/features/landing/Landing.tsx';
+import { landingStore } from '../../src/features/landing/landingStore.ts';
 import { MALE_VOICES, pickMaleVoice, resolveNarrator } from '../../src/features/landing/speech.ts';
 import { robotStore } from '../../src/stores/robotStore.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
@@ -38,13 +40,35 @@ afterEach(() => {
 });
 
 describe('hero landing', () => {
-  it('is one screen: the name, three caption lines, Explore, and no stacked sections', () => {
+  it('is one screen: the name, the line, the robot\'s kicker, Explore, Talk to me, and no stacked sections', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Aayush Thapa');
     expect(screen.getByText('AI engineer who loves building scalable solutions and learning about intelligent systems.')).toBeTruthy();
-    for (const line of introLines) expect(screen.getByText(line)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Explore Aayush’s world' })).toBeTruthy();
+    expect(screen.getByText(heroKicker)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Explore Aayush’s world/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Talk to me' })).toBeTruthy();
     expect(document.querySelectorAll('main section')).toHaveLength(1);
+  });
+
+  it('Talk to me asks for the chat panel with the aj:open-chat event', async () => {
+    render(<App />);
+    const heard = vi.fn();
+    addEventListener(OPEN_CHAT, heard);
+    try {
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Talk to me' }));
+      expect(heard).toHaveBeenCalledTimes(1);
+    } finally {
+      removeEventListener(OPEN_CHAT, heard);
+    }
+  });
+
+  it('the bubble captions each spoken line while the robot speaks', () => {
+    render(<App />);
+    act(() => landingStore.setState({ speaking: 1 }));
+    expect(screen.getByText(introLines[1]!)).toBeTruthy();
+    expect(screen.queryByText(heroKicker)).toBeNull();
+    act(() => landingStore.setState({ speaking: -1 }));
+    expect(screen.getByText(heroKicker)).toBeTruthy();
   });
 
   it('says nothing until the visitor taps, then speaks every line from inside the tap', async () => {
@@ -55,7 +79,7 @@ describe('hero landing', () => {
     expect(speak).toHaveBeenCalledTimes(introLines.length);
   });
 
-  it('Mute stops speech and Skip intro hides the lines', async () => {
+  it('Mute stops speech and Skip intro hides the bubble text', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Tap to hear' }));
@@ -63,13 +87,13 @@ describe('hero landing', () => {
     await user.click(screen.getByRole('button', { name: 'Mute' }));
     expect(cancel).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Skip intro' }));
-    expect(screen.queryByText(introLines[0]!)).toBeNull();
+    expect(screen.queryByText(heroKicker)).toBeNull();
   });
 
   it('the recruiter shortcut is a dialog with the three links, Esc closes it, focus returns', async () => {
     const user = userEvent.setup();
     render(<App />);
-    const open = screen.getByRole('button', { name: /Show me the work/ });
+    const open = screen.getByRole('button', { name: /show me the work/i });
     await user.click(open);
     const dialog = await screen.findByRole('dialog');
     expect([...dialog.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['#projects', '#contact', '#resume']);
@@ -109,7 +133,7 @@ describe('a device with no male voice', () => {
     render(<App />);
     expect(screen.queryByRole('button', { name: 'Tap to hear' })).toBeNull();
     expect(screen.getByText('Voice coming soon on this device')).toBeTruthy();
-    for (const line of introLines) expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.getByText(heroKicker)).toBeTruthy();
   });
 
   it('offers Tap to hear once a male voice arrives late', () => {

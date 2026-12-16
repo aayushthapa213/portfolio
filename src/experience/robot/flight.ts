@@ -38,6 +38,23 @@ export interface Waypoint {
   x: number;
   y: number;
   hold: number;
+  /** Fly through it without stopping (a loop): the plan moves on as soon as the body is within this distance. */
+  pass?: number;
+}
+
+/**
+ * A loop once around a box (the name), as screen pixels: starting at its right side, over the top, down the left,
+ * under it and back up the right. Points are pass-through, so the spring flies a smooth curve through them.
+ */
+export function orbit(box: { left: number; top: number; width: number; height: number }, margin: { x: number; y: number }, steps = 8): { x: number; y: number }[] {
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
+  const rx = box.width / 2 + margin.x;
+  const ry = box.height / 2 + margin.y;
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const a = (i / steps) * Math.PI * 2;
+    return { x: cx + rx * Math.cos(a), y: cy - ry * Math.sin(a) };
+  });
 }
 
 /**
@@ -70,7 +87,13 @@ export class Plan {
 
   update(b: Body, dt: number): void {
     const p = this.current;
-    const near = Math.hypot(b.x - p.x, b.y - p.y) < 0.09 && speed(b) < 0.35;
+    const d = Math.hypot(b.x - p.x, b.y - p.y);
+    if (p.pass !== undefined && d < p.pass && this.i < this.points.length - 1) {
+      this.i++;
+      this.held = 0;
+      return;
+    }
+    const near = d < 0.09 && speed(b) < 0.35;
     if (!near) return;
     if (this.i >= this.points.length - 1) {
       this.arrivedFlag = true;
