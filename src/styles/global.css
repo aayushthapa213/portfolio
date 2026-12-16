@@ -13,14 +13,16 @@
   }
   body {
     @apply bg-void font-sans text-ink antialiased;
-    font-size: 1.0625rem;
-    line-height: 1.65;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 350;
+    font-weight: 560;
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
   :focus-visible {
@@ -42,31 +44,33 @@
     @apply mx-auto w-full max-w-6xl px-5 sm:px-10;
   }
   .display {
-    font-size: clamp(2.75rem, 9vw, 5.5rem);
-    line-height: 1;
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
     letter-spacing: -0.02em;
   }
   .section-heading {
-    font-size: clamp(2rem, 6vw, 3.25rem);
-    line-height: 1.05;
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
     letter-spacing: -0.015em;
   }
   .sub-heading {
-    @apply mb-2 text-2xl leading-tight;
+    @apply mb-2 leading-tight;
+    font-size: var(--text-heading);
   }
   .meta {
-    @apply font-mono text-xs text-stone;
-    letter-spacing: 0.08em;
+    @apply font-mono text-xs font-medium text-stone tabular-nums;
+    letter-spacing: 0.01em;
   }
   /* Narrow label column and wide content column on desktop; one column on a phone. */
   .split {
     @apply grid gap-6 border-t border-hairline pt-8 pb-16 sm:pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12;
   }
+  /* One button shape across the site: a pill that steps up on hover and presses on click. */
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center border border-hairline px-5 py-2 text-body font-medium text-ink transition-colors hover:border-ink aria-disabled:cursor-default aria-disabled:text-stone;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-hairline px-5 py-2 text-body font-semibold text-ink transition-[color,background-color,border-color,transform,box-shadow] duration-200 hover:-translate-y-px hover:border-ink active:translate-y-px aria-disabled:cursor-default aria-disabled:text-stone;
   }
   .btn-primary {
-    @apply border-ink bg-ink text-void hover:border-ember hover:bg-ember;
+    @apply border-sun bg-sun text-deep-ink hover:border-butter hover:bg-butter;
   }
   .nav-link {
     @apply flex min-h-11 items-center border-b border-transparent px-3 text-body text-stone hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink;
@@ -79,7 +83,7 @@
   }
   .todo {
     @apply font-mono text-stone;
-    font-size: max(0.7em, 0.75rem);
+    font-size: var(--text-small);
     overflow-wrap: anywhere;
   }
   .scrim {
@@ -103,25 +107,24 @@
     background: linear-gradient(transparent, var(--color-void));
   }
   .hero-title {
-    font-size: clamp(4rem, 17vw, 10rem);
-    line-height: 0.9;
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
     letter-spacing: -0.03em;
-    font-weight: 300;
-    font-variation-settings: 'opsz' 72;
+    font-weight: 600;
   }
   /* The landing wears the paper palette: the same variables, different values, so every utility follows. */
   .theme-paper {
     --color-void: var(--color-paper);
-    --color-ink: #202b28;
-    --color-stone: #4a5853;
-    --color-hairline: #c8c0ac;
+    --color-ink: var(--color-deep-ink);
+    --color-stone: #6b5140;
+    --color-hairline: #e3cfae;
     --color-ember: var(--color-clay);
     color-scheme: light;
     background: var(--color-paper);
     color: var(--color-ink);
   }
   .theme-paper .btn-primary {
-    @apply border-forest bg-forest text-white hover:border-clay hover:bg-clay;
+    @apply border-sun bg-sun text-deep-ink hover:border-butter hover:bg-butter;
   }
   .theme-paper .btn:not(.btn-primary) {
     @apply border-forest bg-transparent text-forest;
@@ -145,6 +148,8 @@
    */
   .landing {
     @apply relative;
+    /* The landing's display size is the name's: the page still draws only four sizes. */
+    --text-display: clamp(5rem, min(24vw, 18svh), 11rem);
     --hero-cream: #fff6e6;
     --hero-umber: 46 22 8;
   }
@@ -260,7 +265,9 @@
     margin-right: -5%;
   }
   .bubble-say {
-    @apply px-1 font-display text-body leading-snug font-semibold;
+    @apply px-1 font-display font-semibold tracking-[-0.01em];
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
   }
   .bubble-foot {
     @apply -mx-2 flex flex-wrap items-center gap-x-0.5;
@@ -294,7 +301,7 @@
   }
   .landing-title {
     @apply font-display;
-    font-size: clamp(5rem, min(24vw, 18svh), 11rem);
+    font-size: var(--text-display);
     line-height: 0.84;
     letter-spacing: -0.035em;
     font-weight: 650;
@@ -305,7 +312,7 @@
     @apply block;
   }
   .landing-line {
-    @apply mt-3 max-w-[30rem] text-[1.0625rem] leading-snug text-balance;
+    @apply mt-3 max-w-[30rem] text-body text-balance;
     color: rgb(255 246 230 / 0.92);
     text-shadow: 0 1px 14px rgb(var(--hero-umber) / 0.6);
     animation: rise-in 900ms 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -315,7 +322,7 @@
     animation: rise-in 900ms 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
   .landing .landing-explore {
-    @apply min-h-15 gap-3 rounded-full border-0 px-8 text-[1.125rem] font-semibold;
+    @apply min-h-15 gap-3 rounded-full border-0 px-8 text-body font-bold;
     color: #2a1608;
     background: linear-gradient(180deg, #ffd88a, #f1b452);
     box-shadow:
@@ -334,7 +341,7 @@
       0 20px 40px -10px rgb(230 140 40 / 0.75);
   }
   .landing-explore-arrow {
-    @apply inline-block text-[1.3em] leading-none transition-transform duration-200;
+    @apply inline-block leading-none transition-transform duration-200;
   }
   .landing-explore:hover .landing-explore-arrow {
     transform: translateX(4px);
@@ -391,7 +398,7 @@
       height: max(24svh, 9rem);
     }
     .landing-title {
-      font-size: clamp(3.75rem, min(20vw, 15svh), 11rem);
+      --text-display: clamp(3.75rem, min(20vw, 15svh), 11rem);
     }
   }
   @media (min-width: 640px) {
@@ -420,7 +427,7 @@
       @apply self-end;
     }
     .landing-line {
-      @apply mt-6 text-[1.25rem];
+      @apply mt-6;
     }
     .landing-go {
       @apply mt-8;
@@ -452,15 +459,51 @@
   .stage:focus-visible {
     outline-offset: -3px;
   }
+  /*
+   * The world HUD wears the landing's golden-hour set: cream pills with umber text over the scene, so the hero and the
+   * world read as one product. Every control is at least 44 px. No backdrop-filter over the live 3D canvas: it is
+   * recomposited every frame and slowed the world (scene loads timed out in check:pointer).
+   */
   .hud-btn {
-    @apply border-ink/25 bg-void/75;
+    @apply border-sand bg-paper/95 text-deep-ink hover:border-sun hover:bg-paper;
+    box-shadow: 0 10px 28px -12px rgb(43 26 16 / 0.55);
   }
   .hud-panel {
-    @apply border border-hairline bg-void/92 p-4;
+    @apply rounded-3xl border border-sand bg-paper/96 p-5 text-deep-ink;
+    --color-ink: var(--color-deep-ink);
+    --color-stone: #6b5140;
+    --color-hairline: #e3cfae;
+    box-shadow: 0 24px 60px -20px rgb(43 26 16 / 0.6);
     touch-action: pan-y;
+  }
+  .hud-panel h2 {
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
   }
   .hud-scrim {
     background: linear-gradient(transparent, color-mix(in srgb, var(--color-void) 80%, transparent) 45%, var(--color-void));
+  }
+  .hud-list {
+    @apply flex w-60 flex-col gap-0.5 rounded-3xl border border-sand bg-paper p-2 text-deep-ink;
+    box-shadow: 0 18px 44px -16px rgb(43 26 16 / 0.6);
+  }
+  .hud-list-item {
+    @apply flex min-h-11 w-full cursor-pointer items-center rounded-2xl px-3 text-left text-body font-medium text-deep-ink transition-colors hover:bg-sand focus-visible:bg-sand;
+  }
+  .hud-hint {
+    @apply rounded-full px-4 py-2 text-center text-small font-medium;
+    color: var(--color-cream);
+    background: rgb(43 26 16 / 0.8);
+  }
+  .hud-stick {
+    @apply rounded-full border-2;
+    border-color: rgb(255 246 230 / 0.85);
+    background: rgb(58 36 20 / 0.4);
+  }
+  .hud-stick-knob {
+    @apply rounded-full;
+    background: var(--color-sun);
+    box-shadow: 0 4px 14px -4px rgb(43 26 16 / 0.6);
   }
   .notice {
     @apply flex flex-wrap items-center justify-between gap-3 border border-hairline p-4;

@@ -289,11 +289,11 @@ export default function RoamWorld() {
     </Canvas>
     <div className="pointer-events-none absolute inset-0 z-10">
       {current.scene !== 'hub' && <button className="btn hud-btn pointer-events-auto absolute left-3 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)]" onClick={leaveInterior}>Leave {current.label}</button>}
-      <p aria-live="polite" data-world-hint className={`absolute inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+7rem)] mx-auto w-fit max-w-md rounded-full bg-black/55 px-4 py-2 text-center text-sm text-white transition-opacity duration-500 motion-reduce:transition-none sm:bottom-5 ${hint && !places ? 'opacity-100' : 'opacity-0'}`}>
+      <p aria-live="polite" data-world-hint className={`absolute inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+7rem)] mx-auto w-fit max-w-md hud-hint transition-opacity duration-500 motion-reduce:transition-none sm:bottom-5 ${hint && !places ? 'opacity-100' : 'opacity-0'}`}>
         {message}{landmark ? ` Looking at ${WORLD_LANDMARKS.find((l) => l.id === landmark)?.id.replace('lm_', '').replaceAll('_', ' ')}.` : ''}
       </p>
       {busy && <span className="sr-only" role="status">Loading {current.label}</span>}
-        <div role="group" aria-label="Left thumb movement joystick" className="pointer-events-auto absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 h-24 w-24 rounded-full border border-white/60 bg-black/35 sm:hidden" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => {
+        <div role="group" aria-label="Left thumb movement joystick" className="pointer-events-auto absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 h-24 w-24 hud-stick sm:hidden" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => {
           if (!e.buttons) return;
           const rect = e.currentTarget.getBoundingClientRect(); const radius = rect.width * 0.36;
           const dx = e.clientX - (rect.left + rect.width / 2); const dy = e.clientY - (rect.top + rect.height / 2);
@@ -302,18 +302,18 @@ export default function RoamWorld() {
           const knob = e.currentTarget.firstElementChild as HTMLElement | null;
           if (knob) knob.style.transform = `translate(${dx * scale}px, ${dy * scale}px)`;
         }} onPointerUp={(e) => { motion.current.stickX = 0; motion.current.stickY = 0; const knob = e.currentTarget.firstElementChild as HTMLElement | null; if (knob) knob.style.transform = 'translate(0, 0)'; }} onPointerCancel={(e) => { motion.current.stickX = 0; motion.current.stickY = 0; const knob = e.currentTarget.firstElementChild as HTMLElement | null; if (knob) knob.style.transform = 'translate(0, 0)'; }}>
-          <span aria-hidden="true" className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-white/40" />
+          <span aria-hidden="true" className="hud-stick-knob absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2" />
         </div>
       {places && <div aria-hidden="true" data-places-outside className="pointer-events-auto absolute inset-0" onClick={closePlaces} />}
       <div className="pointer-events-auto absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 flex flex-col items-end gap-2 sm:right-auto sm:left-5 sm:items-start" onKeyDown={(e) => { if (e.key === 'Escape' && places) { e.stopPropagation(); closePlaces(); } }}>
-        {places && <ul id="world-places" aria-label="Places" className="flex w-56 flex-col gap-1 rounded-2xl border border-white/25 bg-black/70 p-2 backdrop-blur-sm">
-          {WORLD_PLACES.filter((p) => p.id !== 'intro').map((place) => <li key={place.id}><button type="button" className="min-h-11 w-full rounded-xl px-3 text-left text-sm text-white hover:bg-white/15 focus-visible:bg-white/15" onClick={() => pick(place)}>{place.label}</button></li>)}
+        {places && <ul id="world-places" aria-label="Places" className="hud-list">
+          {WORLD_PLACES.filter((p) => p.id !== 'intro').map((place) => <li key={place.id}><button type="button" className="hud-list-item" onClick={() => pick(place)}>{place.label}</button></li>)}
         </ul>}
         <button ref={placesButton} type="button" className="btn hud-btn" aria-expanded={places} aria-controls="world-places" onClick={() => setPlaces(!places)}>Places</button>
       </div>
     </div>
       {card && <section role="dialog" aria-modal="true" aria-label={CARDS[card].title} className="hud-panel pointer-events-auto absolute left-1/2 top-1/2 z-20 max-h-[75dvh] w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl text-ink">
-        <h2 className="mb-3 font-display text-3xl">{CARDS[card].title}</h2>
+        <h2 className="mb-3 font-display">{CARDS[card].title}</h2>
         {CARDS[card].body({ onChapter: (chapter) => experienceStore.getState().goToChapter(chapter), onRestart: () => experienceStore.getState().goToChapter('prologue') })}
         <button type="button" className="btn mt-4" onClick={() => setCard(null)}>Close</button>
       </section>}
