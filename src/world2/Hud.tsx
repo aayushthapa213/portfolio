@@ -239,7 +239,7 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
       <Subtitle />
       {playing ? (
         <div className="w2-chapter-controls">
-          <button type="button" className="btn hud-btn" onClick={() => session.director.skip()}>
+          <button type="button" className="btn hud-btn" onClick={() => (session.director.skip(), void audio.narrate(''))}>
             Skip
           </button>
           <SoundButton />

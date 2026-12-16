@@ -1,3 +1,4 @@
+/* global process, console */
 import { readFileSync } from 'node:fs';
 
 const file = process.argv[2] ?? 'public/models/env/town.glb';

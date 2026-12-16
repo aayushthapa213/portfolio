@@ -163,6 +163,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
       e.preventDefault();
       e.stopImmediatePropagation();
       session.director.skip();
+      void audio.narrate('');
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
