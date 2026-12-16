@@ -69,7 +69,7 @@
   max-height: calc(3 * 1.4em + 2px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   touch-action: pan-y;
   overflow-wrap: anywhere;
 }

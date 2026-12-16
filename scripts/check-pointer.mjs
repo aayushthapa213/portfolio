@@ -17,6 +17,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -24,7 +25,13 @@ const VIEWPORTS = [
   { name: '1440x900', width: 1440, height: 900, mobile: false, scale: 1 },
   { name: '390x844', width: 390, height: 844, mobile: true, scale: 3 },
 ];
-const PORT = 4791;
+// A free port: several worktrees run this at once, and on a fixed port one run would test another's build.
+const PORT = await new Promise((resolve) => {
+  const probe = createServer().listen(0, '127.0.0.1', () => {
+    const { port } = probe.address();
+    probe.close(() => resolve(port));
+  });
+});
 const shotsArg = process.argv.indexOf('--shots');
 const shots = shotsArg > 0 ? process.argv[shotsArg + 1] : null;
 const reduced = process.argv.includes('--reduced');

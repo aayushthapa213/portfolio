@@ -160,7 +160,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
           <RobotFlight Live={Live} zone={zone} dock={dock} />
           {hero &&
             createPortal(
-              <Bubble className="bubble aj-bubble-hero" pin={dock} avoid=".landing-who" data-quiet={skipped && speaking < 0}>
+              <Bubble className="bubble aj-bubble-hero" pin={dock} data-quiet={skipped && speaking < 0}>
                 {(!skipped || speaking >= 0) && (
                   <p className="bubble-say" aria-live="polite" aria-label="Aayush Jr. says">
                     {say}
