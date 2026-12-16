@@ -26,9 +26,15 @@ function Model({ rt, tier, onReady }: { rt: Runtime; tier: Tier; onReady: () => 
     }
     scene.updateMatrixWorld(true);
     rt.ground = collider;
+    const terrain: Object3D[] = [];
+    scene.traverse((o) => {
+      if ((o as Mesh).isMesh && /COLLIDER_ground|earth|terrain|hill/i.test(o.name)) terrain.push(o);
+    });
+    rt.terrain = terrain;
     onReady();
     return () => {
       rt.ground = null;
+      rt.terrain = [];
     };
   }, [scene, rt, onReady]);
   useEffect(() => {

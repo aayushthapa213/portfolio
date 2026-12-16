@@ -25,12 +25,30 @@ const AREA_TO_PLACE: Partial<Record<AreaId, string>> = Object.fromEntries(Object
 
 const chatOpen = () => document.querySelector('.aj-talk') !== null;
 const FADE_MS = 350;
+
+/** What each chapter's camera looks at, and how far above that anchor. An anchor named c<n>_subject overrides it. */
+const SUBJECTS: Record<number, [string, number]> = {
+  1: ['chautara_tree', 4],
+  2: ['studio_door', 1.8],
+  3: ['workshop_door', 1.8],
+  4: ['chautara_tree', 3],
+  5: ['chautara_tree', 4],
+};
 const FAR = 40;
 
 export function createSession(rt: Runtime, chapters: readonly Chapter[], boards: readonly BoardContent[], tier: 1 | 2) {
   const life = new AbortController();
   let area: AreaId | null = null;
   let noteTimer = 0;
+  let subject: Vec3 | null = null;
+
+  function subjectOf(chapter: Chapter): Vec3 | null {
+    const [id, up] = SUBJECTS[chapter.n] ?? ['', 1.3];
+    const own = anchorOf(rt, `c${chapter.n}_subject`);
+    if (own) return own.position;
+    const at = (anchorOf(rt, id) ?? anchorOf(rt, chapter.trigger))?.position;
+    return at ? [at[0], at[1] + up, at[2]] : null;
+  }
 
   function note(text: string) {
     window.clearTimeout(noteTimer);
@@ -153,8 +171,8 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       open: (chapter) => {
         const v = rt.visitor;
         const cams = rt.layout.anchors.filter((a) => a.kind === 'chapter_cam' && new RegExp(`(^|_)c${chapter.n}(_|$)`).test(a.id)).sort((a, b) => a.id.localeCompare(b.id));
-        const target = anchorOf(rt, chapter.trigger)?.position ?? [v.x - Math.sin(v.yaw) * 6, v.y, v.z - Math.cos(v.yaw) * 6];
-        const lookAt: Vec3 = [target[0], target[1] + 1.3, target[2]];
+        subject = subjectOf(chapter);
+        const lookAt: Vec3 = subject ?? [v.x - Math.sin(v.yaw) * 6, v.y + 1.3, v.z - Math.cos(v.yaw) * 6];
         const last = cams.at(-1);
         if (last) shot({ position: last.position, lookAt, seconds: 6 });
         // No camera anchors: a slow crane up and back from where the visitor stands.
@@ -162,7 +180,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       },
       to: (id) => {
         const a = anchorOf(rt, id);
-        if (a) shot({ position: a.position, lookAt: [a.position[0] - Math.sin(a.yaw) * 6, a.position[1] - 0.5, a.position[2] - Math.cos(a.yaw) * 6], seconds: 5 });
+        if (a) shot({ position: a.position, lookAt: subject ?? [a.position[0] - Math.sin(a.yaw) * 6, a.position[1] - 0.5, a.position[2] - Math.cos(a.yaw) * 6], seconds: 5 });
       },
       release: () => shot(null),
     },

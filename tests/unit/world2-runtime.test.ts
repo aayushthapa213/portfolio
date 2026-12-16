@@ -3,7 +3,7 @@ import type { BoardContent, Chapter, ChapterId, LayoutFile, Vec3 } from '../../s
 import { createDirector, guideStops, type DirectorDeps } from '../../src/world2/director.ts';
 import { createGovernor } from '../../src/world2/governor.ts';
 import { LOOKS, blendLook } from '../../src/world2/look.ts';
-import { areaAt, pathLength, pointAlong, route, slide, yawToward } from '../../src/world2/nav.ts';
+import { areaAt, cameraLift, pathLength, pointAlong, route, slide, yawToward } from '../../src/world2/nav.ts';
 import { captionStore } from '../../src/stores/captionStore.ts';
 
 describe('walking', () => {
@@ -35,6 +35,22 @@ describe('walking', () => {
   it('faces north for a target to the north and west for one to the west', () => {
     expect(yawToward([0, 0, 0], [0, 0, -5])).toBeCloseTo(0);
     expect(yawToward([0, 0, 0], [-5, 0, 0])).toBeCloseTo(Math.PI / 2);
+  });
+});
+
+describe('chapter camera', () => {
+  it('stays 1.6 m above the ground', () => {
+    expect(cameraLift(2.3, 5, 0, () => false).y).toBeCloseTo(6.6);
+    expect(cameraLift(9, 5, 0, () => false).y).toBe(9);
+  });
+
+  it('lifts until the subject is in sight', () => {
+    expect(cameraLift(2, 0, 0, (y) => y < 6).y).toBeGreaterThanOrEqual(6);
+  });
+
+  it('keeps the height it needed for the rest of the shot, and gives up at the cap', () => {
+    expect(cameraLift(2, 0, 4.5, () => false).y).toBeCloseTo(6.5);
+    expect(cameraLift(2, 0, 0, () => true).lift).toBe(24);
   });
 });
 

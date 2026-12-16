@@ -119,5 +119,20 @@ export function pointAlong(points: readonly Vec3[], distance: number): Vec3 {
   return points[points.length - 1]!;
 }
 
+/** How far a chapter camera stays above the ground. */
+export const CAMERA_CLEARANCE = 1.6;
+
+/**
+ * A height for a chapter camera that wants to be at `y`: never closer to the ground than the clearance, and raised
+ * further while `blocked` says terrain is between it and its subject. `lift` is what earlier frames of the same shot
+ * needed; pass the result back in, so a shot only ever rises and does not bob as the line clears and blocks.
+ */
+export function cameraLift(y: number, ground: number | null, lift: number, blocked: (y: number) => boolean, max = 24): { y: number; lift: number } {
+  const base = ground === null ? y : Math.max(y, ground + CAMERA_CLEARANCE);
+  let up = lift;
+  while (up < max && blocked(base + up)) up = Math.min(max, up + 0.75);
+  return { y: base + up, lift: up };
+}
+
 /** Yaw (about +y, 0 facing north / -z) that looks from one point toward another. */
 export const yawToward = (from: Vec3, to: Vec3): number => Math.atan2(from[0] - to[0], from[2] - to[2]);

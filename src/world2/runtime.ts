@@ -112,6 +112,8 @@ export interface Runtime {
   look: { to: Look };
   /** The ground mesh to stand on, once the town has loaded. */
   ground: unknown;
+  /** Meshes a chapter camera must stay above and see past: the collider and the hills. */
+  terrain: unknown[];
   reduced: boolean;
 }
 
@@ -129,6 +131,7 @@ export function createRuntime(layout: LayoutFile, reduced: boolean): Runtime {
     robot: { job: null, state: 'idle', position: [x, y + 1.4, z - 2] },
     look: { to: last ? LOOKS[last] : FIRST_LOOK },
     ground: null,
+    terrain: [],
     reduced,
   };
 }

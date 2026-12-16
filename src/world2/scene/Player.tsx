@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import type { PerspectiveCamera} from 'three';
 import { MathUtils, Matrix4, Quaternion, Raycaster, Vector3, type Object3D } from 'three';
-import { slide, yawToward } from '../nav.ts';
+import { cameraLift, slide, yawToward } from '../nav.ts';
 import { endWalk, ui, type Runtime } from '../runtime.ts';
 
 const EYE = 1.6;
@@ -25,7 +25,7 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
     }),
     [],
   );
-  const body = useRef({ vx: 0, vz: 0, yaw: rt.visitor.yaw, pitch: 0, stuck: 0, still: 0, shotId: -1, shotT: 1, shotSeconds: 1 });
+  const body = useRef({ vx: 0, vz: 0, yaw: rt.visitor.yaw, pitch: 0, stuck: 0, still: 0, shotId: -1, shotT: 1, shotSeconds: 1, lift: 0 });
 
   function groundAt(x: number, z: number, y: number): number {
     const ground = rt.ground as Object3D | null;
@@ -33,6 +33,26 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
     t.ray.set(t.origin.set(x, y + 1, z), DOWN);
     const hit = t.ray.intersectObject(ground, true)[0];
     return hit ? hit.point.y : y;
+  }
+
+  function guard(position: Vector3, subject: Vector3) {
+    const terrain = rt.terrain as Object3D[];
+    if (!terrain.length) return;
+    t.ray.far = Infinity;
+    t.ray.set(t.origin.set(position.x, position.y + 80, position.z), DOWN);
+    const ground = t.ray.intersectObjects(terrain, false)[0]?.point.y ?? null;
+    const blocked = (y: number) => {
+      t.origin.set(position.x, y, position.z);
+      const far = t.origin.distanceTo(subject) - 0.75;
+      if (far <= 0) return false;
+      t.ray.set(t.origin, t.look.subVectors(subject, t.origin).normalize());
+      t.ray.far = far;
+      return t.ray.intersectObjects(terrain, false).length > 0;
+    };
+    const safe = cameraLift(position.y, ground, body.current.lift, blocked);
+    t.ray.far = Infinity;
+    body.current.lift = safe.lift;
+    position.y = safe.y;
   }
 
   useFrame(({ size, clock }, delta) => {
@@ -115,6 +135,7 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
 
     if (b.shotId !== rt.shotId) {
       b.shotId = rt.shotId;
+      b.lift = 0;
       b.shotT = rt.reduced ? 1 : 0;
       b.shotSeconds = rt.shot?.seconds ?? 1.2;
       t.fromPos.copy(camera.position);
@@ -132,6 +153,14 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
     const s = smooth(b.shotT);
     camera.position.lerpVectors(t.fromPos, t.toPos, s);
     camera.quaternion.slerpQuaternions(t.fromQuat, t.toQuat, s);
+    if (rt.shot) {
+      t.toPos.fromArray(rt.shot.lookAt);
+      guard(camera.position, t.toPos);
+      // Wherever the guard put it, the camera still looks at its subject.
+      t.m.lookAt(camera.position, t.toPos, UP);
+      t.toQuat.setFromRotationMatrix(t.m);
+      camera.quaternion.slerpQuaternions(t.fromQuat, t.toQuat, s);
+    }
     (camera.userData.lastQuat ??= new Quaternion()).copy(camera.quaternion);
 
     // A longer lens than a game's; portrait needs a wider one to show the street at all.
