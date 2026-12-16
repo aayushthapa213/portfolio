@@ -4,9 +4,8 @@
  */
 import { useGLTF } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo } from 'react';
-import { type InstancedMesh, type Object3D } from 'three';
-import { ModelFallback } from '../../experience/scene/ModelFallback.tsx';
+import { Component, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import { DoubleSide, type InstancedMesh, type Mesh, type Object3D } from 'three';
 import type { Tier } from '../contracts.ts';
 import { useUi, type Runtime } from '../runtime.ts';
 
@@ -17,7 +16,14 @@ function Model({ rt, tier, onReady }: { rt: Runtime; tier: Tier; onReady: () => 
   const vegetation = useUi((s) => s.effects?.vegetation ?? 1);
   useLayoutEffect(() => {
     const collider = scene.getObjectByName('COLLIDER_ground') ?? null;
-    if (collider) collider.visible = false;
+    if (collider) {
+      collider.visible = false;
+      // It is only ever raycast, and must be found whichever way its faces were exported.
+      collider.traverse((o) => {
+        const material = (o as Mesh).material;
+        if (material && !Array.isArray(material)) material.side = DoubleSide;
+      });
+    }
     scene.updateMatrixWorld(true);
     rt.ground = collider;
     onReady();
@@ -75,19 +81,28 @@ function Greybox({ rt, onReady }: { rt: Runtime; onReady: () => void }) {
   );
 }
 
+/** Shows the fallback only if the model fails. While it is loading nothing else may mount, or both files download. */
+class IfItFails extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 export function Town({ rt, tier, onReady }: { rt: Runtime; tier: Tier; onReady: () => void }) {
-  const plain = <Greybox rt={rt} onReady={onReady} />;
   const full = (
-    <ModelFallback fallback={plain}>
+    <IfItFails fallback={<Greybox rt={rt} onReady={onReady} />}>
       <Model rt={rt} tier={2} onReady={onReady} />
-    </ModelFallback>
+    </IfItFails>
   );
   if (tier === 2) return full;
   // Without the phone-sized export, the full town is still far better than no town.
   return (
-    <ModelFallback fallback={full}>
+    <IfItFails fallback={full}>
       <Model rt={rt} tier={1} onReady={onReady} />
-    </ModelFallback>
+    </IfItFails>
   );
 }
-
