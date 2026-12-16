@@ -114,6 +114,7 @@ function Controls({ rt, session, chapters, boards }: { rt: Runtime; session: Ses
   const [list, setList] = useState<List>(null);
   const seen = useUi((s) => s.seen);
   const guiding = useUi((s) => s.guiding);
+  const ready = useUi((s) => s.ready);
   const opener = useRef<HTMLButtonElement | null>(null);
   const close = () => {
     setList(null);
@@ -199,7 +200,7 @@ function Controls({ rt, session, chapters, boards }: { rt: Runtime; session: Ses
         <button
           type="button"
           className="btn w2-guide"
-          disabled={guiding}
+          disabled={guiding || !ready}
           onClick={() => {
             audio.unlock();
             setList(null);

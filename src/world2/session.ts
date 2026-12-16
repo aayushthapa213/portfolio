@@ -177,7 +177,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
   });
 
   async function guideMe() {
-    if (director.guiding || director.playing) return;
+    if (!ui.getState().ready || director.guiding || director.playing) return;
     const stops = guideStops(chapters, boards);
     if (!stops.length) return note('The story is still being written. Have a walk around.');
     ui.setState({ guiding: true, card: null, note: null });
@@ -248,7 +248,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       void fadeTo(at, undefined, life.signal).catch(() => {});
     },
     async replay(chapter: Chapter) {
-      if (director.playing) return;
+      if (!ui.getState().ready || director.playing) return;
       director.stopGuide();
       const at = anchorOf(rt, chapter.trigger)?.position;
       try {
@@ -268,7 +268,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
         const placeId = AREA_TO_PLACE[here];
         if (placeId && placeId !== 'intro') setWorldPlace(placeId);
       }
-      if (director.playing || director.guiding || ui.getState().card || chatOpen()) return;
+      if (!ui.getState().ready || director.playing || director.guiding || ui.getState().card || chatOpen()) return;
       const seen = ui.getState().seen;
       for (const chapter of chapters) {
         if (seen.includes(chapter.id)) continue;
@@ -287,7 +287,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       audio.score(null);
       captionStore.getState().clear();
       bubbleStore.getState().clear();
-      ui.setState({ chapter: null, card: null, guiding: false, note: null, fade: false, effects: null });
+      ui.setState({ chapter: null, card: null, guiding: false, ready: false, note: null, fade: false, effects: null });
     },
   };
 }

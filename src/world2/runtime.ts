@@ -20,6 +20,8 @@ interface UiState {
   seen: ChapterId[];
   card: Card | null;
   guiding: boolean;
+  /** The town has loaded and been drawn. No chapter or guided walk may start before this. */
+  ready: boolean;
   /** A short message above the controls, for a few seconds. */
   note: string | null;
   /** Screen is faded out for a fast-travel cut. */
@@ -63,6 +65,7 @@ export const ui = createStore<UiState>(() => ({
   seen: readSeen(),
   card: null,
   guiding: false,
+  ready: false,
   note: null,
   fade: false,
   effects: null,
