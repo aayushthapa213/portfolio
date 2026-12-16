@@ -12,6 +12,9 @@ describe('World 2 town layout', () => {
       'gate', 'studio_lane', 'bazaar', 'chautara', 'workshop_yard', 'river_ghat', 'hill_view',
     ]);
     expect(layout.walls.length).toBeGreaterThanOrEqual(8);
+    expect(layout.walls).toContainEqual([63, -60, 63, -6]);
+    expect(layout.walls).toContainEqual([63, 1, 63, 60]);
+    expect(layout.walls.some(([x1, z1, x2, z2]) => x1 === 63 && x2 === 63 && z1 < -3 && z2 > -3)).toBe(false);
     expect(layout.paths.length).toBeGreaterThanOrEqual(4);
     for (const path of layout.paths) expect(path.points.length).toBeGreaterThanOrEqual(2);
   });
@@ -26,6 +29,10 @@ describe('World 2 town layout', () => {
     ]) expect(ids.has(required), required).toBe(true);
     expect(ids.size).toBe(layout.anchors.length);
     for (const anchor of layout.anchors) expect(anchor.position.every(Number.isFinite), anchor.id).toBe(true);
+    const cameraAnchors = layout.anchors.filter((anchor) => anchor.kind === 'chapter_cam');
+    expect(cameraAnchors).toHaveLength(5);
+    for (const camera of cameraAnchors) expect(camera.position[1], camera.id).toBeGreaterThanOrEqual(1.6);
+    expect(layout.anchors.find((anchor) => anchor.id === 'c5_cam')?.position[2]).toBeGreaterThan(-48);
     for (const area of layout.areas) expect(area.polygon.length).toBeGreaterThanOrEqual(3);
   });
 });

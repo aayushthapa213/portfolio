@@ -40,8 +40,8 @@ def add(env):
     for i,(dx,dz,y,sx,sz,sy) in enumerate(crown):
         uv('pipal canopy cluster',V(cx+dx,cz+dz,y),(sx,sz,sy),M['leaf'] if i%3 else M['moss'] if 'moss' in M else M['leaf'],12,8)
     # Brass lota and folded newspaper are quiet scale cues on the ledge.
-    pot=cylinder('brass water pot',V(cx-3.6,cz+1.1,1.03),.27,.48,M['gold'] if 'gold' in M else M['metal'],16)
-    cylinder('water pot neck',V(cx-3.6,cz+1.1,1.31),.13,.12,M['metal'],12)
+    pot=cylinder('brass water pot',V(cx-3.6,cz+1.1,1.03),.27,.48,M['brass'],16)
+    cylinder('water pot neck',V(cx-3.6,cz+1.1,1.31),.13,.12,M['brass'],12)
     paper=cube('folded newspaper',V(cx+3.7,cz+1.0,.99),(.42,.32,.035),M['plaster'],.015); paper.rotation_euler[2]=.12
     # Five prayer flags hang beneath the outer canopy in muted cloth tones.
     for i in range(5):
