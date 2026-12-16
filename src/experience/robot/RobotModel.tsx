@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimationMixer, Box3, LoopOnce, Vector3, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
 import { robotStore, useRobot } from '../../stores/robotStore.ts';
 import { ModelFallback } from '../scene/ModelFallback.tsx';
+import { registerRobotMouthAnchor } from './mouthAnchor.ts';
 import { Thrusters } from './Thrusters.tsx';
 import { activeRobot, robotExpressive, robotUrl, type RobotAdapter, type RobotState } from './adapters.ts';
 
@@ -41,11 +42,14 @@ function RobotAsset({ adapter, animate, state, thrust = IDLE_THRUST }: Props & {
   const current = state ?? shared;
   const { scene, animations } = useGLTF(robotUrl(adapter), false, true);
   const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
+  const mouthAnchor = useMemo(() => scene.getObjectByName('Mouth') ?? null, [scene]);
   const holder = useRef<Group | null>(null);
   const [holderObj, setHolderObj] = useState<Group | null>(null);
   const idleAction = useRef<AnimationAction | null>(null);
   const plan = adapter.states[current];
   const morphs = useMemo(() => morphMeshes(scene), [scene]);
+
+  useEffect(() => mouthAnchor ? registerRobotMouthAnchor(mouthAnchor) : undefined, [mouthAnchor]);
 
   const fit = useMemo(() => {
     scene.updateMatrixWorld(true);
