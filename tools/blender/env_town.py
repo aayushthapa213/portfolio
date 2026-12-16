@@ -11,6 +11,7 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 OUT = ROOT / 'public/models/env'
 LAYOUT = ROOT / 'public/models/env/town.layout.json'
 RNG = random.Random(713)
@@ -33,6 +34,7 @@ M={
  'timber':material('weathered timber',(.20,.12,.07)), 'roof':material('dark slate',(.19,.20,.18)),
  'metal':material('aged steel',(.13,.16,.16),.5,.72), 'screen':material('warm display',(.88,.52,.21),.55,.1,1.2),
  'bark':material('pipal bark',(.25,.16,.09)), 'leaf':material('pipal foliage',(.27,.39,.13)),
+ 'moss':material('deep pipal leaves',(.20,.32,.10)), 'brass':material('aged brass',(.48,.31,.10),.38,.65),
  'flag1':material('prayer flag vermilion',(.65,.12,.06)), 'flag2':material('prayer flag saffron',(.76,.44,.08)),
  'flag3':material('prayer flag indigo',(.13,.22,.42)), 'flag4':material('prayer flag ivory',(.76,.68,.52)),
 }
@@ -171,6 +173,22 @@ def render_preview(path):
     scene.render.image_settings.file_format='PNG'; scene.render.filepath=str(Path(path).resolve()); scene.camera.data.lens=52
     scene.view_settings.view_transform='AgX'; bpy.ops.render.render(write_still=True)
 
+def consolidate_meshes():
+    """Join static primitives by material while preserving collision and board screen names."""
+    groups={}
+    for obj in list(bpy.context.scene.objects):
+        if obj.type!='MESH' or obj.name=='COLLIDER_ground' or obj.name.startswith('SCREEN_'):
+            continue
+        key=obj.data.materials[0].name if obj.data.materials else 'unpainted'
+        groups.setdefault(key,[]).append(obj)
+    for key,objects in groups.items():
+        if len(objects)<2: continue
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in objects: obj.select_set(True)
+        bpy.context.view_layer.objects.active=objects[0]
+        bpy.ops.object.join()
+        bpy.context.object.name='static_merged_'+key.replace(' ','_')
+
 def main():
     argv=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     import argparse
@@ -178,10 +196,13 @@ def main():
     out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
     layout=json.loads(LAYOUT.read_text(encoding='utf-8-sig'))
     terrain(); ground_and_paths(layout); set_pieces()
-    # Version 1 tree scattering is authored in a later focused milestone.
+    import env_chautara
+    env_chautara.add(sys.modules[__name__])
+    consolidate_meshes()
     bpy.ops.object.select_all(action='SELECT'); bpy.context.view_layer.objects.active=bpy.context.selected_objects[0]
     bpy.ops.export_scene.gltf(filepath=str(out/'town.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
     if args.preview: render_preview(args.preview)
-    print('EXPORTED',out/'town.glb',out/'town@1024.glb')
+    print('EXPORTED',out/'town.glb')
 
 if __name__=='__main__': main()
+
