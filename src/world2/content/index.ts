@@ -1,9 +1,4 @@
-import type { BoardContent, Chapter, WorldContentProps } from '../contracts.ts';
-
-/** Stub: Track P (story and sound) replaces this folder. */
-export const CHAPTERS: Chapter[] = [];
-export const BOARDS: BoardContent[] = [];
-export function WorldContent(props: WorldContentProps) {
-  void props;
-  return null;
-}
+/** Track P (story and sound): chapters, billboards and the chautara. */
+export { setContentPaused } from './control.ts';
+export { BOARDS, CHAPTERS } from './story.ts';
+export { WorldContent } from './WorldContent.tsx';
