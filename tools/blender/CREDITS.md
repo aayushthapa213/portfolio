@@ -37,3 +37,8 @@ to the browser as source files, only baked or re-encoded derivatives inside `pub
 | rock_moss_set_01 | https://polyhaven.com/a/rock_moss_set_01 | 1k | https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_diff_1k.jpg | `40cea65d8aa4ee73a93b04af19963834d061eee9779c3fc2c1cba76eef812ccc` |
 | fir_tree_01 | https://polyhaven.com/a/fir_tree_01 | 1k | https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fir_tree_01/fir_tree_01_twig_diff_1k.png | `76f6d0c0044d76bac08fbbd3d2ac1c9b66bb046de7d0b1a22aa9b319308f3833` |
 | fir_tree_01 | https://polyhaven.com/a/fir_tree_01 | 1k | https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fir_tree_01/fir_tree_01_twig_alpha_1k.png | `3f399629337e7ac3af27a01b08ffb9c0d60224a9dd374a1427761a5c2eea9d6e` |
+
+## World 2 town
+
+	own.glb and its 1024 export use original procedural geometry authored in env_town.py and env_chautara.py. No external meshes, textures, or HDRI are bundled in the town asset. The geometric tree forms, stone chautara, buildings, paths, screens, and flags are project-authored.
+

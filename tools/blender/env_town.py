@@ -33,6 +33,8 @@ M={
  'plaster':material('lime plaster',(.72,.61,.45)), 'brick':material('laterite brick',(.40,.19,.11)),
  'timber':material('weathered timber',(.20,.12,.07)), 'roof':material('dark slate',(.19,.20,.18)),
  'metal':material('aged steel',(.13,.16,.16),.5,.72), 'screen':material('warm display',(.88,.52,.21),.55,.1,1.2),
+ 'screen_b1':material('display b1',(.88,.52,.21),.55,.1,1.2), 'screen_b2':material('display b2',(.88,.51,.20),.55,.1,1.2),
+ 'screen_b3':material('display b3',(.87,.52,.20),.55,.1,1.2), 'screen_b4':material('display b4',(.88,.53,.21),.55,.1,1.2),
  'bark':material('pipal bark',(.25,.16,.09)), 'leaf':material('pipal foliage',(.27,.39,.13)),
  'moss':material('deep pipal leaves',(.20,.32,.10)), 'brass':material('aged brass',(.48,.31,.10),.38,.65),
  'flag1':material('prayer flag vermilion',(.65,.12,.06)), 'flag2':material('prayer flag saffron',(.76,.44,.08)),
@@ -138,7 +140,7 @@ def board(board_id,x,z,yaw=0):
     base=Vector(v(x,z,0))
     frame=cube('board frame '+board_id,base+Vector((0,0,2.3)),(4.8,.3,2.85),M['metal'],.07)
     frame.rotation_euler[2]=yaw
-    screen=cube('SCREEN_'+board_id,base+Vector((0,-.18,2.3)),(4.15,.05,2.2),M['screen'],.02); screen.rotation_euler[2]=yaw
+    screen=cube('SCREEN_'+board_id,base+Vector((0,.18,2.3)),(4.15,.05,2.2),M['screen'],.02); screen.data.materials[0]=M['screen_'+board_id]; screen.rotation_euler[2]=yaw
     for dx in (-2.12,2.12):
         post=cube('board post '+board_id,base+Vector((dx,0,1.25)),(.16,.18,2.5),M['metal']); post.rotation_euler[2]=yaw
     lip=cube('board cap '+board_id,base+Vector((0,0,3.8)),(5.1,.6,.16),M['timber']); lip.rotation_euler[2]=yaw
@@ -159,6 +161,40 @@ def set_pieces():
       for j,mi in enumerate(('flag1','flag2','flag3','flag4')):
         ob=cube('prayer flag',v(x+j*.55,z,4-i*.32),(.52,.04,.27),M[mi]); ob.rotation_euler[1]=-.22
 
+def scatter_vegetation():
+    """Scatter linked low-poly tree prototypes; gltf-transform packs them as GPU instances."""
+    prototypes=[]
+    for species,leaf_mat,canopy in [('broadleaf',M['leaf'],[(0,0,3.3,1.8),(1.2,.2,3.5,1.25),(-1.0,-.3,3.45,1.35)]),
+                                   ('ridge_pine',M['leaf'],[(0,0,3.0,1.45),(0,0,4.0,1.05),(0,0,4.8,.65)])]:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=.24,depth=2.6,location=(0,0,1.3))
+        trunk=bpy.context.object; trunk.name=f'INSTANCE_{species}_trunk'; trunk.data.materials.append(M['bark'])
+        parts=[trunk]
+        for dx,dz,height,radius in canopy:
+            if species=='ridge_pine':
+                bpy.ops.mesh.primitive_cone_add(vertices=8,radius1=radius,radius2=.08,depth=height,location=(dx,dz,height))
+                crown=bpy.context.object
+            else:
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1,location=(dx,dz,height))
+                crown=bpy.context.object; crown.scale=(radius,radius*.88,radius*.78)
+            crown.name=f'INSTANCE_{species}_crown'; crown.data.materials.append(leaf_mat); parts.append(crown)
+        prototypes.append(parts)
+    # Edge groves, mixed sizes, and trees along the far side of the ghat. Keep roads and plazas open.
+    positions=[]
+    for sign in (-1,1):
+        for _ in range(66): positions.append((sign*RNG.uniform(59,77),RNG.uniform(-33,56)))
+    for _ in range(44): positions.append((RNG.uniform(-76,76),RNG.uniform(-59,-49)))
+    for _ in range(26): positions.append((RNG.uniform(-78,78),RNG.uniform(51,59)))
+    for i,(x,z) in enumerate(positions):
+        if any(math.hypot(x-px,z-pz)<16 for px,pz in [(-54,18),(-55,-28),(0,20),(8,-4),(0,-52),(2,56)]):
+            continue
+        species=prototypes[1 if abs(x)>66 or z<-50 else 0]
+        scale=RNG.uniform(.78,1.18); y=max(0,(abs(x)-55)/25*2.3,(-z-43)/17*2.7,(z-45)/15*1.2)
+        for source in species:
+            obj=source.copy(); obj.data=source.data; obj.name=source.name
+            bpy.context.collection.objects.link(obj); obj.location=Vector((x,-z,y))+source.location; obj.scale*=scale
+    for source in [part for tree in prototypes for part in tree]:
+        bpy.data.objects.remove(source,do_unlink=True)
+
 def render_preview(path):
     bpy.ops.object.camera_add(location=v(0,125,115)); cam=bpy.context.object; cam.name='Preview camera'; cam.rotation_euler=(math.radians(37),0,0)
     # camera points toward town centre
@@ -173,11 +209,27 @@ def render_preview(path):
     scene.render.image_settings.file_format='PNG'; scene.render.filepath=str(Path(path).resolve()); scene.camera.data.lens=52
     scene.view_settings.view_transform='AgX'; bpy.ops.render.render(write_still=True)
 
+def render_eye_shots(directory):
+    """Five eye-level evidence renders: gate, studio, bazaar, chautara, and ghat."""
+    scene=bpy.context.scene; scene.render.engine='BLENDER_EEVEE_NEXT'
+    scene.eevee.taa_render_samples=12; scene.render.resolution_x=960; scene.render.resolution_y=720
+    camera_specs={
+      'gate':((2,56,1.65),(8,10,5.5)), 'studio':((-54,33,1.6),(-54,21.5,2.3)),
+      'bazaar':((-20,12,1.6),(0,20,2.3)), 'chautara':((8,-28,1.65),(8,-4,6.0)),
+      'river-ghat':((58,-20,1.7),(69,-3,2.6)),
+    }
+    for name,(origin,target) in camera_specs.items():
+        bpy.ops.object.camera_add(location=v(*origin)); cam=bpy.context.object
+        cam.rotation_euler=(Vector(v(*target))-cam.location).to_track_quat('-Z','Y').to_euler(); cam.data.lens=42; scene.camera=cam
+        scene.render.image_settings.file_format='PNG'; scene.render.filepath=str((Path(directory)/f'town-{name}.png').resolve())
+        bpy.ops.render.render(write_still=True)
+        bpy.data.objects.remove(cam,do_unlink=True)
+
 def consolidate_meshes():
     """Join static primitives by material while preserving collision and board screen names."""
     groups={}
     for obj in list(bpy.context.scene.objects):
-        if obj.type!='MESH' or obj.name=='COLLIDER_ground' or obj.name.startswith('SCREEN_'):
+        if obj.type!='MESH' or obj.name=='COLLIDER_ground' or obj.name.startswith(('SCREEN_','INSTANCE_')):
             continue
         key=obj.data.materials[0].name if obj.data.materials else 'unpainted'
         groups.setdefault(key,[]).append(obj)
@@ -192,17 +244,20 @@ def consolidate_meshes():
 def main():
     argv=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     import argparse
-    ap=argparse.ArgumentParser(); ap.add_argument('--output',default=str(OUT)); ap.add_argument('--preview',default=''); args=ap.parse_args(argv)
+    ap=argparse.ArgumentParser(); ap.add_argument('--output',default=str(OUT)); ap.add_argument('--preview',default=''); ap.add_argument('--shots',default=''); args=ap.parse_args(argv)
     out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
     layout=json.loads(LAYOUT.read_text(encoding='utf-8-sig'))
     terrain(); ground_and_paths(layout); set_pieces()
     import env_chautara
     env_chautara.add(sys.modules[__name__])
+    scatter_vegetation()
     consolidate_meshes()
     bpy.ops.object.select_all(action='SELECT'); bpy.context.view_layer.objects.active=bpy.context.selected_objects[0]
-    bpy.ops.export_scene.gltf(filepath=str(out/'town.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
+    raw=ROOT/'tools/blender/out/town.raw.glb'; raw.parent.mkdir(parents=True,exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=str(raw),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
     if args.preview: render_preview(args.preview)
-    print('EXPORTED',out/'town.glb')
+    if args.shots: render_eye_shots(args.shots)
+    print('EXPORTED',raw)
 
 if __name__=='__main__': main()
 
