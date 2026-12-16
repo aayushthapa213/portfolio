@@ -51,7 +51,25 @@ export const robotExpressive: RobotAdapter = {
   },
 };
 
-/** The model in use. Swap this for the Aayush Jr. adapter when the real GLB lands (plan P3). */
-export const activeRobot: RobotAdapter = robotExpressive;
+/** Aayush Jr. is the primary model; keep the CC0 expressive robot available as a fallback. */
+export const aayushJr: RobotAdapter = {
+  id: 'aayush-jr',
+  file: 'models/aayush-jr.glb',
+  label: 'Aayush Jr.',
+  height: 1.15,
+  feet: 0,
+  yaw: 0,
+  idle: 'Idle',
+  states: {
+    idle: { clip: 'Idle' },
+    greeting: { clip: 'Wave', once: true },
+    listening: { clip: 'Listen' },
+    thinking: { clip: 'Think' },
+    speaking: { clip: 'Talk', talk: true },
+    pointing: { clip: 'Point', once: true },
+  },
+};
+
+export const activeRobot: RobotAdapter = aayushJr;
 
 export const robotUrl = (a: RobotAdapter = activeRobot) => `${import.meta.env.BASE_URL}${a.file}`;

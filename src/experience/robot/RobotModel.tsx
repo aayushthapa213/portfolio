@@ -8,8 +8,9 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimationMixer, Box3, LoopOnce, Vector3, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
 import { robotStore, useRobot } from '../../stores/robotStore.ts';
+import { ModelFallback } from '../scene/ModelFallback.tsx';
 import { Thrusters } from './Thrusters.tsx';
-import { activeRobot, robotUrl, type RobotAdapter, type RobotState } from './adapters.ts';
+import { activeRobot, robotExpressive, robotUrl, type RobotAdapter, type RobotState } from './adapters.ts';
 
 /** No Draco: drei would fetch that decoder from a CDN. Meshopt is bundled. */
 export const preloadRobot = (adapter: RobotAdapter = activeRobot) => useGLTF.preload(robotUrl(adapter), false, true);
@@ -35,7 +36,7 @@ interface Props {
 
 const IDLE_THRUST = { current: 0.35 };
 
-export function RobotModel({ adapter = activeRobot, animate, state, thrust = IDLE_THRUST }: Props) {
+function RobotAsset({ adapter, animate, state, thrust = IDLE_THRUST }: Props & { adapter: RobotAdapter }) {
   const shared = useRobot((s) => s.state);
   const current = state ?? shared;
   const { scene, animations } = useGLTF(robotUrl(adapter), false, true);
@@ -117,5 +118,18 @@ export function RobotModel({ adapter = activeRobot, animate, state, thrust = IDL
       </group>
       <Thrusters scene={scene} holder={holderObj} thrust={thrust} animate={animate} height={adapter.height} />
     </group>
+  );
+}
+
+export function RobotModel({ adapter = activeRobot, animate, state, thrust = IDLE_THRUST }: Props) {
+  if (adapter === robotExpressive) {
+    return <RobotAsset adapter={adapter} animate={animate} state={state} thrust={thrust} />;
+  }
+  return (
+    <ModelFallback
+      fallback={<RobotAsset adapter={robotExpressive} animate={animate} state={state} thrust={thrust} />}
+    >
+      <RobotAsset adapter={adapter} animate={animate} state={state} thrust={thrust} />
+    </ModelFallback>
   );
 }
