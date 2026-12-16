@@ -80,6 +80,14 @@ export function openWorld(place?: string): void {
   announce();
 }
 
+/** Keeps the address on the place the visitor has walked to. Same history entry and state, so Exit and Back still leave. */
+export function setWorldPlace(place: string): void {
+  const hash = `#journey/${place}`;
+  if (parseHash(location.hash).view !== 'journey' || location.hash === hash) return;
+  history.replaceState(history.state, '', hash);
+  announce();
+}
+
 /** Back to the page the visitor came from; from a direct #journey load, to the landing page. */
 export function closeWorld(): void {
   if (!goBack('faWorld')) replaceHash(location.pathname + location.search);

@@ -184,11 +184,13 @@ try {
     for (const [said, label, x, z] of [
       ['take me to the museum', 'museum', 8, 4],
       ['take me to the studio', 'studio', -7.5, 3],
+      ['take me to the river', 'river bend', 5, -14],
       ['take me to the meeting spot', 'meeting spot', 9, -15],
     ]) {
       await sleep(5500); // stay under the per-minute rate limit
       await say(said);
       await standsAt(`${label}, asked from inside the world`, x, z);
+      if (label === 'river bend') check(await waitFor(`location.hash === '#journey/horizon'`, 5000), 'and the address says #journey/horizon');
     }
     await sleep(5500);
     await ev('window.__roamCamera.set(5, 1.6, -11.4)');

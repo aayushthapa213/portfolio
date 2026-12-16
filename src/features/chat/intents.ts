@@ -3,7 +3,7 @@
  * "take me to the museum" works the same online, offline and when the model is out of quota.
  * Every reply here is fixed text, which is why each one can ship as a pre-rendered voice clip.
  */
-export const GO_PLACES = ['intro', 'story', 'skills', 'projects', 'project:lamjung-drop', 'project:shopit-nepal', 'contact'] as const;
+export const GO_PLACES = ['intro', 'story', 'skills', 'projects', 'project:lamjung-drop', 'project:shopit-nepal', 'horizon', 'contact'] as const;
 export type GoPlace = (typeof GO_PLACES)[number];
 export const isGoPlace = (id: unknown): id is GoPlace => (GO_PLACES as readonly unknown[]).includes(id);
 
@@ -34,6 +34,7 @@ const GO: Record<GoPlace, { reply: string; words: RegExp }> = {
   skills: { reply: 'Sure, to the skills workshop.', words: /\b(skills?|workshop)\b/ },
   story: { reply: 'Sure, let’s go to where his story starts.', words: /\b(story|editing studio|studio|valley)\b/ },
   contact: { reply: 'Sure, to the meeting spot. You can reach him from there.', words: /\b(contact|meeting (spot|place)|pavilion)\b/ },
+  horizon: { reply: 'Sure, down to the river bend.', words: /\b(river( bend)?)\b/ },
   intro: { reply: 'Sure, back to the cave mouth.', words: /\b(start|beginning|entrance|cave|intro)\b/ },
 };
 

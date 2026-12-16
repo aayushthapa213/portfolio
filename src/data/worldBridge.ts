@@ -10,8 +10,13 @@ export const CHAT_PLACE_TO_WORLD: Readonly<Record<string, string>> = {
   projects: 'projects',
   'project:lamjung-drop': 'projects',
   'project:shopit-nepal': 'projects',
+  horizon: 'horizon',
   contact: 'contact',
 };
+
+/** The world place for any public place id (a chat destination or a #journey/<place> link), or null. */
+export const worldPlaceFor = (place: string): string | null =>
+  place.startsWith('project:') ? 'projects' : (CHAT_PLACE_TO_WORLD[place] ?? null);
 
 /** World landmark -> the chat LANDMARKS id that describes it. */
 export const WORLD_LANDMARK_TO_CHAT: Readonly<Record<string, string>> = {

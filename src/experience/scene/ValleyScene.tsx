@@ -10,6 +10,7 @@ import { Prop } from './Props.tsx';
 import { Hotspot, Instances, seeded, useSharedMaterial, type Item } from './parts.tsx';
 import { modelUrl, type SceneProps } from './registry.ts';
 import { Sky } from './Sky.tsx';
+import { GoldenSky } from './GoldenSky.tsx';
 
 const SIGNAL = '#e5483b';
 const TIMBER = '#7a5436';
@@ -172,15 +173,11 @@ function PrimitiveValleyScene({ onCard }: Pick<SceneProps, 'onCard'>) {
   );
 }
 
-/** Horizon haze of the bake after tone mapping (printed by tools/blender/env_export.py). */
-const BAKE_HAZE = '#bbb7b6';
-
 /** Lights only the guide robot and the loose props; the sun matches the bake, the fog the baked horizon haze. */
 function BakedAtmosphere() {
   return (
     <>
-      <color attach="background" args={[BAKE_HAZE]} />
-      <fog attach="fog" args={[BAKE_HAZE, 30, 340]} />
+      <GoldenSky />
       <hemisphereLight args={['#c4d2ea', '#6a5636', 2.1]} />
       <directionalLight position={[7.6, 3.7, 5]} intensity={3.4} color="#ffd0a0" />
     </>

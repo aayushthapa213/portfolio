@@ -6,8 +6,8 @@
  * document.elementFromPoint at the control's centre and fails unless the control (or something inside it) is on top.
  * It also clicks "Skip intro" with a real mouse event (Input.dispatchMouseEvent) and checks that the click landed.
  * element.click() is never used: it bypasses hit testing, which is how the dead-button bug slipped through.
- * On the phone viewport it then taps Explore with a real touch and, inside the world, checks that "Talk to me" and the
- * movement joystick are on top at their centres and that dragging the joystick moves the player.
+ * It then presses Explore (touch on the phone viewport, mouse on desktop) and checks the world: the fading hint, the
+ * single exit, the Places list, the joystick on a phone, the place in the address bar, and a fresh #journey/<place> link.
  *
  * Usage: npm run build && npm run check:pointer [-- --shots <dir>] [--reduced]
  * --reduced emulates prefers-reduced-motion: the robot is the 2D still, so no canvas is waited for.
@@ -187,7 +187,7 @@ async function checkViewport(port, vp) {
     failures++;
   }
 
-  if (vp.mobile && !reduced) failures += await checkWorld({ send, evaluate, vp });
+  if (!reduced) failures += await checkWorld({ send, evaluate, vp });
 
   ws.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`).catch(() => {});
@@ -201,45 +201,107 @@ async function checkWorld({ send, evaluate, vp }) {
     if (!ok) failures++;
     return ok;
   };
-  const probe = (selector) =>
+  const soon = async (expression, ms = 8000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+      if (await evaluate(expression)) return true;
+      if (Date.now() > end) return false;
+      await sleep(150);
+    }
+  };
+  const probe = (finder) =>
     evaluate(`(() => {
-      const el = document.querySelector(${JSON.stringify(selector)});
+      const el = ${finder};
       if (!el) return null;
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       const top = document.elementFromPoint(x, y);
-      return { x, y, ok: !!top && (top === el || el.contains(top)), blocker: top ? top.tagName.toLowerCase() + '.' + top.className : 'nothing' };
+      return { x, y, left: r.left, right: r.right, ok: !!top && (top === el || el.contains(top)), blocker: top ? top.tagName.toLowerCase() + '.' + top.className : 'nothing' };
     })()`);
   const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-
-  const explore = await probe('.landing-explore');
-  if (!report(explore?.ok, 'Explore is on top at its centre')) return failures;
-  await touch('touchStart', explore.x, explore.y);
-  await sleep(60);
-  await touch('touchEnd');
-  await waitFor(() => evaluate(`location.hash.startsWith('#journey') && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false' && !!window.__roamCamera`), 60000, `${vp.name}: the world after a real tap on Explore`);
-  report(true, 'a real tap on Explore enters the world');
-  await sleep(4000); // the valley and the robot settle
-  if (shots) {
-    const { data } = await send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(shots, `world-${vp.name}.png`), Buffer.from(data, 'base64'));
-  }
-
-  const chat = await probe('.aj-launch-world');
-  report(chat?.ok, `Talk to me is on top at its centre in the world${chat?.ok ? '' : ` (${chat ? 'covered by ' + chat.blocker : 'not found'})`}`);
-  const stick = await probe('[aria-label="Left thumb movement joystick"]');
-  report(stick?.ok, `joystick is on top at its centre${stick?.ok ? '' : ` (${stick ? 'covered by ' + stick.blocker : 'not found'})`}`);
-  if (stick) {
-    const before = await evaluate('window.__roamCamera.z');
-    await touch('touchStart', stick.x, stick.y);
-    for (let i = 1; i <= 12; i++) {
-      await touch('touchMove', stick.x, stick.y - i * 3);
-      await sleep(100);
+  const press = async (x, y) => {
+    if (vp.mobile) {
+      await touch('touchStart', x, y);
+      await sleep(60);
+      await touch('touchEnd');
+    } else {
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+        await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
     }
-    const after = await evaluate('window.__roamCamera.z');
-    await touch('touchEnd');
-    report(before - after > 0.3, `dragging the joystick up walks forward (z ${before.toFixed(2)} -> ${after.toFixed(2)})`);
+    await sleep(400);
+  };
+  const tap = async (what, finder) => {
+    const p = await probe(finder);
+    if (!report(p?.ok, `${what} is on top at its centre${p?.ok ? '' : ` (${p ? 'covered by ' + p.blocker : 'not found'})`}`)) return false;
+    await press(p.x, p.y);
+    return true;
+  };
+  const q = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
+  const button = (text) => `[...document.querySelectorAll('[data-stage] button')].find(b => b.textContent.trim() === ${JSON.stringify(text)})`;
+  const inWorld = `location.hash.startsWith('#journey') && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false' && !!window.__roamCamera`;
+  const shot = async (name) => {
+    if (!shots) return;
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(shots, `${name}-${vp.name}.png`), Buffer.from(data, 'base64'));
+  };
+
+  if (!(await tap('Explore', q('.landing-explore')))) return failures;
+  await waitFor(() => evaluate(inWorld), 60000, `${vp.name}: the world after pressing Explore`);
+  report(true, 'Explore enters the world');
+
+  const hint = vp.mobile ? 'Drag to look, joystick to walk' : 'Walk with me.';
+  report(await evaluate(`document.querySelector('[data-world-hint]')?.textContent.startsWith(${JSON.stringify(hint)})`), `the hint reads "${hint}"`);
+  report(await soon(`getComputedStyle(document.querySelector('[data-world-hint]')).opacity === '0'`, 9000), 'the hint fades out');
+  await sleep(800);
+  await shot('world');
+
+  report((await evaluate(`[...document.querySelectorAll('[data-stage] button')].filter(b => /^Exit/.test(b.textContent.trim())).map(b => b.textContent.trim()).join('|')`)) === 'Exit world', 'there is exactly one exit, "Exit world"');
+  const chat = await probe(q('.aj-launch-world'));
+  report(chat?.ok, 'Talk to me is on top at its centre in the world');
+
+  if (vp.mobile) {
+    const stick = await probe(q('[aria-label="Left thumb movement joystick"]'));
+    report(stick?.ok, `joystick is on top at its centre${stick?.ok ? '' : ` (${stick ? 'covered by ' + stick.blocker : 'not found'})`}`);
+    const places = await probe(button('Places'));
+    report(!!places && !!stick && places.left > stick.right && places.x > vp.width / 2, 'Places is bottom right, clear of the joystick');
+    if (stick) {
+      const before = await evaluate('window.__roamCamera.z');
+      await touch('touchStart', stick.x, stick.y);
+      for (let i = 1; i <= 12; i++) {
+        await touch('touchMove', stick.x, stick.y - i * 3);
+        await sleep(100);
+      }
+      const after = await evaluate('window.__roamCamera.z');
+      await touch('touchEnd');
+      report(before - after > 0.3, `dragging the joystick up walks forward (z ${before.toFixed(2)} -> ${after.toFixed(2)})`);
+    }
   }
+
+  report(await evaluate(`!document.querySelector('#world-places')`), 'the places list starts closed');
+  await tap('Places', button('Places'));
+  report(await soon(`!!document.querySelector('#world-places')`), 'Places opens the list');
+  await shot('world-places');
+  await press(vp.width * 0.5, vp.height * 0.3);
+  report(await soon(`!document.querySelector('#world-places')`), 'a press outside closes the list');
+  await tap('Places', button('Places'));
+  await tap('Skills Workshop', `[...document.querySelectorAll('#world-places button')].find(b => b.textContent === 'Skills Workshop')`);
+  report(await soon(`!document.querySelector('#world-places')`), 'the list closes after a pick');
+  report(await soon(`location.hash === '#journey/skills'`, 30000), 'entering the workshop puts #journey/skills in the address');
+  await tap('Leave Skills Workshop', button('Leave Skills Workshop'));
+
+  await sleep(1500);
+  await evaluate('window.__roamCamera.set(9, 1.6, -12.4)');
+  report(await soon(`location.hash === '#journey/contact'`), 'moving to the pavilion puts #journey/contact in the address');
+  report(await evaluate('history.state?.faWorld === true'), 'the history entry is still the one Explore made');
+  await tap('Exit world', button('Exit world'));
+  report(await soon(`location.hash === '' && !document.querySelector('[data-stage]')`), 'Exit world goes back to the landing');
+
+  await send('Page.navigate', { url: 'about:blank' });
+  await sleep(500);
+  await send('Page.navigate', { url: url + '#journey/projects' });
+  await waitFor(() => evaluate(inWorld), 60000, `${vp.name}: the world from a deep link`);
+  report(await soon('Math.hypot(window.__roamCamera.x - 8, window.__roamCamera.z - 6.6) < 0.6', 15000), 'a fresh #journey/projects link puts the player at the museum');
+  report(await evaluate(`location.hash === '#journey/projects'`), 'and the address stays #journey/projects');
   return failures;
 }
 

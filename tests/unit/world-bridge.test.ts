@@ -25,6 +25,8 @@ describe('the chat-to-world id table', () => {
     ['take me to the studio', 'story'],
     ['take me to the meeting spot', 'contact'],
     ['take me to the pavilion', 'contact'],
+    ['take me to the river', 'horizon'],
+    ['take me to the river bend', 'horizon'],
   ])('%s -> %s', (said, world) => {
     expect(CHAT_PLACE_TO_WORLD[matchIntent(said)!.go!]).toBe(world);
   });

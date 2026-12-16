@@ -76,7 +76,7 @@ export function ExperienceHost({ route, open, covered }: Props) {
         className="btn hud-btn absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 min-w-20"
         onClick={closeWorld}
       >
-        Exit
+        Exit world
       </button>
     </section>
   );

@@ -511,7 +511,7 @@ describe('full-screen exploration', () => {
   });
 
   it.each([
-    ['the Exit button', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Exit' }))],
+    ['the Exit button', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Exit world' }))],
     ['Esc', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
     ['browser Back', async () => act(() => history.back())],
   ])('leaves with %s, back at the same scroll position', async (_name, leave) => {
@@ -536,7 +536,7 @@ describe('full-screen exploration', () => {
   it('goes to the landing page from a direct #journey load', async () => {
     go('#journey');
     await screen.findByTestId('canvas');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Exit' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Exit world' }));
     await expectBackOnLanding();
   });
 

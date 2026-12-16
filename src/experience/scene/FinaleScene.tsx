@@ -1,3 +1,4 @@
+import { GoldenSky } from './GoldenSky.tsx';
 /**
  * The Finale: the baked pavilion of tools/blender/env_finale.py. It holds no portrait or figure. The finale's words
  * and links are HTML (FinalePanel), so they do not depend on this model or on the canvas.
@@ -49,8 +50,7 @@ function PrimitiveFinaleScene() {
 function BakedAtmosphere() {
   return (
     <>
-      <color attach="background" args={[BAKE_HAZE]} />
-      <fog attach="fog" args={[BAKE_HAZE, 30, 340]} />
+      <GoldenSky />
       <hemisphereLight args={['#cfd2ee', '#6a5230', 2]} />
       <directionalLight position={[-7.8, 3, -2]} intensity={3.4} color="#ffc084" />
     </>
