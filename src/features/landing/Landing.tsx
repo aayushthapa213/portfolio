@@ -141,7 +141,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
                     →
                   </span>
                 </a>
-                <button type="button" className="talk-chip" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_CHAT))}>
+                <button type="button" className="talk-chip" data-open-chat onClick={() => window.dispatchEvent(new CustomEvent(OPEN_CHAT))}>
                   <ChatIcon />
                   Talk to me
                 </button>
