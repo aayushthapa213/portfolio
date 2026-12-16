@@ -10,7 +10,7 @@ const restrict = (patterns, message) => ({
 const UI = ['app', 'components', 'features', 'hooks'];
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'coverage'] },
+  { ignores: ['dist', 'node_modules', 'coverage', '.wrangler'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

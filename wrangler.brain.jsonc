@@ -1,0 +1,20 @@
+{
+  // Site + the robot's brain, for local dev and the v7 PREVIEW worker only.
+  // wrangler.jsonc (the live worker's name) is deliberately untouched and stays static.
+  //   local:  npm run build && npx wrangler dev -c wrangler.brain.jsonc
+  "name": "finding-aayush-v7",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    { "name": "CHAT_LIMIT", "namespace_id": "7001", "simple": { "limit": 12, "period": 60 } },
+    { "name": "TTS_LIMIT", "namespace_id": "7002", "simple": { "limit": 8, "period": 60 } }
+  ]
+}

@@ -24,3 +24,6 @@ Thumbs.db
 tools/blender/assets/
 tools/blender/out/
 __pycache__/
+
+# wrangler dev state
+.wrangler/
