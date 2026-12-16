@@ -18,6 +18,7 @@ import { content } from '../../src/data/content.ts';
 import { textOf, valueOf } from '../../src/data/select.ts';
 import GalleryScene from '../../src/experience/scene/GalleryScene.tsx';
 import { RobotModel } from '../../src/experience/robot/RobotModel.tsx';
+import { activeRobot, aayushJr, robotExpressive } from '../../src/experience/robot/adapters.ts';
 import { SoundProvider } from '../../src/features/sound/index.ts';
 import { ModelFallback } from '../../src/experience/scene/ModelFallback.tsx';
 import FinaleScene from '../../src/experience/scene/FinaleScene.tsx';
@@ -258,9 +259,26 @@ describe('missing robot model', () => {
       </ModelFallback>,
     );
     expect(screen.getByText('placeholder')).toBeTruthy();
+    expect(useGLTF).toHaveBeenCalledWith('/models/aayush-jr.glb', false, true);
     expect(useGLTF).toHaveBeenCalledWith('/models/robot-expressive.glb', false, true);
     expect(state()).toMatchObject({ mode: '3d', fallback2d: false });
     vi.restoreAllMocks();
+  });
+});
+
+describe('Aayush Jr. adapter', () => {
+  it('uses the new model, maps states to exported clips, and keeps the stand-in adapter', () => {
+    expect(activeRobot).toBe(aayushJr);
+    expect(aayushJr.file).toBe('models/aayush-jr.glb');
+    expect(aayushJr.states).toEqual({
+      idle: { clip: 'Idle' },
+      greeting: { clip: 'Wave', once: true },
+      listening: { clip: 'Listen' },
+      thinking: { clip: 'Think' },
+      speaking: { clip: 'Talk', talk: true },
+      pointing: { clip: 'Point', once: true },
+    });
+    expect(robotExpressive.file).toBe('models/robot-expressive.glb');
   });
 });
 
