@@ -41,6 +41,7 @@ function Loop({ session, tier, townReady }: { session: Session; tier: Tier; town
   const governor = useMemo(() => createGovernor(tier), [tier]);
   const since = useRef(0);
   const settled = useRef(0);
+  const frames = useRef(0);
   const setDpr = useThree((s) => s.setDpr);
   useEffect(() => {
     ui.setState({ effects: governor.effects });
@@ -48,6 +49,8 @@ function Loop({ session, tier, townReady }: { session: Session; tier: Tier; town
   useFrame((_, delta) => {
     if (!townReady) return;
     if (!experienceStore.getState().sceneReady) experienceStore.getState().setSceneReady(true);
+    // The town's first frame uploads it and compiles its shaders; a chapter may start from the frame after.
+    if (!ui.getState().ready && ++frames.current > 2) ui.setState({ ready: true });
     // The first seconds compile shaders and upload textures; they say nothing about the device.
     settled.current += delta;
     if (settled.current > 4 && governor.frame(delta * 1000)) {
