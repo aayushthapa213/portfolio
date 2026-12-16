@@ -216,6 +216,7 @@ async function checkViewport(port, vp) {
   }
 
   if (!reduced) failures += await checkWorld({ send, evaluate, vp });
+  failures += await checkWorld2({ send, evaluate, vp });
 
   ws.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`).catch(() => {});
@@ -330,6 +331,139 @@ async function checkWorld({ send, evaluate, vp }) {
   await waitFor(() => evaluate(inWorld), 60000, `${vp.name}: the world from a deep link`);
   report(await soon('Math.hypot(window.__roamCamera.x - 8, window.__roamCamera.z - 6.6) < 0.6', 15000), 'a fresh #journey/projects link puts the player at the museum');
   report(await evaluate(`location.hash === '#journey/projects'`), 'and the address stays #journey/projects');
+  return failures;
+}
+
+/** A small village and one chapter of the check's own, so this run does not depend on the town model or the story. */
+const WORLD2_FIXTURE = {
+  layout: {
+    version: 1,
+    size: [80, 80],
+    spawn: { position: [0, 0, 26], yaw: 0 },
+    walls: [[-12, 4, -4, 4], [4, 4, 12, 4], [-12, 4, -12, 30], [12, 4, 12, 30], [-12, 30, 12, 30]],
+    areas: [
+      { id: 'gate', label: 'Village gate', polygon: [[-12, 12], [12, 12], [12, 30], [-12, 30]] },
+      { id: 'bazaar', label: 'Bazaar square', polygon: [[-12, -20], [12, -20], [12, 12], [-12, 12]] },
+    ],
+    anchors: [{ id: 'trigger_c1', kind: 'trigger', position: [0, 0, 0], yaw: 0, radius: 4 }],
+    paths: [{ id: 'main', points: [[0, 0, 26], [0, 0, 14], [0, 0, 0]] }],
+  },
+  chapters: [
+    {
+      id: 'c1_finding',
+      n: 1,
+      title: 'Finding Aayush',
+      area: 'gate',
+      trigger: 'trigger_c1',
+      beats: [
+        { speaker: 'robot', say: 'Every story starts somewhere. This one starts in a village like this.', clip: 'check_1' },
+        { speaker: 'robot', say: 'Come. I will show you around.', clip: 'check_2' },
+      ],
+    },
+  ],
+  boards: [],
+};
+
+async function checkWorld2({ send, evaluate, vp }) {
+  let failures = 0;
+  const report = (ok, what) => {
+    console.log(`  ${vp.name}  ${ok ? 'ok  ' : 'FAIL'}  world2: ${what}`);
+    if (!ok) failures++;
+    return ok;
+  };
+  const soon = async (expression, ms = 8000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+      if (await evaluate(expression)) return true;
+      if (Date.now() > end) return false;
+      await sleep(150);
+    }
+  };
+  const press = async (x, y) => {
+    if (vp.mobile) {
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await sleep(60);
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+        await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+    }
+    await sleep(400);
+  };
+  const tap = async (text) => {
+    const p = await evaluate(`(() => {
+      const el = [...document.querySelectorAll('[data-stage] button')].find((b) => b.textContent.trim() === ${JSON.stringify(text)});
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const top = document.elementFromPoint(x, y);
+      return { x, y, ok: !!top && (top === el || el.contains(top)), h: r.height, blocker: top ? top.tagName.toLowerCase() + '.' + top.className : 'nothing' };
+    })()`);
+    if (!report(p?.ok && p.h >= 43.5, `"${text}" is on top at its centre and 44 px${p?.ok ? '' : ` (${p ? 'covered by ' + p.blocker : 'not found'})`}`)) return false;
+    await press(p.x, p.y);
+    return true;
+  };
+  const shot = async (name) => {
+    if (!shots) return;
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(shots, `world2-${name}-${vp.name}${reduced ? '-reduced' : ''}.png`), Buffer.from(data, 'base64'));
+  };
+  const letterbox = (on) => `document.querySelector('.w2-hud')?.dataset.letterbox === '${on}'`;
+
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__w2Fixture = ${JSON.stringify(WORLD2_FIXTURE)}` });
+  await send('Page.navigate', { url: 'about:blank' });
+  await sleep(500);
+  await send('Page.navigate', { url: url + '?world=2#journey' });
+  const up = await soon(`!!window.__w2 && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false'`, 60000);
+  if (!report(up, '?world=2 opens the village')) return failures;
+  await sleep(2500);
+  report(await evaluate(`!window.__roamCamera`), 'the first world is not mounted');
+  await shot('free-roam');
+
+  if (!reduced) {
+    const before = await evaluate('window.__w2.visitor.z');
+    await press(vp.width * 0.4, vp.height * (vp.mobile ? 0.66 : 0.8));
+    report(await soon(`${before} - window.__w2.visitor.z > 0.8`, 8000), vp.mobile ? 'a tap on the ground walks there' : 'a click on the ground walks there');
+    await sleep(3500);
+  }
+
+  await tap('Nearby');
+  report(await soon(`document.querySelectorAll('#w2-list button').length === 2`), 'Nearby lists the two areas');
+  await press(vp.width * 0.3, vp.height * 0.2);
+  report(await soon(`!document.querySelector('#w2-list')`), 'a press outside closes the list');
+
+  await evaluate('Object.assign(window.__w2.visitor, { x: 0, z: 3, yaw: 0 })');
+  report(await soon(`${letterbox(true)} && !!document.querySelector('[data-w2-title]')`), 'walking into a trigger starts the chapter with its title card');
+  await sleep(1200);
+  await shot('title-card');
+  report(await soon(`document.querySelector('[data-w2-caption]')?.textContent.startsWith('Every story')`), 'the voice-over shows as a subtitle');
+  await sleep(700);
+  await shot('caption');
+  report(await evaluate(`![...document.querySelectorAll('[data-stage] button')].some((b) => b.textContent.trim() === 'Guide me')`), 'the roam controls are put away during a chapter');
+  await tap('Skip');
+  report(await soon(letterbox(false), 3000), 'Skip ends the chapter');
+  report(await soon(`!document.querySelector('[data-w2-caption]')`, 2000), 'and takes its subtitle with it');
+  await sleep(1500);
+  report(await evaluate(letterbox(false)), 'a seen chapter does not fire again while standing in its trigger');
+
+  await tap('Chapters');
+  report(await soon(`/Finding Aayush\\s*Seen/.test(document.querySelector('#w2-list')?.textContent ?? '')`), 'the Chapters list ticks it as seen');
+  const item = await evaluate(`(() => { const r = document.querySelector('#w2-list button').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await press(item.x, item.y);
+  report(await soon(letterbox(true)), 'and replays it');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  report(await soon(letterbox(false), 3000), 'Esc skips it');
+  report(await evaluate(`location.hash.startsWith('#journey')`), 'and does not leave the village');
+
+  await evaluate('Object.assign(window.__w2.visitor, { x: 0, z: 24, yaw: 0 })');
+  await tap('Guide me');
+  report(await soon(letterbox(true), 40000), 'Guide me leads the visitor to chapter 1 and plays it');
+  await tap('Skip');
+  report(await soon(`document.querySelector('.w2-note')?.textContent.includes('whole story')`, 8000), 'and says when the story is over');
+
+  await tap('Exit world');
+  report(await soon(`!document.querySelector('[data-stage]') && !window.__w2`), 'Exit world leaves and cleans up');
   return failures;
 }
 

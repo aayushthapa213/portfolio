@@ -1,0 +1,304 @@
+/* world2 HUD. Colours and sizes by token name; no backdrop-filter over the live canvas. */
+
+.w2 {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.w2-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  --w2-bar: #1a100a;
+  --w2-bar-h: max(0px, calc((100svh - 100vw / 2.39) / 2));
+}
+
+@media (orientation: portrait) {
+  .w2-hud {
+    --w2-bar-h: 9svh;
+  }
+}
+
+.w2-hud :is(.btn, a, .hud-list, .w2-card, .w2-stick) {
+  pointer-events: auto;
+}
+
+.w2-hud .btn {
+  min-height: 44px;
+}
+
+.w2-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 58%, rgb(58 36 20 / 0.26) 100%);
+}
+
+.w2-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--w2-bar-h);
+  background: var(--w2-bar);
+  transition: transform 400ms ease;
+}
+
+.w2-bar-top {
+  top: 0;
+  transform: translateY(-101%);
+}
+
+.w2-bar-bottom {
+  bottom: 0;
+  transform: translateY(101%);
+}
+
+.w2-hud[data-letterbox='true'] .w2-bar {
+  transform: none;
+}
+
+.w2-title {
+  position: absolute;
+  left: max(1.25rem, env(safe-area-inset-left));
+  right: 1.25rem;
+  bottom: calc(var(--w2-bar-h) + 16svh);
+  color: var(--color-cream);
+  text-shadow: 0 1px 14px rgb(26 16 10 / 0.75);
+  animation: w2-in 600ms ease both;
+}
+
+.w2-title-label {
+  font-size: var(--text-body);
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  color: var(--color-butter);
+}
+
+.w2-title-name {
+  margin-top: 0.25rem;
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  text-wrap: balance;
+  max-width: 14ch;
+}
+
+@keyframes w2-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.w2-caption-slot {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 15.5rem);
+  display: flex;
+  justify-content: center;
+}
+
+.w2-hud[data-letterbox='true'] .w2-caption-slot {
+  bottom: max(calc(env(safe-area-inset-bottom) + 0.5rem), calc(var(--w2-bar-h) * 0.3));
+}
+
+.w2-caption {
+  max-width: 42ch;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.75rem;
+  background: rgb(36 22 13 / 0.82);
+  color: var(--color-cream);
+  font-size: var(--text-body);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  animation: w2-in 300ms ease both;
+}
+
+.w2-speaker {
+  color: var(--color-butter);
+  font-weight: 600;
+}
+
+/* Skip sits under Exit world, top right; Sound takes the free corner, so neither covers the robot. */
+.w2-chapter-controls > * {
+  position: absolute;
+}
+
+.w2-chapter-controls > :first-child {
+  right: 0.75rem;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem);
+}
+
+.w2-chapter-controls > :last-child {
+  left: 0.75rem;
+  top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.w2-controls {
+  position: absolute;
+  right: 0.75rem;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.w2-guide {
+  background: var(--color-butter);
+  color: var(--color-deep-ink);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.w2-guide:disabled {
+  opacity: 0.6;
+}
+
+.w2-list {
+  max-height: 50svh;
+  overflow-y: auto;
+  max-width: calc(100vw - 1.5rem);
+}
+
+.w2-list .hud-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  text-align: left;
+}
+
+.w2-seen {
+  font-size: var(--text-small);
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.w2-empty {
+  padding: 0.625rem 0.875rem;
+  color: var(--color-cream);
+}
+
+.w2-outside {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.w2-stick {
+  position: absolute;
+  left: 0.75rem;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  width: 6rem;
+  height: 6rem;
+  touch-action: none;
+}
+
+@media (min-width: 640px) and (pointer: fine) {
+  .w2-stick {
+    display: none;
+  }
+}
+
+.w2-stick-knob {
+  position: absolute;
+  left: calc(50% - 1.25rem);
+  top: calc(50% - 1.25rem);
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.w2-card {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 7rem);
+  margin-inline: auto;
+  max-width: 28rem;
+  max-height: 46svh;
+  overflow-y: auto;
+  border-radius: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  color: var(--color-ink);
+}
+
+.w2-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.w2-note {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.75rem);
+  width: fit-content;
+  max-width: 28rem;
+  margin-inline: auto;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.w2-note[data-shown='true'] {
+  opacity: 1;
+}
+
+.w2-note:empty {
+  visibility: hidden;
+}
+
+.w2-chevron {
+  display: none;
+  position: absolute;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -1.75rem 0 0 -0.875rem;
+  background: var(--color-butter);
+  clip-path: polygon(0 20%, 50% 100%, 100% 20%, 78% 0, 50% 52%, 22% 0);
+  filter: drop-shadow(0 1px 3px rgb(26 16 10 / 0.6));
+  animation: w2-point 900ms ease-in-out infinite;
+}
+
+@keyframes w2-point {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.w2-fade {
+  position: absolute;
+  inset: 0;
+  background: var(--w2-bar);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.w2-fade[data-on='true'] {
+  opacity: 1;
+}
+
+/* While a chapter plays the screen is the film's. */
+body:has(.w2-hud[data-letterbox='true']) .aj-launch {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w2-bar,
+  .w2-fade,
+  .w2-note {
+    transition-property: opacity;
+  }
+  .w2-title,
+  .w2-caption,
+  .w2-chevron {
+    animation: none;
+  }
+}
