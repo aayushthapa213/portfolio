@@ -43,7 +43,7 @@ export default function Post({ rt, effects }: { rt: Runtime; effects: Effects })
   const rig = useMemo(() => {
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
     const composer = new EffectComposer(gl, target);
-    const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.35, 0.55, 0.92);
+    const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.35, 0.55, 1.6);
     const grade = new ShaderPass(GRADE);
     const bokeh = new BokehPass(scene, camera, { focus: 3, aperture: 0.00035, maxblur: 0.005 });
     const output = new OutputPass();

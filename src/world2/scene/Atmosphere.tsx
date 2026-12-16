@@ -72,7 +72,8 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
     env.add(ball);
     const target = pmrem.fromScene(env, 0.04);
     scene.environment = target.texture;
-    scene.environmentIntensity = 0.5;
+    // Low enough that the sky does not wash out the robot's dark visor.
+    scene.environmentIntensity = 0.22;
     ball.geometry.dispose();
     pmrem.dispose();
     return () => {

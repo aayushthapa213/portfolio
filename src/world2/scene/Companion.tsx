@@ -79,9 +79,9 @@ export function Companion({ rt }: { rt: Runtime }) {
       camera.getWorldDirection(v.fwd);
       const yaw = Math.atan2(-v.fwd.x, -v.fwd.z);
       const portrait = size.width < size.height;
-      const angle = yaw - MathUtils.degToRad(portrait ? 16 : 30);
-      const dist = portrait ? 2.6 : 2.1;
-      v.target.set(camera.position.x - Math.sin(angle) * dist, camera.position.y + (portrait ? 0.55 : -0.35), camera.position.z - Math.cos(angle) * dist);
+      const angle = yaw - MathUtils.degToRad(portrait ? 8 : 30);
+      const dist = portrait ? 3.2 : 2.1;
+      v.target.set(camera.position.x - Math.sin(angle) * dist, camera.position.y + (portrait ? 0.1 : -0.35), camera.position.z - Math.cos(angle) * dist);
     }
     if (!rt.reduced) v.target.y += bob(now);
 
