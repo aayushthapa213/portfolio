@@ -34,6 +34,9 @@ export const linesFor = (stopId: string): GuideLine[] => guideLines.filter((line
 /** The one line under the name on the landing. Owner-approved wording (approved-facts.md, 2026-12-16). */
 export const heroLine = 'AI engineer who loves building scalable solutions and learning about intelligent systems.';
 
+/** What the robot's speech bubble says before anyone taps (sprint 1 brief wording). */
+export const heroKicker = 'Hi, I’m Aayush Jr. Want a tour?';
+
 export const introLines: readonly string[] = [
   'Hi, I’m Aayush Jr., your guide to Aayush’s work.',
   'He started in video editing, then moved into software and AI-powered apps.',

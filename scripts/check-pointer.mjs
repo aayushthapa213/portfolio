@@ -7,7 +7,8 @@
  * It also clicks "Skip intro" with a real mouse event (Input.dispatchMouseEvent) and checks that the click landed.
  * element.click() is never used: it bypasses hit testing, which is how the dead-button bug slipped through.
  *
- * Usage: npm run build && npm run check:pointer [-- --shots <dir>]
+ * Usage: npm run build && npm run check:pointer [-- --shots <dir>] [--reduced]
+ * --reduced emulates prefers-reduced-motion: the robot is the 2D still, so no canvas is waited for.
  * CHROME=<path> overrides the browser.
  */
 /* global fetch, WebSocket, Buffer */
@@ -24,6 +25,7 @@ const VIEWPORTS = [
 const PORT = 4791;
 const shotsArg = process.argv.indexOf('--shots');
 const shots = shotsArg > 0 ? process.argv[shotsArg + 1] : null;
+const reduced = process.argv.includes('--reduced');
 const url = process.env.URL ?? `http://127.0.0.1:${PORT}/`;
 
 const chromePath =
@@ -124,11 +126,13 @@ async function checkViewport(port, vp) {
 
   await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: vp.scale, mobile: vp.mobile });
   if (vp.mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  if (reduced) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await send('Page.enable');
   await send('Page.navigate', { url });
   await waitFor(() => evaluate(`!!document.querySelector('.landing-hero')`), 20000, `${vp.name}: landing`);
   // The bug only shows once the live robot's canvas is in the page: wait for it, and fail if it never comes.
-  await waitFor(() => evaluate(`!!document.querySelector('.robot-fly[data-ready="true"] canvas')`), 30000, `${vp.name}: robot canvas`);
+  if (reduced) await waitFor(() => evaluate(`!!document.querySelector('.robot-still:not(.is-hidden)') && !document.querySelector('.robot-fly')`), 10000, `${vp.name}: robot still`);
+  else await waitFor(() => evaluate(`!!document.querySelector('.robot-fly[data-ready="true"] canvas')`), 30000, `${vp.name}: robot canvas`);
   await sleep(1200);
 
   const controls = await evaluate(`(() => {
@@ -155,6 +159,13 @@ async function checkViewport(port, vp) {
     if (!c.ok) failures++;
   }
 
+  if (shots) {
+    mkdirSync(shots, { recursive: true });
+    await sleep(2500); // the robot has landed by now
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(shots, `landing-${vp.name}${reduced ? '-reduced' : ''}.png`), Buffer.from(data, 'base64'));
+  }
+
   // A real click on Skip intro must toggle it.
   const skip = controls.find((c) => /skip intro|show intro/i.test(c.name));
   if (skip) {
@@ -174,12 +185,6 @@ async function checkViewport(port, vp) {
     failures++;
   }
 
-  if (shots) {
-    mkdirSync(shots, { recursive: true });
-    await sleep(2500);
-    const { data } = await send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(shots, `landing-${vp.name}.png`), Buffer.from(data, 'base64'));
-  }
   ws.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`).catch(() => {});
   return failures;

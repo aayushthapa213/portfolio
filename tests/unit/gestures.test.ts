@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { attachGestures, type Intent } from '../../src/experience/input/gestures.ts';
-import { Plan, stepBody, type Body } from '../../src/experience/robot/flight.ts';
+import { orbit, Plan, stepBody, type Body } from '../../src/experience/robot/flight.ts';
 
 let off = () => {};
 afterEach(() => off());
@@ -69,5 +69,35 @@ describe('flight spring', () => {
       stepBody(b, plan.current.x, plan.current.y, 1 / 60);
     }
     expect(plan.done).toBe(true);
+  });
+});
+
+describe('the loop around the name', () => {
+  const box = { left: 100, top: 200, width: 400, height: 160 };
+
+  it('goes all the way round the box and ends where it began, outside it', () => {
+    const pts = orbit(box, { x: 30, y: 40 });
+    expect(pts[0]!.x).toBeCloseTo(530);
+    expect(pts.at(-1)!.x).toBeCloseTo(530);
+    expect(pts.at(-1)!.y).toBeCloseTo(280);
+    expect(Math.min(...pts.map((p) => p.y))).toBeCloseTo(160);
+    expect(Math.min(...pts.map((p) => p.x))).toBeCloseTo(70);
+    expect(Math.max(...pts.map((p) => p.y))).toBeCloseTo(400);
+  });
+
+  it('flies through pass-through points without stopping, then settles at the last', () => {
+    const b: Body = { x: 1, y: 0, vx: 0, vy: 0 };
+    const loop = [0, 1, 2, 3].map((i) => ({ x: Math.cos((i * Math.PI) / 2) * 0.5, y: Math.sin((i * Math.PI) / 2) * 0.5, hold: 0.01, pass: 0.3 }));
+    const plan = new Plan([...loop, { x: 0, y: 0, hold: 0 }]);
+    let slowest = Infinity;
+    let t = 0;
+    for (; t < 20 && !plan.done; t += 1 / 60) {
+      plan.update(b, 1 / 60);
+      stepBody(b, plan.current.x, plan.current.y, 1 / 60);
+      if (t > 0.3 && plan.current.hold !== 0) slowest = Math.min(slowest, Math.hypot(b.vx, b.vy));
+    }
+    expect(plan.done).toBe(true);
+    // It never comes to a hover mid-loop.
+    expect(slowest).toBeGreaterThan(0.2);
   });
 });
