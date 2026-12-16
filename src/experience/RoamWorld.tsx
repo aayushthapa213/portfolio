@@ -1,5 +1,4 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AgXToneMapping, DataTexture, MathUtils, MeshBasicMaterial, Ray, RepeatWrapping, SRGBColorSpace, Shape, ShapeGeometry, Vector3 } from 'three';
 import { WORLD_LANDMARK_TO_CHAT, WORLD_PLACE_TO_CHAT, worldPlaceFor } from '../data/worldBridge.ts';
@@ -11,6 +10,7 @@ import { renderBudget } from './tiers.ts';
 import { WORLD_LANDMARKS, WORLD_PLACES, getLookedAtLandmark, setLookedAtLandmark, type WorldPlaceId } from './worldMap.ts';
 import { onContextLost } from './contextLoss.ts';
 import { Robot } from './scene/Robot.tsx';
+import { WorldPlaceLabels } from './scene/WorldPlaceLabels.tsx';
 import { CARDS } from './StoryCard.tsx';
 import ValleyScene from './scene/ValleyScene.tsx';
 import { loadedScene, loadScene, type SceneProps } from './scene/registry.ts';
@@ -156,15 +156,6 @@ function ClickWalk({ motion }: { motion: Motion }) {
   </mesh>;
 }
 
-function DoorMarker({ destination, onEnter }: { destination: Destination; onEnter: (id: WorldPlaceId) => void }) {
-  const [x, y, z] = destination.position;
-  return <group position={[x, y, z]}>
-    <Html center distanceFactor={10} zIndexRange={[5, 0]}>
-      <button type="button" className="btn hud-btn whitespace-nowrap" onClick={() => onEnter(destination.id)}>{destination.label}</button>
-    </Html>
-  </group>;
-}
-
 /** Free-roam first-person hub. Existing baked valley and interior GLBs remain the visible environments. */
 export default function RoamWorld() {
   const quality = useExperience((s) => s.quality);
@@ -291,7 +282,7 @@ export default function RoamWorld() {
       <RoamCamera motion={motion.current} active={current} onLandmark={setLandmark} onNear={setWorldPlace} />
       <Suspense fallback={null}>
         <CanvasReady />
-        {!Interior ? <><ValleyScene {...sceneProps} /><River reduced={reduced} /><ClickWalk motion={motion.current} />{WORLD_PLACES.filter((p) => p.scene !== 'hub').map((p) => <DoorMarker key={p.id} destination={p} onEnter={enterPlace} />)}</> : <Interior {...sceneProps} />}
+        {!Interior ? <><ValleyScene {...sceneProps} /><River reduced={reduced} /><ClickWalk motion={motion.current} /><WorldPlaceLabels onEnter={enterPlace} /></> : <Interior {...sceneProps} />}
       </Suspense>
       <Robot at={[0, 0, 0]} scene={current.scene === 'hub' ? 'valley' : current.scene === 'studio' ? 'workshop' : current.scene} animate={!reduced} onSelect={() => setMessage('I’m here. Ask me about anything you see.')} />
       <ContextLossGuard />

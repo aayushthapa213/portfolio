@@ -103,63 +103,63 @@ def face_art(index: int, kind: str) -> list[float]:
     state = EXPRESSIONS[index]
     if kind == "eyes":
         if state == "blink":
-            stroke(buf, [at(28, 76), at(48, 87), at(68, 76)], 4, CYAN)
-            stroke(buf, [at(100, 76), at(120, 87), at(140, 76)], 4, CYAN)
-            stroke(buf, [at(34, 75), at(48, 82), at(62, 75)], 1.3, WHITE)
-            stroke(buf, [at(106, 75), at(120, 82), at(134, 75)], 1.3, WHITE)
+            stroke(buf, [at(20, 72), at(48, 90), at(76, 72)], 5.5, CYAN)
+            stroke(buf, [at(92, 72), at(120, 90), at(148, 72)], 5.5, CYAN)
+            stroke(buf, [at(28, 72), at(48, 84), at(68, 72)], 1.6, WHITE)
+            stroke(buf, [at(100, 72), at(120, 84), at(140, 72)], 1.6, WHITE)
         else:
             pupil_y = 68 if state == "think" else 78
             for cx in (48, 120):
-                ellipse(buf, *at(cx, 76), 19, 23, CYAN, WHITE)
-                ellipse(buf, *at(cx + (3 if state == "think" else 0), pupil_y), 6.5, 11, INK)
-                ellipse(buf, *at(cx - 3, pupil_y - 6), 2.6, 3.8, WHITE)
+                ellipse(buf, *at(cx, 76), 28, 30, CYAN, WHITE)
+                ellipse(buf, *at(cx + (4 if state == "think" else 0), pupil_y), 8, 13, INK)
+                ellipse(buf, *at(cx - 4, pupil_y - 7), 3.2, 4.5, WHITE)
     else:
         if state == "smile":
-            stroke(buf, [at(60, 119), at(72, 132), at(84, 136), at(96, 132), at(108, 119)], 7, CYAN)
-            stroke(buf, [at(69, 123), at(84, 128), at(99, 123)], 1.2, WHITE)
+            stroke(buf, [at(54, 117), at(69, 137), at(84, 143), at(99, 137), at(114, 117)], 7.5, CYAN)
+            stroke(buf, [at(65, 122), at(84, 134), at(103, 122)], 1.6, WHITE)
         elif state == "talk-open":
-            ellipse(buf, *at(84, 125), 17, 20, CYAN)
-            ellipse(buf, *at(84, 124), 10, 13, INK)
-            ellipse(buf, *at(80, 116), 3, 2, WHITE)
+            ellipse(buf, *at(84, 125), 21, 23, CYAN)
+            ellipse(buf, *at(84, 124), 12, 15, INK)
+            ellipse(buf, *at(79, 115), 3.5, 2.5, WHITE)
         elif state == "oo":
-            ellipse(buf, *at(84, 125), 13, 20, CYAN)
-            ellipse(buf, *at(84, 124), 7, 13, INK)
+            ellipse(buf, *at(84, 125), 16, 22, CYAN)
+            ellipse(buf, *at(84, 124), 9, 15, INK)
         elif state == "talk-mid":
-            ellipse(buf, *at(84, 125), 18, 10, CYAN)
-            ellipse(buf, *at(84, 124), 11, 5, INK)
+            ellipse(buf, *at(84, 125), 21, 12, CYAN)
+            ellipse(buf, *at(84, 124), 13, 6, INK)
         elif state == "blink":
-            stroke(buf, [at(68, 126), at(84, 130), at(100, 126)], 8, CYAN)
+            stroke(buf, [at(61, 124), at(84, 132), at(107, 124)], 8.5, CYAN)
         elif state == "think":
-            stroke(buf, [at(68, 126), at(84, 122), at(100, 126)], 8, CYAN)
+            stroke(buf, [at(61, 128), at(84, 120), at(107, 128)], 8.5, CYAN)
         else:
-            stroke(buf, [at(68, 125), at(84, 128), at(100, 125)], 8, CYAN)
+            stroke(buf, [at(61, 124), at(84, 132), at(107, 124)], 8.5, CYAN)
     return buf
 
 
 def svg_for(index: int) -> str:
     name = EXPRESSIONS[index]
     mouth = {
-        "smile": '<path d="M60 119 Q84 148 108 119 M69 123 Q84 134 99 123" fill="none" stroke="#35d1ef" stroke-width="14" stroke-linecap="round"/>',
-        "talk-open": '<ellipse cx="84" cy="125" rx="17" ry="20" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="10" ry="13" fill="#092630"/><circle cx="80" cy="116" r="3" fill="#e8fbff"/>',
-        "talk-mid": '<ellipse cx="84" cy="125" rx="18" ry="10" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="11" ry="5" fill="#092630"/>',
-        "oo": '<ellipse cx="84" cy="125" rx="13" ry="20" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="7" ry="13" fill="#092630"/>',
-        "blink": '<path d="M68 126 Q84 134 100 126" fill="none" stroke="#35d1ef" stroke-width="16" stroke-linecap="round"/>',
-        "think": '<path d="M68 126 Q84 118 100 126" fill="none" stroke="#35d1ef" stroke-width="16" stroke-linecap="round"/>',
-        "neutral": '<path d="M68 125 Q84 131 100 125" fill="none" stroke="#35d1ef" stroke-width="16" stroke-linecap="round"/>',
+        "smile": '<path d="M54 117 Q84 154 114 117 M65 122 Q84 140 103 122" fill="none" stroke="#35d1ef" stroke-width="15" stroke-linecap="round"/>',
+        "talk-open": '<ellipse cx="84" cy="125" rx="21" ry="23" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="12" ry="15" fill="#092630"/><circle cx="79" cy="115" r="3.5" fill="#e8fbff"/>',
+        "talk-mid": '<ellipse cx="84" cy="125" rx="21" ry="12" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="13" ry="6" fill="#092630"/>',
+        "oo": '<ellipse cx="84" cy="125" rx="16" ry="22" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="9" ry="15" fill="#092630"/>',
+        "blink": '<path d="M61 124 Q84 136 107 124" fill="none" stroke="#35d1ef" stroke-width="17" stroke-linecap="round"/>',
+        "think": '<path d="M61 128 Q84 116 107 128" fill="none" stroke="#35d1ef" stroke-width="17" stroke-linecap="round"/>',
+        "neutral": '<path d="M61 124 Q84 136 107 124" fill="none" stroke="#35d1ef" stroke-width="17" stroke-linecap="round"/>',
     }[name]
     if name == "blink":
-        eyes = '<path d="M28 76 Q48 98 68 76 M100 76 Q120 98 140 76" fill="none" stroke="#35d1ef" stroke-width="8" stroke-linecap="round"/><path d="M34 75 Q48 91 62 75 M106 75 Q120 91 134 75" fill="none" stroke="#e8fbff" stroke-width="2.6" stroke-linecap="round"/>'
+        eyes = '<path d="M20 72 Q48 104 76 72 M92 72 Q120 104 148 72" fill="none" stroke="#35d1ef" stroke-width="11" stroke-linecap="round"/><path d="M28 72 Q48 92 68 72 M100 72 Q120 92 140 72" fill="none" stroke="#e8fbff" stroke-width="3.2" stroke-linecap="round"/>'
     else:
-        pupil_x = 51 if name == "think" else 48
+        pupil_x = 52 if name == "think" else 48
         pupil_y = 68 if name == "think" else 78
-        highlight_x = pupil_x - 3
+        highlight_x = pupil_x - 4
         eyes = (
-            '<g fill="#e8fbff" stroke="#35d1ef" stroke-width="3.5">'
-            '<ellipse cx="48" cy="76" rx="19" ry="23"/><ellipse cx="120" cy="76" rx="19" ry="23"/>'
-            f'</g><g fill="#092630"><ellipse cx="{pupil_x}" cy="{pupil_y}" rx="6.5" ry="11"/>'
-            f'<ellipse cx="{pupil_x + 72}" cy="{pupil_y}" rx="6.5" ry="11"/></g>'
-            f'<g fill="#fff"><circle cx="{highlight_x}" cy="{pupil_y - 6}" r="2.8"/>'
-            f'<circle cx="{highlight_x + 72}" cy="{pupil_y - 6}" r="2.8"/></g>'
+            '<g fill="#e8fbff" stroke="#35d1ef" stroke-width="4">'
+            '<ellipse cx="48" cy="76" rx="28" ry="30"/><ellipse cx="120" cy="76" rx="28" ry="30"/>'
+            f'</g><g fill="#092630"><ellipse cx="{pupil_x}" cy="{pupil_y}" rx="8" ry="13"/>'
+            f'<ellipse cx="{pupil_x + 72}" cy="{pupil_y}" rx="8" ry="13"/></g>'
+            f'<g fill="#fff"><circle cx="{highlight_x}" cy="{pupil_y - 7}" r="3.2"/>'
+            f'<circle cx="{highlight_x + 72}" cy="{pupil_y - 7}" r="3.2"/></g>'
         )
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="170" height="170" viewBox="0 0 170 170">'
@@ -218,6 +218,8 @@ def material(name, color, roughness=0.28, metallic=0.0, emission=None, image=Non
         tex.image = image
         tex.interpolation = "Linear"
         mat.node_tree.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
+        mat.node_tree.links.new(tex.outputs["Color"], shader.inputs["Emission Color"])
+        shader.inputs["Emission Strength"].default_value = 1.15
         mat.node_tree.links.new(tex.outputs["Alpha"], shader.inputs["Alpha"])
         mat.surface_render_method = "DITHERED"
     return mat
@@ -327,6 +329,7 @@ def create_armature():
     defs = {
         "body": ((0, 0, 0.13), (0, 0, 0.31), "root"),
         "head": ((0, 0, 0.30), (0, 0, 0.48), "body"),
+        "Mouth": ((0, -0.14, 0.397), (0, -0.14, 0.417), "head"),
         "arm.L": ((0.12, 0, 0.30), (0.20, 0, 0.24), "body"),
         "arm.R": ((-0.12, 0, 0.30), (-0.20, 0, 0.24), "body"),
         "FootL": ((0.065, 0, 0.10), (0.065, 0, 0.035), "root"),
