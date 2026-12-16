@@ -128,6 +128,11 @@ try {
     check((await ev('window.__audio.peak')) > 0.05, `${label}: audio is not silent`);
   };
   const played = () => ev('window.__audio.played');
+  // "Take me to X" puts the player 2.6 m in front of the place (positions from src/experience/worldMap.ts).
+  const standsAt = async (label, x, z) => {
+    const ok = await waitFor(`!!window.__roamCamera && Math.hypot(window.__roamCamera.x - ${x}, window.__roamCamera.z - ${z + 2.6}) < 0.6`, 15000);
+    check(ok, `the player is at the ${label}${ok ? '' : ` (camera ${await ev('JSON.stringify(window.__roamCamera)')})`}`);
+  };
 
   for (const [tag, w, h, mobile] of [
     ['desktop', 1440, 900, false],
@@ -166,7 +171,7 @@ try {
     await say('take me to the workshop');
     check(await waitFor(`location.hash.startsWith('#journey')`, 10000), 'it opened the world');
     check(await waitFor(`document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false'`, 60000), 'the world finished loading');
-    check(await waitFor(`location.hash === '#journey/skills'`, 10000), 'and it is at the workshop');
+    await standsAt('workshop, asked from the landing', 6, -6);
     check(await ev(`!!document.querySelector('.aj-chat')`), 'the chat stays open over the world');
     await heard('navigation reply', n);
     await sleep(4500);
@@ -176,9 +181,25 @@ try {
     await sleep(2500);
     await shot(`${tag}-3-in-world`);
 
+    for (const [said, label, x, z] of [
+      ['take me to the museum', 'museum', 8, 4],
+      ['take me to the studio', 'studio', -7.5, 3],
+      ['take me to the meeting spot', 'meeting spot', 9, -15],
+    ]) {
+      await sleep(5500); // stay under the per-minute rate limit
+      await say(said);
+      await standsAt(`${label}, asked from inside the world`, x, z);
+    }
+    await sleep(5500);
+    await ev('window.__roamCamera.set(5, 1.6, -11.4)');
+    await sleep(1200);
+    const bend = await say('what is this?');
+    check(bend === 'This is a quiet bend in the small river.', `"what is this?" follows what the player looks at: ${bend}`);
+    await sleep(5500);
+
     await tap('Close', button('Close'));
     check(await waitFor(`!document.querySelector('.aj-chat')`, 5000), 'Close closes it');
-    await tap('Talk to me (world)', button('Talk to me'));
+    await tap('Talk to me (world)', `document.querySelector('.aj-launch-world')`);
     check(await waitFor(`document.querySelectorAll('.aj-chat-log p').length >= 4`, 5000), 'the conversation is still there');
     await tap('Forget me', button('Forget me'));
     check(await waitFor(`localStorage.getItem('aj:chat') === null`, 5000), 'Forget me clears the device');
