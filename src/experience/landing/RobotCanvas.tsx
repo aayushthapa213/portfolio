@@ -126,7 +126,7 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
         if (plan.current.done) {
           settled.current = true;
           // Settled beside its speech bubble: point at Explore, then rest.
-          robotStore.getState().set('pointing');
+          if (robotStore.getState().state !== 'speaking') robotStore.getState().set('pointing');
           window.setTimeout(() => robotStore.getState().state === 'pointing' && robotStore.getState().set('idle'), 2600);
         }
       }

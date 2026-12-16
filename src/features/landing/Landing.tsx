@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { heroLine, introLines } from '../../data/companion.ts';
 import { useExperience } from '../../stores/experienceStore.ts';
 import { robotStore } from '../../stores/robotStore.ts';
@@ -7,7 +7,7 @@ import { BypassPanel } from './BypassPanel.tsx';
 import { enter } from './enter.ts';
 import { introSkipped, landingStore, saveIntroSkipped, useLanding } from './landingStore.ts';
 import { RobotDock, RobotFlight } from './RobotStage.tsx';
-import { speakLines, speechSupported, stopSpeech } from './speech.ts';
+import { onVoicesChanged, resolveNarrator, stopSpeech } from './speech.ts';
 
 export interface LiveRobotProps {
   /** The full-hero overlay the canvas fills. */
@@ -53,7 +53,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
   const world = useExperience((s) => s.mode === '3d');
   const [skipped, setSkipped] = useState(introSkipped);
   const [bypass, setBypass] = useState(false);
-  const [canSpeak] = useState(speechSupported);
+  const canSpeak = useSyncExternalStore(onVoicesChanged, () => resolveNarrator() !== null);
   const [zone, setZone] = useState<HTMLDivElement | null>(null);
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const bypassButton = useRef<HTMLButtonElement>(null);
@@ -69,7 +69,8 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
   // The robot arrives with a wave, then rests.
   useEffect(() => {
     robotStore.getState().set('greeting');
-    const id = window.setTimeout(() => robotStore.getState().set('idle'), 2600);
+    // Only the wave is ended here: a visitor who has already tapped keeps the talk loop.
+    const id = window.setTimeout(() => robotStore.getState().state === 'greeting' && robotStore.getState().set('idle'), 2600);
     return () => {
       window.clearTimeout(id);
       stopSpeech();
@@ -87,11 +88,13 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
 
   const hear = () => {
     if (speaking >= 0) return stop();
+    const narrator = resolveNarrator();
+    if (!narrator) return;
     // Everything audible starts here, inside the tap: the unified sound switch, then the speech queue.
     soundRef.current.setMuted(false);
     soundRef.current.setDucked(true);
     robotStore.getState().set('speaking');
-    speakLines(introLines, {
+    narrator.speak(introLines, {
       onLine: (i) => landingStore.setState({ speaking: i }),
       onEnd: stop,
     });
@@ -127,11 +130,13 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
             <div className="landing-guide">
               <div className="bubble">
                 <div className="bubble-head">
-                  {canSpeak && (
+                  {canSpeak ? (
                     <button type="button" className="bubble-btn" aria-pressed={speaking >= 0} onClick={hear}>
                       <SpeakerIcon />
                       {speaking >= 0 ? 'Stop' : 'Tap to hear'}
                     </button>
+                  ) : (
+                    <p className="bubble-note">Voice coming soon on this device</p>
                   )}
                   <span className="bubble-badge">Stand-in robot</span>
                 </div>
