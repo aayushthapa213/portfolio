@@ -11,6 +11,7 @@ import { useExperience } from '../stores/experienceStore.ts';
 import { uiStore } from '../stores/uiStore.ts';
 import { parseHash, type Route } from '../utils/nav.ts';
 import { SoundProvider } from '../features/sound/index.ts';
+import { ChatHost } from '../features/chat/index.ts';
 import { ExperienceHost } from './ExperienceHost.tsx';
 import { RouteView } from './routes.tsx';
 
@@ -82,6 +83,7 @@ export function App() {
       </div>
       <ExperienceHost route={route} open={world} covered={project !== undefined} />
       {project && <CaseStudy key={project.slug} project={project} />}
+      {!project && <ChatHost place={world ? 'world' : page.view === 'home' ? 'home' : 'page'} />}
     </SoundProvider>
   );
 }

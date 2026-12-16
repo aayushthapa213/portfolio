@@ -7,7 +7,7 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimationMixer, Box3, LoopOnce, Vector3, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
-import { useRobot } from '../../stores/robotStore.ts';
+import { robotStore, useRobot } from '../../stores/robotStore.ts';
 import { Thrusters } from './Thrusters.tsx';
 import { activeRobot, robotUrl, type RobotAdapter, type RobotState } from './adapters.ts';
 
@@ -98,7 +98,9 @@ export function RobotModel({ adapter = activeRobot, animate, state, thrust = IDL
     if (!animate) return;
     mixer.update(Math.min(delta, 0.1));
     const g = holder.current;
-    if (g) g.rotation.z = plan.talk ? Math.sin(clock.elapsedTime * 9) * 0.035 : 0; // a plain talking sway
+    // Talking follows the loudness of the voice when there is audio, and is a plain loop when there is not.
+    const level = robotStore.getState().level;
+    if (g) g.rotation.z = plan.talk ? Math.sin(clock.elapsedTime * 9) * 0.035 * (level === null ? 1 : 0.2 + level * 2.2) : 0;
   });
 
   return (

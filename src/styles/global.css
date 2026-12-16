@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './fonts.css';
 @import './tokens.css';
+@import '../features/chat/chat.css';
 
 /* A phone held sideways. */
 @custom-variant short (@media (max-height: 500px));

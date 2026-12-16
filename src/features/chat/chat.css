@@ -1,0 +1,170 @@
+/* The chat keeps its own paper colours: it sits over the light landing and the dark world alike. */
+@layer components {
+  .aj-launch {
+    position: fixed;
+    z-index: 60;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    border: 1px solid rgb(36 91 72 / 0.35);
+    background: #fff8ec;
+    color: #245b48;
+    font-weight: 600;
+    font-size: var(--text-small);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+    cursor: pointer;
+  }
+  .aj-launch-home {
+    top: max(4.25rem, env(safe-area-inset-top));
+    right: 0.75rem;
+  }
+  .aj-launch-page {
+    right: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .aj-launch-world {
+    top: max(0.75rem, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .aj-chat {
+    position: fixed;
+    z-index: 70;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    max-height: min(70svh, 34rem);
+    display: flex;
+    flex-direction: column;
+    border-radius: 1.25rem;
+    border: 1px solid #c8c0ac;
+    background: #fff8ec;
+    color: #202b28;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.28);
+    font-size: var(--text-body);
+  }
+  @media (min-width: 640px) {
+    .aj-chat {
+      left: auto;
+      right: 1rem;
+      bottom: 1rem;
+      width: 24rem;
+    }
+  }
+  .aj-chat button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+    color: #245b48;
+    font-weight: 500;
+  }
+  .aj-chat button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .aj-chat :focus-visible {
+    outline: 3px solid #245b48;
+    outline-offset: 1px;
+  }
+  .aj-chat-head {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.25rem 0.5rem 0 1rem;
+  }
+  .aj-chat-head h2 {
+    flex: 1;
+    font-family: var(--font-display);
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+  .aj-chat-head button {
+    padding: 0 0.5rem;
+    font-size: var(--text-small);
+  }
+  .aj-chat-head button[aria-pressed='true'] {
+    background: #dde8d8;
+  }
+  .aj-chat-log {
+    flex: 1;
+    min-height: 5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .aj-chat-log p {
+    max-width: 88%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 1rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .aj-chat-log .aj-bot {
+    align-self: flex-start;
+    background: #f3ecdc;
+    border-bottom-left-radius: 0.25rem;
+  }
+  .aj-chat-log .aj-me {
+    align-self: flex-end;
+    background: #245b48;
+    color: #fff;
+    border-bottom-right-radius: 0.25rem;
+  }
+  .aj-chat-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
+  }
+  .aj-chat-empty button {
+    padding: 0 0.875rem;
+    border: 1px solid rgb(36 91 72 / 0.35);
+    font-size: var(--text-small);
+  }
+  .aj-chat-note {
+    padding: 0 1rem 0.375rem;
+    font-size: var(--text-small);
+    color: #8a3520;
+  }
+  .aj-chat-form {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0 0.5rem;
+  }
+  .aj-chat-form input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    border: 1px solid #8d968f;
+    background: #fff;
+    color: #202b28;
+    font-size: 1rem; /* below 16px iOS zooms the page on focus */
+  }
+  .aj-chat-form button[type='submit'] {
+    padding: 0 1rem;
+    background: #245b48;
+    color: #fff;
+  }
+  .aj-chat-form .aj-mic {
+    display: grid;
+    place-items: center;
+    background: #dde8d8;
+  }
+  .aj-chat-form .aj-mic[aria-pressed='true'] {
+    background: #b84f32;
+    color: #fff;
+  }
+  .aj-chat-privacy {
+    padding: 0.375rem 1rem 0.625rem;
+    font-size: var(--text-small);
+    line-height: 1.35;
+    color: #4a5853;
+  }
+}
