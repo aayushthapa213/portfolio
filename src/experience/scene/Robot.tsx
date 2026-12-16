@@ -24,6 +24,8 @@ interface RobotProps {
 
 /** Where the robot hovers, in the camera's own frame: ahead, to the right, a little below eye level. */
 const HOVER = { ahead: 2.3, right: 0.95, up: -0.4 };
+/** A portrait screen sees only about 0.75 m to each side at that distance, and the HUD fills its middle: fly higher and closer in. */
+const HOVER_PORTRAIT = { ahead: 2.3, right: 0.42, up: 0.9 };
 /** Robot size in the world, as a share of its authored size. */
 const SIZE = 0.3;
 
@@ -41,15 +43,16 @@ export function Robot({ scale = 1, scene, animate, onSelect }: RobotProps) {
   const ready = useExperience((s) => s.sceneReady);
   const tmp = useMemo(() => ({ target: new Vector3(), right: new Vector3(), forward: new Vector3(), up: new Vector3(0, 1, 0), last: new Vector3() }), []);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, size }, delta) => {
+    const hover = size.width < size.height ? HOVER_PORTRAIT : HOVER;
     const g = root.current;
     if (!g) return;
     const dt = Math.min(delta, 0.1);
     const { target, right, forward } = tmp;
     camera.getWorldDirection(forward);
     right.crossVectors(forward, tmp.up).normalize();
-    target.copy(camera.position).addScaledVector(forward, HOVER.ahead).addScaledVector(right, HOVER.right);
-    target.y += HOVER.up + (animate ? bob(clock.elapsedTime) : 0);
+    target.copy(camera.position).addScaledVector(forward, hover.ahead).addScaledVector(right, hover.right);
+    target.y += hover.up + (animate ? bob(clock.elapsedTime) : 0);
     // A new scene, or reduced motion, is a cut: the robot is simply there.
     const jump = !animate || sceneSeen.current !== scene;
     sceneSeen.current = scene;
