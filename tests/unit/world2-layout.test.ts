@@ -29,6 +29,10 @@ describe('World 2 town layout', () => {
     ]) expect(ids.has(required), required).toBe(true);
     expect(ids.size).toBe(layout.anchors.length);
     for (const anchor of layout.anchors) expect(anchor.position.every(Number.isFinite), anchor.id).toBe(true);
+    const cameraAnchors = layout.anchors.filter((anchor) => anchor.kind === 'chapter_cam');
+    expect(cameraAnchors).toHaveLength(5);
+    for (const camera of cameraAnchors) expect(camera.position[1], camera.id).toBeGreaterThanOrEqual(1.6);
+    expect(layout.anchors.find((anchor) => anchor.id === 'c5_cam')?.position[2]).toBeGreaterThan(-48);
     for (const area of layout.areas) expect(area.polygon.length).toBeGreaterThanOrEqual(3);
   });
 });

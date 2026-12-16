@@ -225,6 +225,31 @@ def render_eye_shots(directory):
         bpy.ops.render.render(write_still=True)
         bpy.data.objects.remove(cam,do_unlink=True)
 
+def render_chapter_shots(layout, directory):
+    """Render every authored camera from its layout anchor and report ground/LOS clearance."""
+    scene=bpy.context.scene; scene.render.engine='BLENDER_EEVEE_NEXT'
+    scene.eevee.taa_render_samples=12; scene.render.resolution_x=1024; scene.render.resolution_y=640
+    targets={
+      'c1_cam':(8, -4, 8), 'c2_cam':(-52, 18, 2.2), 'c3_cam':(-52, -28, 2.2),
+      'c4_cam':(8, -4, 8), 'c5_cam':(0, 10, 5),
+    }
+    depsgraph=bpy.context.evaluated_depsgraph_get()
+    anchors={a['id']:a for a in layout['anchors']}
+    Path(directory).mkdir(parents=True,exist_ok=True)
+    for anchor_id,target in targets.items():
+        anchor=anchors[anchor_id]; camera_position=Vector(v(*anchor['position'])); subject=Vector(v(*target))
+        ground_hit=scene.ray_cast(depsgraph,camera_position,Vector((0,0,-1)))
+        clearance=(camera_position-ground_hit[1]).length if ground_hit[0] else float('inf')
+        ray=(subject-camera_position).normalized(); hit=scene.ray_cast(depsgraph,camera_position,ray,distance=(subject-camera_position).length)
+        obstruction='none'
+        if hit[0] and (hit[1]-camera_position).length < (subject-camera_position).length-1.2:
+            obstruction=hit[4].name
+        print(f'CAMERA {anchor_id} ground_clearance={clearance:.2f}m los_obstruction={obstruction}')
+        bpy.ops.object.camera_add(location=camera_position); cam=bpy.context.object
+        cam.rotation_euler=(subject-camera_position).to_track_quat('-Z','Y').to_euler(); cam.data.lens=42; scene.camera=cam
+        scene.render.image_settings.file_format='PNG'; scene.render.filepath=str((Path(directory)/f'town-{anchor_id}.png').resolve())
+        bpy.ops.render.render(write_still=True); bpy.data.objects.remove(cam,do_unlink=True)
+
 def consolidate_meshes():
     """Join static primitives by material while preserving collision and board screen names."""
     groups={}
@@ -244,7 +269,7 @@ def consolidate_meshes():
 def main():
     argv=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     import argparse
-    ap=argparse.ArgumentParser(); ap.add_argument('--output',default=str(OUT)); ap.add_argument('--preview',default=''); ap.add_argument('--shots',default=''); args=ap.parse_args(argv)
+    ap=argparse.ArgumentParser(); ap.add_argument('--output',default=str(OUT)); ap.add_argument('--preview',default=''); ap.add_argument('--shots',default=''); ap.add_argument('--chapter-shots',default=''); args=ap.parse_args(argv)
     out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
     layout=json.loads(LAYOUT.read_text(encoding='utf-8-sig'))
     terrain(); ground_and_paths(layout); set_pieces()
@@ -257,6 +282,7 @@ def main():
     bpy.ops.export_scene.gltf(filepath=str(raw),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
     if args.preview: render_preview(args.preview)
     if args.shots: render_eye_shots(args.shots)
+    if args.chapter_shots: render_chapter_shots(layout,args.chapter_shots)
     print('EXPORTED',raw)
 
 if __name__=='__main__': main()

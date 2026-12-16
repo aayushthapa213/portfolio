@@ -20,7 +20,7 @@ try {
   [System.IO.File]::WriteAllText((Join-Path $lock 'pid'), [string]$PID)
   $acquired = $true
 
-  & $blender -b -t 4 --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'env_town.py') -- --output $envOut --preview (Join-Path $PSScriptRoot 'town-top.png') --shots $PSScriptRoot
+  & $blender -b -t 4 --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'env_town.py') -- --output $envOut --preview (Join-Path $PSScriptRoot 'town-top.png') --shots $PSScriptRoot --chapter-shots $PSScriptRoot
   if ($LASTEXITCODE -ne 0) { throw "Blender exited with code $LASTEXITCODE" }
 } finally {
   if ($acquired) {
