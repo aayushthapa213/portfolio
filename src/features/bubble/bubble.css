@@ -116,6 +116,12 @@
   width: 15.5rem;
   padding: 0.75rem 0.75rem 0.25rem;
 }
+@media (max-width: 639px) {
+  .aj-bubble-hero {
+    width: 12.25rem;
+    padding: 0.625rem 0.625rem 0.125rem;
+  }
+}
 .landing[data-leaving='true'] .aj-bubble-hero,
 body:has([data-reply]) .aj-bubble-hero,
 body:has(.aj-talk) .aj-bubble-hero {

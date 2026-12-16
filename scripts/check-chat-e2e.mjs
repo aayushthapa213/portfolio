@@ -1,5 +1,5 @@
 /* global fetch, WebSocket, Buffer, setTimeout */
-// End-to-end check of the chat in real Chrome, against the real brain (spends a few hundred Workers AI neurons).
+// End-to-end check of talking to the robot (talk bar in, speech bubble out) in real Chrome, against the real brain (spends a few hundred Workers AI neurons).
 // Every click is a real mouse or touch event at the element's centre, after asserting that the element is what
 // document.elementFromPoint returns there. The mic is stubbed; everything else is real.
 //   1. npm run build && npx wrangler dev -c wrangler.brain.jsonc
@@ -113,11 +113,33 @@ try {
     }
   };
   const button = (text) => `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)})`;
-  const input = `document.querySelector('.aj-chat input')`;
+  const input = `document.querySelector('.aj-talk input')`;
+  const send_ = `document.querySelector('.aj-talk .aj-send')`;
+  const more = `document.querySelector('[aria-label="More options"]')`;
+  // The answer must be in the bubble, the bubble beside the robot's head, on screen, and off the input and joystick.
+  const inBubble = async (label, answer) => {
+    const said = `document.querySelector('[data-reply] .aj-bubble-text')?.textContent.replace(/\\s+/g, ' ') === ${JSON.stringify((answer ?? '').replace(/\s+/g, ' '))}`;
+    check(await waitFor(said, 15000), `${label}: the answer is in the speech bubble`);
+    await sleep(500);
+    const g = JSON.parse(await ev(`(() => {
+      const box = (s) => document.querySelector(s)?.getBoundingClientRect() ?? null;
+      const b = box('[data-reply]'), t = box('.aj-talk'), j = box('[aria-label="Left thumb movement joystick"]');
+      const hit = (a) => !!a && a.width > 0 && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
+      const m = window.__ajMouth;
+      const dx = m ? Math.max(b.left - m.x, 0, m.x - b.right) : -1, dy = m ? Math.max(b.top - m.y, 0, m.y - b.bottom) : -1;
+      return JSON.stringify({ mouth: m, gap: Math.round(Math.hypot(dx, dy)),
+        inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight,
+        input: hit(t), joystick: hit(j), live: document.querySelector('[data-bubble-live]')?.textContent ?? '' });
+    })()`));
+    check(g.mouth && g.gap < g.mouth.h * 0.9 + 40, `${label}: the bubble is by the robot's head (${g.mouth ? g.gap + ' px from the mouth, robot ' + Math.round(g.mouth.h) + ' px tall' : 'no mouth published'})`);
+    check(g.inside, `${label}: the bubble is inside the viewport`);
+    check(!g.input && !g.joystick, `${label}: the bubble covers neither the talk bar nor the joystick`);
+    check(g.live.includes(answer), `${label}: the answer is in the aria-live region`);
+  };
   const say = async (text) => {
     await tap('message field', input);
     await send('Input.insertText', { text });
-    await tap('Send', button('Send'));
+    await tap('Send', send_);
     // Done when this message and an answer to it are the last two remembered turns.
     const answered = `(() => { const h = JSON.parse(localStorage.getItem('aj:chat') || '[]'); return h.at(-2)?.content === ${JSON.stringify(text)} && h.at(-1)?.role === 'assistant'; })()`;
     check(await waitFor(answered), `"${text}" got an answer`);
@@ -146,14 +168,15 @@ try {
     await sleep(2500);
     await ev('localStorage.clear()');
     await tap('Talk to me (landing)', button('Talk to me'));
-    check(await waitFor(`!!document.querySelector('.aj-chat')`, 10000), 'the chat opens');
+    check(await waitFor(`!!document.querySelector('.aj-talk')`, 10000), 'the talk bar opens');
 
     let n = await played();
     const answer = await say('What does he build web apps with?');
     check(/react|next/i.test(answer ?? ''), `model answer uses the facts: ${answer}`);
+    await inBubble('model answer on the landing', answer);
+    await shot(`${tag}-1-answer`);
     await heard('model answer', n);
     check(await ev(`window.__audio.urls.includes('/api/tts')`), 'model answer used the server voice');
-    await shot(`${tag}-1-answer`);
     await sleep(7000);
 
     await ev(`window.__say = 'how old is he'`);
@@ -172,13 +195,13 @@ try {
     check(await waitFor(`location.hash.startsWith('#journey')`, 10000), 'it opened the world');
     check(await waitFor(`document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false'`, 60000), 'the world finished loading');
     await standsAt('workshop, asked from the landing', 6, -6);
-    check(await ev(`!!document.querySelector('.aj-chat')`), 'the chat stays open over the world');
+    check(await ev(`!!document.querySelector('.aj-talk')`), 'the talk bar stays open in the world');
     await heard('navigation reply', n);
     await sleep(4500);
 
     const look = await say('what is this?');
     check((look ?? '').startsWith('This is his workshop'), `"what is this?" knows where we are: ${look}`);
-    await sleep(2500);
+    await inBubble('answer in the world', look);
     await shot(`${tag}-3-in-world`);
 
     for (const [said, label, x, z] of [
@@ -199,14 +222,20 @@ try {
     check(bend === 'This is a quiet bend in the small river.', `"what is this?" follows what the player looks at: ${bend}`);
     await sleep(5500);
 
+    await tap('More options', more);
     await tap('Close', button('Close'));
-    check(await waitFor(`!document.querySelector('.aj-chat')`, 5000), 'Close closes it');
+    check(await waitFor(`!document.querySelector('.aj-talk')`, 5000), 'Close closes it');
     await tap('Talk to me (world)', `document.querySelector('.aj-launch-world')`);
-    check(await waitFor(`document.querySelectorAll('.aj-chat-log p').length >= 4`, 5000), 'the conversation is still there');
+    await tap('More options', more);
+    await tap('History', button('History'));
+    check(await waitFor(`document.querySelectorAll('.aj-history p[data-role]').length >= 4`, 5000), 'the conversation is still there, behind History');
+    await tap('Back', button('Back'));
     await tap('Forget me', button('Forget me'));
     check(await waitFor(`localStorage.getItem('aj:chat') === null`, 5000), 'Forget me clears the device');
+    await tap('More options', more);
     await tap('Voice on', button('Voice on'));
     check(await waitFor(`!!(${button('Voice off')})`, 3000), 'voice can be turned off');
+    await tap('More options (close)', more);
     n = await played();
     await say('show me the projects');
     await sleep(2500);

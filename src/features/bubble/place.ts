@@ -34,19 +34,24 @@ export function placeBubble(
   previous: Side | null = null,
 ): Placement {
   const robot = robotBox(m);
-  const raw: Record<Side, [number, number]> = {
-    left: [robot.left - GAP - size.w, m.y - size.h * 0.6],
-    right: [robot.right + GAP, m.y - size.h * 0.6],
-    above: [m.x - size.w / 2, robot.top - GAP - size.h],
-    below: [m.x - size.w / 2, robot.bottom + GAP],
-  };
+  // An arm may be covered if it must; the face may not.
+  const face = { ...robot, bottom: m.y + m.h * 0.06 };
+  const candidates: [Side, number, number][] = [
+    ['left', robot.left - GAP - size.w, m.y - size.h * 0.6],
+    ['right', robot.right + GAP, m.y - size.h * 0.6],
+    ['above', m.x - size.w / 2, robot.top - GAP - size.h],
+    ['below', m.x - size.w / 2, robot.bottom + GAP],
+    // Lower down, beside the body: for a big robot on a narrow screen.
+    ['left', robot.left - GAP - size.w, face.bottom + GAP],
+    ['right', robot.right + GAP, face.bottom + GAP],
+  ];
   let best: Placement | null = null;
   let bestCost = Infinity;
-  for (const side of ['left', 'right', 'above', 'below'] as const) {
-    const left = clamp(raw[side][0], MARGIN, view.w - size.w - MARGIN);
-    const top = clamp(raw[side][1], MARGIN, view.h - size.h - MARGIN);
+  for (const [side, x, y] of candidates) {
+    const left = clamp(x, MARGIN, view.w - size.w - MARGIN);
+    const top = clamp(y, MARGIN, view.h - size.h - MARGIN);
     const box = { left, top, right: left + size.w, bottom: top + size.h };
-    let cost = overlap(box, robot);
+    let cost = overlap(box, robot) + overlap(box, face) * 8;
     for (const a of avoid) cost += overlap(box, a) * 20;
     if (side === previous) cost -= 1500; // do not flip back and forth over a few pixels
     if (cost < bestCost) {

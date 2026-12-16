@@ -161,6 +161,27 @@ async function checkViewport(port, vp) {
     if (!c.ok) failures++;
   }
 
+  // The robot's canvas takes no pointer events, so elementFromPoint cannot see it painting over a button. Check the
+  // paint order itself, and that the bubble is on screen and clear of the name and the calls to action.
+  const bubble = await evaluate(`(() => {
+    const b = document.querySelector('.aj-bubble-hero'), fly = document.querySelector('.robot-fly');
+    if (!b) return null;
+    const r = b.getBoundingClientRect(), w = document.querySelector('.landing-who').getBoundingClientRect();
+    return {
+      above: !fly || (b.parentElement === fly.parentElement && +getComputedStyle(b).zIndex > +getComputedStyle(fly).zIndex),
+      inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+      clear: r.right <= w.left || r.left >= w.right || r.bottom <= w.top || r.top >= w.bottom,
+    };
+  })()`);
+  for (const [ok, what] of [
+    [bubble?.above, 'the speech bubble paints above the robot'],
+    [bubble?.inside, 'the speech bubble is inside the viewport'],
+    [bubble?.clear, 'the speech bubble is clear of the name and the calls to action'],
+  ]) {
+    console.log(`  ${vp.name}  ${ok ? 'ok  ' : 'FAIL'}  ${what}`);
+    if (!ok) failures++;
+  }
+
   if (shots) {
     mkdirSync(shots, { recursive: true });
     await sleep(2500); // the robot has landed by now

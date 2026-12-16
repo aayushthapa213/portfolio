@@ -8,7 +8,7 @@ import { placeBubble, type Box, type Placement, type Side } from './place.ts';
 import './bubble.css';
 
 /** What a bubble never covers. */
-const AVOID = '[data-bubble-avoid], .aj-talk, [aria-label="Left thumb movement joystick"], .aj-launch';
+const AVOID = '[data-bubble-avoid], .aj-talk, [aria-label="Left thumb movement joystick"], .aj-launch, header a, header button, .stage .hud-btn';
 
 function avoidBoxes(extra: string | undefined): Box[] {
   return [...document.querySelectorAll<HTMLElement>(extra ? `${AVOID}, ${extra}` : AVOID)]
