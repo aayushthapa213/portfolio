@@ -20,7 +20,7 @@ const DIST = 7;
 /** Visible height of the canvas at the robot's plane. */
 const VIEW_H = 2 * Math.tan(MathUtils.degToRad(FOV / 2)) * DIST;
 /** Where the model's visual centre sits above its origin, as a share of its height. */
-const CENTRE = 0.195 / 1.15;
+const CENTRE = (activeRobot.height / 2 + activeRobot.feet) / activeRobot.height;
 /** Seconds the flight into the cave takes. Matches DIVE_MS in the landing. */
 const DIVE_S = 1.1;
 /** The cave mouth, as a point in hero-cave.webp (fractions of the image). */
@@ -40,11 +40,33 @@ function readLayout(host: HTMLElement, zone: HTMLElement, dock: HTMLElement): La
   const at = (px: number, py: number) => ({ x: ((px - c.left) / c.width) * 2 - 1, y: -(((py - c.top) / c.height) * 2 - 1) });
   // The dock box is sized by the page (at least 35% of the viewport height on desktop, 28% on phones).
   const dockH = d.height * 0.94;
-  const roamH = dockH * 0.72;
-  // The loop stays on screen with room for the arms, the overshoot and the exhaust.
-  const clampX = (x: number) => Math.min(c.right - roamH * 0.4, Math.max(c.left + roamH * 0.4, x));
-  const clampY = (y: number) => Math.min(c.bottom - roamH * 0.55, Math.max(c.top + roamH * 0.6, y));
-  const points: Waypoint[] = orbit(z, { x: roamH * 0.3, y: roamH * 0.45 }).map((p) => ({ ...at(clampX(p.x), clampY(p.y)), hold: 0.01, pass: 0.24 }));
+  const roamH = dockH * 0.46;
+  const clearance = roamH * 0.6;
+  // Keep the loop above the copy and leave clearance for the robot's arms and spring overshoot.
+  const maxY = Math.max(c.top + clearance, z.top - clearance);
+  const clampX = (x: number) => Math.min(c.right - clearance, Math.max(c.left + clearance, x));
+  const clampY = (y: number) => Math.min(maxY, Math.max(c.top + clearance, y));
+  const bubble = host.parentElement?.querySelector<HTMLElement>('.bubble')?.getBoundingClientRect();
+  const avoidBubble = (x: number, y: number) => {
+    if (
+      !bubble ||
+      x + clearance <= bubble.left ||
+      x - clearance >= bubble.right ||
+      y + clearance <= bubble.top ||
+      y - clearance >= bubble.bottom
+    ) {
+      return { x, y };
+    }
+    const right = bubble.right + clearance;
+    if (right <= c.right - clearance) return { x: right, y };
+    const left = bubble.left - clearance;
+    if (left >= c.left + clearance) return { x: left, y };
+    return { x, y: Math.min(maxY, Math.max(c.top + clearance, bubble.top - clearance)) };
+  };
+  const points: Waypoint[] = orbit(z, { x: clearance, y: clearance }).map((p) => {
+    const point = avoidBubble(clampX(p.x), clampY(p.y));
+    return { ...at(point.x, point.y), hold: 0.01, pass: 0.24 };
+  });
   // Where the mouth of the cave lands on screen under object-fit: cover.
   const img = host.parentElement?.querySelector<HTMLElement>('.cave-view');
   const [px = 0.5, py = 0.5] = img ? getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100) : [];
@@ -213,6 +235,7 @@ export default function RobotCanvas({
       style={{ pointerEvents: 'none' }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
+        gl.domElement.style.setProperty('pointer-events', 'none', 'important');
         gl.domElement.addEventListener('webglcontextlost', (ev) => {
           ev.preventDefault();
           onLost();

@@ -27,7 +27,7 @@ const HOVER = { ahead: 2.3, right: 0.95, up: -0.4 };
 /** A portrait screen sees only about 0.75 m to each side at that distance, and the HUD fills its middle: fly higher and closer in. */
 const HOVER_PORTRAIT = { ahead: 2.3, right: 0.42, up: 0.9 };
 /** Robot size in the world, as a share of its authored size. */
-const SIZE = 0.3;
+const SIZE = 0.36;
 
 /**
  * The companion in the world: it flies beside the camera, a little ahead, and trails it when the camera moves
