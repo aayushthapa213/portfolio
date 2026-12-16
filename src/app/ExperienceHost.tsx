@@ -7,7 +7,12 @@ import { chapterHash, closeWorld, replaceHash, type Route } from '../utils/nav.t
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 
 // three, R3F, drei and gsap live behind this import and nowhere else.
-const ExperienceCanvas = lazy(() => import('../experience/ExperienceCanvas.tsx'));
+const ExperienceCanvas = lazy<React.ComponentType<{ caseStudyOpen: boolean; onExit: () => void }>>(() =>
+  // The cinematic village is opt-in until it is approved: ?world=2, or VITE_WORLD2=1 on a preview build.
+  import.meta.env.VITE_WORLD2 === '1' || new URLSearchParams(location.search).get('world') === '2'
+    ? import('../world2/World2.tsx')
+    : import('../experience/ExperienceCanvas.tsx'),
+);
 
 /** Gives up on a slow 3D view and shows the chapter it was on as text. */
 const continueIn2d = () => replaceHash(chapterHash(experienceStore.getState().chapter));

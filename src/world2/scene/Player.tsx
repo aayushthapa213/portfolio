@@ -1,0 +1,145 @@
+/** The visitor: first-person walking over the ground collider, and the camera, including the Director's shots. */
+import { useFrame, useThree } from '@react-three/fiber';
+import { useMemo, useRef } from 'react';
+import type { PerspectiveCamera} from 'three';
+import { MathUtils, Matrix4, Quaternion, Raycaster, Vector3, type Object3D } from 'three';
+import { slide, yawToward } from '../nav.ts';
+import { endWalk, ui, type Runtime } from '../runtime.ts';
+
+const EYE = 1.6;
+const SPEED = 2.4;
+const STEP_UP = 0.35;
+const UP = new Vector3(0, 1, 0);
+const DOWN = new Vector3(0, -1, 0);
+
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'];
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void }) {
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
+  const t = useMemo(
+    () => ({
+      ray: new Raycaster(), origin: new Vector3(), m: new Matrix4(),
+      eyePos: new Vector3(), eyeQuat: new Quaternion(), fromPos: new Vector3(), fromQuat: new Quaternion(),
+      toPos: new Vector3(), toQuat: new Quaternion(), look: new Vector3(),
+    }),
+    [],
+  );
+  const body = useRef({ vx: 0, vz: 0, yaw: rt.visitor.yaw, pitch: 0, stuck: 0, still: 0, shotId: -1, shotT: 1, shotSeconds: 1 });
+
+  function groundAt(x: number, z: number, y: number): number {
+    const ground = rt.ground as Object3D | null;
+    if (!ground) return rt.layout.spawn.position[1];
+    t.ray.set(t.origin.set(x, y + 1, z), DOWN);
+    const hit = t.ray.intersectObject(ground, true)[0];
+    return hit ? hit.point.y : y;
+  }
+
+  useFrame(({ size, clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const v = rt.visitor, b = body.current, { keys } = rt.input;
+    const locked = ui.getState().chapter !== null || ui.getState().fade;
+
+    if (!locked) {
+      if (keys.has('ArrowLeft')) v.yaw += dt * 1.6;
+      if (keys.has('ArrowRight')) v.yaw -= dt * 1.6;
+      if (keys.has('PageUp')) v.pitch = Math.min(0.6, v.pitch + dt);
+      if (keys.has('PageDown')) v.pitch = Math.max(-0.6, v.pitch - dt);
+      if (keys.has('Home')) v.pitch = 0;
+    }
+
+    let fwd = 0, side = 0;
+    if (!locked) {
+      fwd = +(keys.has('KeyW') || keys.has('ArrowUp')) - +(keys.has('KeyS') || keys.has('ArrowDown')) - rt.input.stickY;
+      side = +keys.has('KeyD') - +keys.has('KeyA') + rt.input.stickX;
+    }
+    const steering = MOVE_KEYS.some((k) => keys.has(k)) || Math.hypot(rt.input.stickX, rt.input.stickY) > 0.15;
+    if (steering && !locked) {
+      onTakeOver();
+      if (rt.walk.length) endWalk(rt);
+    }
+
+    let wx = 0, wz = 0;
+    const next = rt.walk[0];
+    if (next && !locked) {
+      const dx = next[0] - v.x, dz = next[2] - v.z, d = Math.hypot(dx, dz);
+      if (d < 0.35) {
+        rt.walk.shift();
+        if (!rt.walk.length) endWalk(rt);
+      } else {
+        wx = dx / d;
+        wz = dz / d;
+        // On a guided walk the view turns gently to face the way.
+        if (ui.getState().guiding) {
+          const want = yawToward([v.x, 0, v.z], next);
+          v.yaw += Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * (1 - Math.exp(-2.5 * dt));
+          v.pitch *= Math.exp(-2.5 * dt);
+        }
+      }
+    } else if (fwd || side) {
+      const len = Math.max(1, Math.hypot(fwd, side));
+      wx = (-Math.sin(v.yaw) * fwd + Math.cos(v.yaw) * side) / len;
+      wz = (-Math.cos(v.yaw) * fwd - Math.sin(v.yaw) * side) / len;
+    }
+
+    const ease = 1 - Math.exp(-dt / 0.1);
+    b.vx += (wx * SPEED - b.vx) * ease;
+    b.vz += (wz * SPEED - b.vz) * ease;
+    const moving = Math.hypot(b.vx, b.vz) > 0.02;
+    if (moving && !locked) {
+      const [x, z] = slide([v.x, v.z], [v.x + b.vx * dt, v.z + b.vz * dt], rt.layout.walls);
+      const y = groundAt(x, z, v.y);
+      // A rise taller than a step is a wall, whatever the collider says.
+      if (y - v.y <= STEP_UP) {
+        const moved = Math.hypot(x - v.x, z - v.z);
+        b.stuck = rt.walk.length && moved < SPEED * dt * 0.15 ? b.stuck + dt : 0;
+        v.x = x;
+        v.z = z;
+        v.y += (y - v.y) * (1 - Math.exp(-dt / 0.06));
+      } else b.stuck += dt;
+      if (b.stuck > 2.5) {
+        b.stuck = 0;
+        endWalk(rt);
+      }
+      b.still = 0;
+    } else b.still += dt;
+
+    // Turns ease on a short spring; reduced motion follows the input exactly.
+    const k = rt.reduced ? 1 : 1 - Math.exp(-dt / 0.06);
+    b.yaw += Math.atan2(Math.sin(v.yaw - b.yaw), Math.cos(v.yaw - b.yaw)) * k;
+    b.pitch += (v.pitch - b.pitch) * k;
+
+    const drift = !rt.reduced && b.still > 1 ? Math.sin(clock.elapsedTime * 1.26) * 0.006 : 0;
+    t.eyePos.set(v.x, v.y + EYE + drift, v.z);
+    t.eyeQuat.setFromEuler(camera.rotation.set(b.pitch, b.yaw, 0, 'YXZ'));
+
+    if (b.shotId !== rt.shotId) {
+      b.shotId = rt.shotId;
+      b.shotT = rt.reduced ? 1 : 0;
+      b.shotSeconds = rt.shot?.seconds ?? 1.2;
+      t.fromPos.copy(camera.position);
+      t.fromQuat.copy(camera.userData.lastQuat instanceof Quaternion ? camera.userData.lastQuat : t.eyeQuat);
+    }
+    if (rt.shot) {
+      t.toPos.fromArray(rt.shot.position);
+      t.m.lookAt(t.toPos, t.look.fromArray(rt.shot.lookAt), UP);
+      t.toQuat.setFromRotationMatrix(t.m);
+    } else {
+      t.toPos.copy(t.eyePos);
+      t.toQuat.copy(t.eyeQuat);
+    }
+    b.shotT = Math.min(1, b.shotT + dt / b.shotSeconds);
+    const s = smooth(b.shotT);
+    camera.position.lerpVectors(t.fromPos, t.toPos, s);
+    camera.quaternion.slerpQuaternions(t.fromQuat, t.toQuat, s);
+    (camera.userData.lastQuat ??= new Quaternion()).copy(camera.quaternion);
+
+    // A longer lens than a game's; portrait needs a wider one to show the street at all.
+    const fov = size.width < size.height ? 68 : 55;
+    if (camera.fov !== fov) {
+      camera.fov = MathUtils.clamp(fov, 30, 90);
+      camera.updateProjectionMatrix();
+    }
+  }, -2);
+  return null;
+}

@@ -1,0 +1,296 @@
+/**
+ * One visit to world2: wires the Director to the runtime (camera shots, robot jobs, walking, words, sound) and builds
+ * the WorldApi that Track P's content calls. No React and no three.js, so the HUD and the canvas share it.
+ */
+import { bubbleStore } from '../features/bubble/bubbleStore.ts';
+import { captionStore } from '../stores/captionStore.ts';
+import { setWorldPlace } from '../utils/nav.ts';
+import { audio } from './audio/index.ts';
+import type { AreaId, BoardContent, Chapter, LayoutFile, RobotCue, Vec3, WorldApi } from './contracts.ts';
+import { createDirector, guideStops, readingMs, wait } from './director.ts';
+import { LOOKS, SCORES } from './look.ts';
+import { areaAt, pathLength, pointAlong, route, yawToward } from './nav.ts';
+import { anchorOf, endWalk, guideProgress, markSeen, ui, type Card, type Runtime, type Shot } from './runtime.ts';
+
+/** The site's place ids (deep links, "take me to X" from the chat) and the village areas that answer to them. */
+const PLACE_TO_AREA: Record<string, AreaId> = {
+  intro: 'gate',
+  story: 'studio_lane',
+  skills: 'workshop_yard',
+  projects: 'bazaar',
+  horizon: 'river_ghat',
+  contact: 'hill_view',
+};
+const AREA_TO_PLACE: Partial<Record<AreaId, string>> = Object.fromEntries(Object.entries(PLACE_TO_AREA).map(([place, area]) => [area, place]));
+
+const chatOpen = () => document.querySelector('.aj-talk') !== null;
+const FADE_MS = 350;
+const FAR = 40;
+
+export function createSession(rt: Runtime, chapters: readonly Chapter[], boards: readonly BoardContent[], tier: 1 | 2) {
+  const life = new AbortController();
+  let area: AreaId | null = null;
+  let noteTimer = 0;
+
+  function note(text: string) {
+    window.clearTimeout(noteTimer);
+    ui.setState({ note: text });
+    noteTimer = window.setTimeout(() => ui.setState({ note: null }), 4000);
+  }
+
+  function shot(next: Shot | null) {
+    rt.shot = next;
+    rt.shotId++;
+  }
+
+  function place(to: Vec3, faceToward?: Vec3) {
+    const v = rt.visitor;
+    [v.x, v.y, v.z] = to;
+    if (faceToward) v.yaw = yawToward(to, faceToward);
+    v.pitch = 0;
+  }
+
+  async function fadeTo(to: Vec3, faceToward: Vec3 | undefined, signal: AbortSignal) {
+    ui.setState({ fade: true });
+    try {
+      await wait(FADE_MS, signal);
+      place(to, faceToward);
+      await wait(120, signal);
+    } finally {
+      ui.setState({ fade: false });
+    }
+  }
+
+  function robotCue(cue: RobotCue, signal: AbortSignal = life.signal): Promise<void> {
+    return new Promise((resolve) => {
+      const done = () => {
+        signal.removeEventListener('abort', done);
+        resolve();
+      };
+      if (signal.aborted) return resolve();
+      signal.addEventListener('abort', done, { once: true });
+      rt.robot.job?.done();
+      rt.robot.job = { cue, done };
+    });
+  }
+
+  async function travel(to: Vec3, stopShort: number, signal: AbortSignal) {
+    const from: Vec3 = [rt.visitor.x, rt.visitor.y, rt.visitor.z];
+    const path = route(rt.layout.paths, from, to);
+    const length = Math.max(0, pathLength(path) - stopShort);
+    const end = pointAlong(path, length);
+    if (rt.reduced || length > FAR) return fadeTo(end, to, signal);
+    if (length < 0.5) return;
+    const anchor = rt.layout.anchors.find((a) => a.position === to);
+    if (anchor) void robotCue({ do: 'lead', to: anchor.id }, signal);
+    const walk: Vec3[] = [];
+    for (let d = 2; d < length; d += 2) walk.push(pointAlong(path, d));
+    walk.push(end);
+    endWalk(rt);
+    await new Promise<void>((resolve, reject) => {
+      const onAbort = () => {
+        endWalk(rt);
+        reject(signal.reason);
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      rt.walk = walk;
+      rt.walkDone = () => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      };
+    });
+    // Caught on something the paths did not know about: finish the leg with a cut.
+    if (!signal.aborted && Math.hypot(end[0] - rt.visitor.x, end[2] - rt.visitor.z) > 2.5) await fadeTo(end, to, signal);
+  }
+
+  async function say(speaker: string, text: string, clip: string | undefined, film: boolean, signal: AbortSignal) {
+    const spoken = Promise.all([clip ? audio.narrate(clip) : undefined, wait(readingMs(text), signal)]);
+    const stopped = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+    stopped.catch(() => {});
+    if (film || speaker !== 'robot') {
+      const id = captionStore.getState().show(speaker === 'robot' ? '' : speaker, text);
+      try {
+        await Promise.race([spoken, stopped]);
+      } finally {
+        captionStore.getState().clear(id);
+      }
+      return;
+    }
+    const bubble = bubbleStore.getState();
+    const id = bubble.begin();
+    bubble.patch(id, { text, done: true });
+    rt.robot.state = 'speaking';
+    void robotCue({ do: 'state', state: 'speaking' });
+    try {
+      await Promise.race([spoken, stopped]);
+    } finally {
+      if (signal.aborted && bubbleStore.getState().reply?.id === id) bubbleStore.getState().clear();
+      bubbleStore.getState().patch(id, { quiet: true });
+      void robotCue({ do: 'state', state: 'idle' });
+    }
+  }
+
+  function openCard(card: Card) {
+    ui.setState({ card });
+  }
+
+  function openBoard(board: BoardContent) {
+    openCard({ title: board.title, line: board.line, link: board.link });
+    if (board.talk && board.line) void say('robot', board.line, undefined, false, life.signal).catch(() => {});
+  }
+
+  const director = createDirector({
+    show: (chapter, phase) => {
+      ui.setState({ chapter: chapter ? { chapter, phase } : null, ...(chapter ? { card: null, note: null } : {}) });
+      if (chapter) endWalk(rt);
+      else captionStore.getState().clear();
+    },
+    look: (id) => {
+      rt.look.to = LOOKS[id];
+      audio.score(SCORES[id]);
+    },
+    camera: {
+      open: (chapter) => {
+        const v = rt.visitor;
+        const cams = rt.layout.anchors.filter((a) => a.kind === 'chapter_cam' && new RegExp(`(^|_)c${chapter.n}(_|$)`).test(a.id)).sort((a, b) => a.id.localeCompare(b.id));
+        const target = anchorOf(rt, chapter.trigger)?.position ?? [v.x - Math.sin(v.yaw) * 6, v.y, v.z - Math.cos(v.yaw) * 6];
+        const lookAt: Vec3 = [target[0], target[1] + 1.3, target[2]];
+        const last = cams.at(-1);
+        if (last) shot({ position: last.position, lookAt, seconds: 6 });
+        // No camera anchors: a slow crane up and back from where the visitor stands.
+        else shot({ position: [v.x + Math.sin(v.yaw) * 1.6, v.y + 3, v.z + Math.cos(v.yaw) * 1.6], lookAt: [v.x - Math.sin(v.yaw) * 7, v.y + 1.2, v.z - Math.cos(v.yaw) * 7], seconds: 5 });
+      },
+      to: (id) => {
+        const a = anchorOf(rt, id);
+        if (a) shot({ position: a.position, lookAt: [a.position[0] - Math.sin(a.yaw) * 6, a.position[1] - 0.5, a.position[2] - Math.cos(a.yaw) * 6], seconds: 5 });
+      },
+      release: () => shot(null),
+    },
+    cue: robotCue,
+    say: (beat, film, signal) => say(beat.speaker, beat.say, beat.clip, film, signal),
+    wait,
+    seen: markSeen,
+    travel,
+    anchorPosition: (id) => anchorOf(rt, id)?.position ?? null,
+    openBoard,
+    progress: guideProgress,
+  });
+
+  async function guideMe() {
+    if (director.guiding || director.playing) return;
+    const stops = guideStops(chapters, boards);
+    if (!stops.length) return note('The story is still being written. Have a walk around.');
+    ui.setState({ guiding: true, card: null, note: null });
+    try {
+      if ((await director.guide(stops)) === 'finished') note('That’s the whole story. The village is yours.');
+    } finally {
+      ui.setState({ guiding: false });
+    }
+  }
+
+  /** The visitor took the controls. */
+  function takeOver() {
+    if (!director.guiding || director.playing || ui.getState().fade) return;
+    director.stopGuide();
+    void robotCue({ do: 'face', at: 'visitor' });
+    note('Guide paused. Tap Guide me to go on.');
+  }
+
+  function areaPoint(id: AreaId): Vec3 | null {
+    const found = rt.layout.areas.find((a) => a.id === id);
+    if (!found) return null;
+    const n = found.polygon.length;
+    const x = found.polygon.reduce((s, p) => s + p[0], 0) / n, z = found.polygon.reduce((s, p) => s + p[1], 0) / n;
+    const inside = rt.layout.anchors.find((a) => (a.kind === 'trigger' || a.kind === 'robot_wait') && areaAt(rt.layout, a.position[0], a.position[2]) === id);
+    return inside?.position ?? [x, rt.layout.spawn.position[1], z];
+  }
+
+  async function goTo(to: Vec3, stopShort = 2.5) {
+    if (director.playing) return;
+    director.stopGuide();
+    ui.setState({ card: null });
+    try {
+      await travel(to, stopShort, life.signal);
+    } catch {
+      /* the visit ended */
+    }
+  }
+
+  const api: WorldApi = {
+    layout: rt.layout,
+    tier,
+    get reduced() {
+      return rt.reduced;
+    },
+    robot: { cue: (cue) => robotCue(cue) },
+    say: (speaker, text, clip) => say(speaker, text, clip, false, life.signal).catch(() => {}),
+    anchor: (id) => anchorOf(rt, id),
+    visitor: () => ({ position: [rt.visitor.x, rt.visitor.y, rt.visitor.z], yaw: rt.visitor.yaw }),
+    openCard,
+  };
+
+  return {
+    api,
+    director,
+    note,
+    goTo,
+    guideMe,
+    takeOver,
+    openBoard,
+    areaPoint,
+    /** A deep link or "take me to X": put the visitor there with a cut. */
+    goToPlace(placeId: string) {
+      const id = PLACE_TO_AREA[placeId];
+      const at = id ? areaPoint(id) : null;
+      if (!at || director.playing) return;
+      director.stopGuide();
+      ui.setState({ card: null });
+      void fadeTo(at, undefined, life.signal).catch(() => {});
+    },
+    async replay(chapter: Chapter) {
+      if (director.playing) return;
+      director.stopGuide();
+      const at = anchorOf(rt, chapter.trigger)?.position;
+      try {
+        if (at) await fadeTo(at, undefined, life.signal);
+      } catch {
+        return;
+      }
+      void director.play(chapter);
+    },
+    /** Called a few times a second: entering an area, and walking into an unseen chapter. */
+    tick() {
+      const v = rt.visitor;
+      const here = areaAt(rt.layout, v.x, v.z);
+      if (here && here !== area) {
+        area = here;
+        audio.area(here);
+        const placeId = AREA_TO_PLACE[here];
+        if (placeId && placeId !== 'intro') setWorldPlace(placeId);
+      }
+      if (director.playing || director.guiding || ui.getState().card || chatOpen()) return;
+      const seen = ui.getState().seen;
+      for (const chapter of chapters) {
+        if (seen.includes(chapter.id)) continue;
+        const a = anchorOf(rt, chapter.trigger);
+        if (a && Math.hypot(a.position[0] - v.x, a.position[2] - v.z) <= (a.radius ?? 6)) {
+          void director.play(chapter);
+          return;
+        }
+      }
+    },
+    dispose() {
+      life.abort();
+      director.dispose();
+      window.clearTimeout(noteTimer);
+      endWalk(rt);
+      audio.score(null);
+      captionStore.getState().clear();
+      bubbleStore.getState().clear();
+      ui.setState({ chapter: null, card: null, guiding: false, note: null, fade: false, effects: null });
+    },
+  };
+}
+
+export type Session = ReturnType<typeof createSession>;
+export type { LayoutFile };
