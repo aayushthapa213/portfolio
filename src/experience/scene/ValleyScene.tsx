@@ -82,30 +82,44 @@ function Marker({ position, crafted, onSelect }: HandMade & { position: Vec3 }) 
   );
 }
 
-function Instrument({ position, crafted, onSelect }: HandMade & { position?: Vec3 }) {
-  const plain = (
-    <>
+/** A camera on a tripod, from the video-editing years. Primitives only: it is small and stands far off. */
+function TripodCamera({ position, onSelect }: { position: Vec3; onSelect: () => void }) {
+  return (
+    <Hotspot position={position} radius={1.1} onSelect={onSelect}>
       {[0, 2.1, 4.2].map((a) => (
-        <mesh key={a} position={[Math.sin(a) * 0.28, -0.5, Math.cos(a) * 0.28]} rotation={[-Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3]}>
-          <cylinderGeometry args={[0.04, 0.05, 1.1, 5]} />
-          <meshStandardMaterial color={TIMBER} roughness={0.8} />
-        </mesh>
+        <group key={a} rotation={[0, a, 0]}>
+          <mesh position={[0, -0.61, 0.18]} rotation={[-0.373, 0, 0]}>
+            <cylinderGeometry args={[0.028, 0.04, 0.99, 6]} />
+            <meshStandardMaterial color={TIMBER} roughness={0.8} />
+          </mesh>
+        </group>
       ))}
-      <group position={[0, 0.12, 0]} rotation={[1.1, -0.5, 0]}>
-        <mesh rotation={[Math.PI, 0, 0]}>
-          <cylinderGeometry args={[0.13, 0.19, 1.2, 10]} />
+      <group rotation={[0, -0.5, 0]}>
+        <mesh position={[0, -0.09, 0]}>
+          <cylinderGeometry args={[0.035, 0.035, 0.2, 8]} />
           <meshStandardMaterial color={COPPER} roughness={0.4} metalness={0.6} />
         </mesh>
-        <mesh position={[0, 0.66, 0]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.16, 8]} />
-          <meshStandardMaterial color="#2c2e35" roughness={0.6} />
+        <mesh position={[0, 0.15, 0]}>
+          <boxGeometry args={[0.46, 0.3, 0.22]} />
+          <meshStandardMaterial color="#343a40" roughness={0.55} />
+        </mesh>
+        <mesh position={[-0.11, 0.35, 0]}>
+          <boxGeometry args={[0.16, 0.11, 0.16]} />
+          <meshStandardMaterial color="#343a40" roughness={0.55} />
+        </mesh>
+        <mesh position={[0.06, 0.14, 0.22]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.115, 0.125, 0.24, 16]} />
+          <meshStandardMaterial color={COPPER} roughness={0.35} metalness={0.6} />
+        </mesh>
+        <mesh position={[0.06, 0.14, 0.345]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.085, 0.085, 0.02, 16]} />
+          <meshStandardMaterial color="#9fdbe6" roughness={0.15} />
+        </mesh>
+        <mesh position={[0.17, 0.32, 0.02]}>
+          <cylinderGeometry args={[0.035, 0.035, 0.05, 10]} />
+          <meshStandardMaterial color={SIGNAL} roughness={0.5} />
         </mesh>
       </group>
-    </>
-  );
-  return (
-    <Hotspot position={position ?? [0.2, 3.1, -13]} radius={1.1} onSelect={onSelect}>
-      {crafted ? <Prop name="prop_telescope" position={[0, -1.07, 0]} contrast={GRADE} fallback={plain} /> : plain}
     </Hotspot>
   );
 }
@@ -158,7 +172,7 @@ function PrimitiveValleyScene({ onCard }: Pick<SceneProps, 'onCard'>) {
 
       <Marker position={[-1.7, 0.5, 1.2]} onSelect={() => onCard('origin')} />
       <Marker position={[1.8, 0.5, -1.8]} onSelect={() => onCard('education')} />
-      <Instrument onSelect={() => onCard('interests')} />
+      <TripodCamera position={[0.2, 3.1, -13]} onSelect={() => onCard('interests')} />
 
       <Instances items={pines} color="#3c5434" shape="tree" material={material} />
       <Instances items={stones} color="#5d574c" shape="rock" material={material} />
@@ -192,7 +206,7 @@ function BakedInteractions({ anchors, onCard }: { anchors: EnvironmentAnchors; o
     <>
       <Marker crafted position={[first[0], first[1] + 0.5, first[2]]} onSelect={() => onCard('origin')} />
       <Marker crafted position={[second[0], second[1] + 0.5, second[2]]} onSelect={() => onCard('education')} />
-      <Instrument crafted position={[terrace[0] + 0.7, terrace[1] + 1.1, terrace[2]]} onSelect={() => onCard('interests')} />
+      <TripodCamera position={[terrace[0] + 0.7, terrace[1] + 1.1, terrace[2]]} onSelect={() => onCard('interests')} />
     </>
   );
 }

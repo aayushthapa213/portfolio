@@ -17,8 +17,9 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_GLB = ROOT / "public" / "models" / "aayush-jr.glb"
+OUT_STILL = ROOT / "public" / "images" / "aayush-jr-still.webp"
 FACE_DIR = ROOT / "blender" / "robot" / "face"
-RENDERS = Path(r"C:\Users\Student\orca\projects\finding-aayush\.firstmate\deliverables\v7\robot-model")
+RENDERS = Path(r"C:\Users\Student\orca\projects\finding-aayush\.firstmate\deliverables\v7\polish3\robot-model")
 WIDTH = 512
 HEIGHT = 512
 TILE = WIDTH // 3
@@ -94,6 +95,11 @@ def tile_origin(index: int) -> tuple[int, int]:
     return (index % 3) * TILE, (2 - index // 3) * TILE
 
 
+def RESTING(at):
+    """The resting mouth: an open upward curve, so the robot looks pleased when it is doing nothing."""
+    return [at(55, 115), at(63, 124), at(73, 131), at(84, 133), at(95, 131), at(105, 124), at(113, 115)]
+
+
 def face_art(index: int, kind: str) -> list[float]:
     buf = canvas()
     ox, oy = tile_origin(index)
@@ -128,11 +134,12 @@ def face_art(index: int, kind: str) -> list[float]:
             ellipse(buf, *at(84, 125), 21, 12, CYAN)
             ellipse(buf, *at(84, 124), 13, 6, INK)
         elif state == "blink":
-            stroke(buf, [at(61, 124), at(84, 132), at(107, 124)], 8.5, CYAN)
+            stroke(buf, RESTING(at), 8, CYAN)
         elif state == "think":
-            stroke(buf, [at(61, 128), at(84, 120), at(107, 128)], 8.5, CYAN)
+            stroke(buf, [at(66, 128), at(80, 133), at(94, 131), at(106, 120)], 7.5, CYAN)
         else:
-            stroke(buf, [at(61, 124), at(84, 132), at(107, 124)], 8.5, CYAN)
+            stroke(buf, RESTING(at), 8, CYAN)
+            stroke(buf, [at(66, 126), at(84, 133), at(102, 126)], 1.6, WHITE)
     return buf
 
 
@@ -143,9 +150,9 @@ def svg_for(index: int) -> str:
         "talk-open": '<ellipse cx="84" cy="125" rx="21" ry="23" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="12" ry="15" fill="#092630"/><circle cx="79" cy="115" r="3.5" fill="#e8fbff"/>',
         "talk-mid": '<ellipse cx="84" cy="125" rx="21" ry="12" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="13" ry="6" fill="#092630"/>',
         "oo": '<ellipse cx="84" cy="125" rx="16" ry="22" fill="#35d1ef"/><ellipse cx="84" cy="124" rx="9" ry="15" fill="#092630"/>',
-        "blink": '<path d="M61 124 Q84 136 107 124" fill="none" stroke="#35d1ef" stroke-width="17" stroke-linecap="round"/>',
-        "think": '<path d="M61 128 Q84 116 107 128" fill="none" stroke="#35d1ef" stroke-width="17" stroke-linecap="round"/>',
-        "neutral": '<path d="M61 124 Q84 136 107 124" fill="none" stroke="#35d1ef" stroke-width="17" stroke-linecap="round"/>',
+        "blink": '<path d="M55 115 Q84 151 113 115" fill="none" stroke="#35d1ef" stroke-width="16" stroke-linecap="round"/>',
+        "think": '<path d="M66 128 Q90 140 106 120" fill="none" stroke="#35d1ef" stroke-width="15" stroke-linecap="round"/>',
+        "neutral": '<path d="M55 115 Q84 151 113 115" fill="none" stroke="#35d1ef" stroke-width="16" stroke-linecap="round"/>',
     }[name]
     if name == "blink":
         eyes = '<path d="M20 72 Q48 104 76 72 M92 72 Q120 104 148 72" fill="none" stroke="#35d1ef" stroke-width="11" stroke-linecap="round"/><path d="M28 72 Q48 92 68 72 M100 72 Q120 92 140 72" fill="none" stroke="#e8fbff" stroke-width="3.2" stroke-linecap="round"/>'
@@ -208,8 +215,7 @@ def material(name, color, roughness=0.28, metallic=0.0, emission=None, image=Non
         vertex = mat.node_tree.nodes.new("ShaderNodeVertexColor")
         vertex.layer_name = "Color"
         mat.node_tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
-        mat.node_tree.links.new(vertex.outputs["Color"], shader.inputs["Emission Color"])
-        shader.inputs["Emission Strength"].default_value = 0.18
+        # No emission here: glTF has no vertex-colour emission, and the exporter writes a flat grey glow instead.
     if emission:
         shader.inputs["Emission Color"].default_value = (*emission, 1)
         shader.inputs["Emission Strength"].default_value = 1.6
@@ -219,7 +225,7 @@ def material(name, color, roughness=0.28, metallic=0.0, emission=None, image=Non
         tex.interpolation = "Linear"
         mat.node_tree.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
         mat.node_tree.links.new(tex.outputs["Color"], shader.inputs["Emission Color"])
-        shader.inputs["Emission Strength"].default_value = 1.15
+        shader.inputs["Emission Strength"].default_value = 1.6
         mat.node_tree.links.new(tex.outputs["Alpha"], shader.inputs["Alpha"])
         mat.surface_render_method = "DITHERED"
     return mat
@@ -297,7 +303,7 @@ def rounded_panel(name, location, width, height, depth, mat, group, radius=0.02)
     return cube(name, location, (width, depth, height), mat, group, radius)
 
 
-def face_plane(name, location, width, height, mat, group):
+def face_plane(name, location, width, height, band, mat, group):
     x, y, z = location
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(
@@ -310,7 +316,11 @@ def face_plane(name, location, width, height, mat, group):
     bpy.context.scene.collection.objects.link(obj)
     obj.location.x, obj.location.z = x, z
     uv = mesh.uv_layers.new(name="UVMap")
-    for loop, co in zip(uv.data, ((0, 0), (1 / 3, 0), (1 / 3, 1 / 3), (0, 1 / 3))):
+    ox, oy = tile_origin(EXPRESSIONS.index("neutral"))
+    top, bottom = band
+    u0, u1 = ox / WIDTH, (ox + TILE) / WIDTH
+    v0, v1 = (oy + TILE - bottom) / HEIGHT, (oy + TILE - top) / HEIGHT
+    for loop, co in zip(uv.data, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
         loop.uv = co
     assign(obj, mat)
     group.append(obj)
@@ -350,6 +360,7 @@ def create_armature():
 def make_model(eyes_image, mouth_image):
     white = material("Porcelain", (0.83, 0.88, 0.89), roughness=0.2)
     graphite = material("Graphite & signal", (0.004, 0.008, 0.012), roughness=0.46, metallic=0.0)
+    visor = material("Visor glass", (0.003, 0.005, 0.008), roughness=0.22)
     eyes_mat = material("Illustrated Eyes", (1, 1, 1), roughness=0.8, image=eyes_image)
     mouth_mat = material("Illustrated Mouth", (1, 1, 1), roughness=0.8, image=mouth_image)
     groups = {name: [] for name in ("body", "head", "arm.L", "arm.R", "FootL", "FootR", "antenna")}
@@ -391,11 +402,10 @@ def make_model(eyes_image, mouth_image):
     # Helmet: white shell, layered visor, flat-vector expression planes.
     sphere("Helmet shell", (0, 0.001, 0.405), (0.137, 0.109, 0.102), white, groups["head"], 32)
     rounded_panel("Visor gasket", (0, -0.093, 0.406), 0.218, 0.165, 0.018, graphite, groups["head"], 0.042)
-    screen = rounded_panel("screen", (0, -0.105, 0.406), 0.198, 0.146, 0.008, graphite, groups["head"], 0.033)
-    set_vertex_color(screen, (0.001, 0.002, 0.003, 1))
+    screen = rounded_panel("screen", (0, -0.105, 0.406), 0.198, 0.146, 0.008, visor, groups["head"], 0.033)
     # Face textures are drawn across 3x3 atlases; each expression is a clean, centered screen placeholder.
-    face_plane("eyes", (0, -0.112, 0.438), 0.184, 0.084, eyes_mat, groups["head"])
-    face_plane("mouth", (0, -0.116, 0.397), 0.170, 0.090, mouth_mat, groups["head"])
+    face_plane("eyes", (0, -0.112, 0.438), 0.184, 0.084, (38, 116), eyes_mat, groups["head"])
+    face_plane("mouth", (0, -0.116, 0.397), 0.170, 0.090, (80, 169), mouth_mat, groups["head"])
     for sign, side in ((1, "L"), (-1, "R")):
         cylinder(f"Ear graphite cup {side}", (0.139 * sign, 0.005, 0.405), 0.052, 0.038, graphite, groups["head"], "X")
         ring = cylinder(f"Headphone ring {side}", (0.16 * sign, 0.005, 0.405), 0.039, 0.012, graphite, groups["head"], "X")
@@ -603,6 +613,23 @@ def render_review(cam, ground):
     world.color = (0.12, 0.12, 0.12)
 
 
+def render_still(cam, ground):
+    """The picture the site shows while the model loads and under reduced motion."""
+    scene = bpy.context.scene
+    ground.hide_render = True
+    scene.render.film_transparent = True
+    scene.render.resolution_x, scene.render.resolution_y = 460, 545
+    scene.render.image_settings.file_format = "WEBP"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.image_settings.quality = 88
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.exposure = -1.5
+    cam.data.ortho_scale = 0.66
+    camera_at(cam, (0, -1.6, 0.34), (0, 0, 0.275))
+    scene.render.filepath = str(OUT_STILL)
+    bpy.ops.render.render(write_still=True)
+
+
 def export_glb(arm, groups):
     # Keep only robot nodes in the exported selection; review camera, lights and ground stay local.
     bpy.ops.object.select_all(action="DESELECT")
@@ -636,6 +663,7 @@ def main():
     animate(arm)
     cam, ground = lighting_and_camera()
     render_review(cam, ground)
+    render_still(cam, ground)
     OUT_GLB.parent.mkdir(parents=True, exist_ok=True)
     export_glb(arm, groups)
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH" and obj.name in {"body", "head", "arm.L", "arm.R", "FootL", "FootR", "antenna", "screen", "eyes", "mouth"}]
