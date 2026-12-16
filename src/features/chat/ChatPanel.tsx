@@ -1,11 +1,11 @@
 /** The conversation with Aayush Jr.: type or tap the mic, read the answer, hear it. Lazy chunk. */
 import { useEffect, useRef, useState } from 'react';
-import { experienceStore } from '../../stores/experienceStore.ts';
 import { robotStore } from '../../stores/robotStore.ts';
 import { ask, type Turn } from './client.ts';
 import { currentLandmark } from './landmark.ts';
 import { canListen, listen } from './listen.ts';
 import { forgetHistory, loadHistory, saveHistory } from './memory.ts';
+import { goToPlace } from './navigate.ts';
 import { speakReply, stopVoice, unlockVoice } from './voice.ts';
 
 const VOICE_KEY = 'aj:voice';
@@ -66,7 +66,7 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
         message,
         history,
         currentLandmark(),
-        { onText: setStreaming, onGo: (place) => void experienceStore.getState().goToStop(place) },
+        { onText: setStreaming, onGo: goToPlace },
         abort.signal,
       );
       const next: Turn[] = [...asked, { role: 'assistant', content: reply }];

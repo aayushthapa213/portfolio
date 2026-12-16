@@ -17,6 +17,7 @@ export const LANDMARKS: Record<string, string> = {
   'project:shopit-nepal': 'That’s ShopIt Nepal, his personal prototype of a better grocery store experience. It isn’t the official site.',
   experiments: 'This is a quieter room for things he is still exploring. I don’t know the details yet.',
   horizon: 'This is the lake at the far end of the walk. A good place to stop for a moment.',
+  'river-bend': 'This is a quiet bend in the small river.',
   contact: 'This is the meeting spot. You’ll find the ways to reach Aayush here.',
 };
 
@@ -32,7 +33,7 @@ const GO: Record<GoPlace, { reply: string; words: RegExp }> = {
   projects: { reply: 'Sure, to the projects museum.', words: /\b(projects?|museum|gallery|portfolio)\b/ },
   skills: { reply: 'Sure, to the skills workshop.', words: /\b(skills?|workshop)\b/ },
   story: { reply: 'Sure, let’s go to where his story starts.', words: /\b(story|editing studio|studio|valley)\b/ },
-  contact: { reply: 'Sure, to the meeting spot. You can reach him from there.', words: /\b(contact|meeting (spot|place))\b/ },
+  contact: { reply: 'Sure, to the meeting spot. You can reach him from there.', words: /\b(contact|meeting (spot|place)|pavilion)\b/ },
   intro: { reply: 'Sure, back to the cave mouth.', words: /\b(start|beginning|entrance|cave|intro)\b/ },
 };
 

@@ -2,10 +2,13 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AgXToneMapping, DataTexture, MathUtils, MeshBasicMaterial, Ray, RepeatWrapping, SRGBColorSpace, Shape, ShapeGeometry, Vector3 } from 'three';
+import { WORLD_LANDMARK_TO_CHAT, WORLD_PLACE_TO_CHAT } from '../data/worldBridge.ts';
+import { setLookedAtProvider } from '../features/chat/landmark.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
+import { GO_TO_EVENT, roamStore } from '../stores/roamStore.ts';
 import { openProject } from '../utils/nav.ts';
 import { renderBudget } from './tiers.ts';
-import { WORLD_LANDMARKS, WORLD_PLACES, setLookedAtLandmark, type WorldPlaceId } from './worldMap.ts';
+import { WORLD_LANDMARKS, WORLD_PLACES, getLookedAtLandmark, setLookedAtLandmark, type WorldPlaceId } from './worldMap.ts';
 import { onContextLost } from './contextLoss.ts';
 import { Robot } from './scene/Robot.tsx';
 import { CARDS } from './StoryCard.tsx';
@@ -13,7 +16,7 @@ import ValleyScene from './scene/ValleyScene.tsx';
 import { loadedScene, loadScene, type SceneProps } from './scene/registry.ts';
 
 type Destination = (typeof WORLD_PLACES)[number];
-type Motion = { keys: Set<string>; stickX: number; stickY: number; yaw: number; pitch: number; destination: Vector3 | null; reduced: boolean };
+type Motion = { keys: Set<string>; stickX: number; stickY: number; yaw: number; pitch: number; destination: Vector3 | null; reduced: boolean; teleport: Destination | null };
 
 function CanvasReady() {
   const drawn = useRef(false);
@@ -45,6 +48,12 @@ function RoamCamera({ motion, active, onLandmark }: { motion: Motion; active: De
   useFrame((_, delta) => {
     (window as Window & { __roamCamera?: Vector3 }).__roamCamera = camera.position;
     const dt = Math.min(delta, 0.05);
+    if (motion.teleport) {
+      // Arrive a few steps in front of the place, facing it.
+      const [x, , z] = motion.teleport.position;
+      camera.position.set(x, 1.6, z + 2.6);
+      motion.yaw = 0; motion.pitch = 0; motion.destination = null; motion.teleport = null;
+    }
     const input = motion.keys;
     if (!motion.reduced) {
       if (input.has('ArrowLeft')) motion.yaw += dt * 1.4;
@@ -153,7 +162,7 @@ export default function RoamWorld({ onExit }: { onExit: () => void; caseStudyOpe
   const stage = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const lastPointer = useRef<[number, number]>([0, 0]);
-  const motion = useRef<Motion>({ keys: new Set(), stickX: 0, stickY: 0, yaw: 0, pitch: 0, destination: null, reduced: false });
+  const motion = useRef<Motion>({ keys: new Set(), stickX: 0, stickY: 0, yaw: 0, pitch: 0, destination: null, reduced: false, teleport: null });
   motion.current.reduced = reduced;
   const [current, setCurrent] = useState<Destination>(WORLD_PLACES[0]!);
   const [landmark, setLandmark] = useState<string | null>(null);
@@ -177,11 +186,31 @@ export default function RoamWorld({ onExit }: { onExit: () => void; caseStudyOpe
     };
     const onKeyUp = (e: KeyboardEvent) => motion.current.keys.delete(e.code);
     const onBlur = () => motion.current.keys.clear();
-    const onGuide = (e: Event) => { const id = (e as CustomEvent<string>).detail; void goTo(id); };
+    // "Take me to X" from the chat or the robot: step outside if needed, then put the visitor in front of the place.
+    const guideTo = (id: string) => {
+      const place = WORLD_PLACES.find((p) => p.id === id);
+      if (!place) return;
+      setInterior(null); setCard(null); setCurrent(WORLD_PLACES[0]!);
+      motion.current.teleport = place;
+      setMessage(`Here’s the ${place.label}.`);
+    };
+    const onGuide = (e: Event) => guideTo((e as CustomEvent<string>).detail);
+    const waiting = roamStore.getState().setMounted(true);
+    if (waiting) guideTo(waiting);
+    setLookedAtProvider(() => {
+      const here = currentRef.current;
+      if (here.scene !== 'hub') return WORLD_PLACE_TO_CHAT[here.id] ?? null;
+      const looked = getLookedAtLandmark();
+      if (looked) return WORLD_LANDMARK_TO_CHAT[looked.id] ?? null;
+      const at = cameraPosition();
+      const distance = (p: Destination) => Math.hypot(p.position[0] - at.x, p.position[2] - at.z);
+      const nearest = [...WORLD_PLACES].sort((a, b) => distance(a) - distance(b))[0]!;
+      return WORLD_PLACE_TO_CHAT[nearest.id] ?? null;
+    });
     window.addEventListener('keydown', onKeyDown); window.addEventListener('keyup', onKeyUp); window.addEventListener('blur', onBlur);
-    window.addEventListener('aj:go-to', onGuide);
+    window.addEventListener(GO_TO_EVENT, onGuide);
     experienceStore.getState().setSceneReady(false);
-    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); window.removeEventListener('aj:go-to', onGuide); };
+    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); window.removeEventListener(GO_TO_EVENT, onGuide); roamStore.getState().setMounted(false); setLookedAtProvider(null); setLookedAtLandmark(null); };
   }, []);
 
   function nearestDoor() {

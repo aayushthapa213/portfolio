@@ -4,12 +4,15 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { FIXED_LINES } from '../src/features/chat/intents.ts';
 
-const base = process.argv[2] ?? 'http://127.0.0.1:8787';
+const base = 'http://127.0.0.1:8787';
+// Optional: CLIPS=id1,id2 renders only those lines.
+const only = process.env.CLIPS?.split(',');
 const out = new URL('../public/audio/aj/', import.meta.url);
 mkdirSync(out, { recursive: true });
 let chars = 0;
 let bytes = 0;
 for (const [id, text] of Object.entries(FIXED_LINES)) {
+  if (only && !only.includes(id)) continue;
   const res = await fetch(`${base}/api/tts`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
   if (!res.ok) throw new Error(`${id}: ${res.status} ${await res.text()}`);
   const audio = Buffer.from(await res.arrayBuffer());
