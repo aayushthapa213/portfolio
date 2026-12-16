@@ -65,9 +65,9 @@ function headwear(look: Look): Mesh {
     topi.rotation.x = -0.12;
     return topi;
   }
-  const hair = new Mesh(new SphereGeometry(0.118, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48), material);
-  hair.position.set(0, 0.105, -0.012);
-  hair.rotation.x = -0.35;
+  const hair = new Mesh(new SphereGeometry(0.108, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.46), material);
+  hair.position.set(0, 0.155, -0.005);
+  hair.rotation.x = -0.25;
   return hair;
 }
 
