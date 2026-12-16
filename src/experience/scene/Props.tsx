@@ -10,7 +10,7 @@ import { softDot } from './parts.tsx';
 
 export const propsUrl = () => `${import.meta.env.BASE_URL}models/env/props.glb`;
 
-export type PropName = 'prop_marker' | 'prop_telescope' | 'prop_lantern' | 'prop_lantern_core';
+export type PropName = 'prop_marker' | 'prop_lantern' | 'prop_lantern_core';
 
 function Model({ name, contrast }: { name: PropName; contrast: number }) {
   const { scene } = useGLTF(propsUrl(), false, true);
