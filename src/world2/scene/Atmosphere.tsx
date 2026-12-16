@@ -6,6 +6,8 @@ import type { Tier } from '../contracts.ts';
 import { blendLook, type Look } from '../look.ts';
 import type { Runtime } from '../runtime.ts';
 
+const WHITE = new Color('#ffffff');
+
 function skyMaterial() {
   return new ShaderMaterial({
     side: BackSide,
@@ -23,7 +25,7 @@ function skyMaterial() {
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
-        vec3 c = mix(horizon, top, smoothstep(0.0, 0.55, d.y));
+        vec3 c = mix(horizon, top, smoothstep(0.015, 0.3, d.y));
         float s = max(dot(d, sunDir), 0.0);
         c += sun * (0.28 * pow(s, 8.0) + 0.9 * smoothstep(0.9990, 0.9997, s));
         gl_FragColor = vec4(c, 1.0);
@@ -49,16 +51,17 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
     (u.sun!.value as Color).set(look.sun);
     const e = (look.sunElevation * Math.PI) / 180;
     (u.sunDir!.value as Vector3).set(-Math.cos(e), Math.sin(e), 0.25).normalize();
-    fog.color.set(look.fog);
+    // Haze takes the light gold of the horizon and starts well out, so the near village keeps its contrast.
+    fog.color.set(look.horizon).lerp(WHITE, 0.12);
     // Phones end the view sooner: the fog hides the cut and saves draw calls.
-    fog.near = tier === 2 ? 28 : 22;
-    fog.far = tier === 2 ? look.fogFar : look.fogFar * 0.62;
+    fog.near = tier === 2 ? 45 : 35;
+    fog.far = tier === 2 ? look.fogFar + 60 : 94;
     const light = sun.current;
     if (light) {
       light.color.set(look.sun);
       light.position.copy(u.sunDir!.value as Vector3).multiplyScalar(60);
       // A lamp at the horizon lights nothing that faces up; keep enough height to model the ground.
-      light.position.y = Math.max(light.position.y, 14);
+      light.position.y = Math.max(light.position.y, 30);
     }
   }
 
@@ -105,8 +108,8 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
           <sphereGeometry args={[70, 24, 16]} />
         </mesh>
       </group>
-      <directionalLight ref={sun} intensity={2.6} position={[-55, 20, 14]} />
-      <hemisphereLight args={['#ffe2b0', '#6b4a2e', 0.7]} />
+      <directionalLight ref={sun} intensity={4.2} position={[-55, 20, 14]} />
+      <hemisphereLight args={['#cfdff2', '#3f2714', 0.75]} />
     </>
   );
 }
