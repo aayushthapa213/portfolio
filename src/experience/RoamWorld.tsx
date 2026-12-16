@@ -1,0 +1,264 @@
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { AgXToneMapping, DataTexture, MathUtils, MeshBasicMaterial, Ray, RepeatWrapping, SRGBColorSpace, Shape, ShapeGeometry, Vector3 } from 'three';
+import { experienceStore, useExperience } from '../stores/experienceStore.ts';
+import { openProject } from '../utils/nav.ts';
+import { renderBudget } from './tiers.ts';
+import { WORLD_LANDMARKS, WORLD_PLACES, setLookedAtLandmark, type WorldPlaceId } from './worldMap.ts';
+import { onContextLost } from './contextLoss.ts';
+import { Robot } from './scene/Robot.tsx';
+import { CARDS } from './StoryCard.tsx';
+import ValleyScene from './scene/ValleyScene.tsx';
+import { loadedScene, loadScene, type SceneProps } from './scene/registry.ts';
+
+type Destination = (typeof WORLD_PLACES)[number];
+type Motion = { keys: Set<string>; stickX: number; stickY: number; yaw: number; pitch: number; destination: Vector3 | null; reduced: boolean };
+
+function CanvasReady() {
+  const drawn = useRef(false);
+  useFrame(() => {
+    if (drawn.current) return;
+    drawn.current = true;
+    experienceStore.getState().setSceneReady(true);
+  });
+  return null;
+}
+
+function ContextLossGuard() {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const canvas = gl.domElement;
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    return () => canvas.removeEventListener('webglcontextlost', onContextLost);
+  }, [gl]);
+  return null;
+}
+
+function RoamCamera({ motion, active, onLandmark }: { motion: Motion; active: Destination; onLandmark: (id: string | null) => void }) {
+  const camera = useThree((s) => s.camera);
+  const raycaster = useMemo(() => new Ray(), []);
+  const forward = useMemo(() => new Vector3(), []);
+  const right = useMemo(() => new Vector3(), []);
+  const velocity = useMemo(() => new Vector3(), []);
+  const nearest = useRef<string | null>(null);
+  useFrame((_, delta) => {
+    (window as Window & { __roamCamera?: Vector3 }).__roamCamera = camera.position;
+    const dt = Math.min(delta, 0.05);
+    const input = motion.keys;
+    if (!motion.reduced) {
+      if (input.has('ArrowLeft')) motion.yaw += dt * 1.4;
+      if (input.has('ArrowRight')) motion.yaw -= dt * 1.4;
+      if (input.has('PageUp')) motion.pitch = Math.min(0.6, motion.pitch + dt);
+      if (input.has('PageDown')) motion.pitch = Math.max(-0.6, motion.pitch - dt);
+    }
+    forward.set(-Math.sin(motion.yaw), 0, -Math.cos(motion.yaw));
+    right.set(-forward.z, 0, forward.x);
+    velocity.set(0, 0, 0);
+    if (input.has('KeyW') || input.has('ArrowUp')) velocity.add(forward);
+    if (input.has('KeyS') || input.has('ArrowDown')) velocity.sub(forward);
+    if (input.has('KeyA')) velocity.sub(right);
+    if (input.has('KeyD')) velocity.add(right);
+    velocity.x += right.x * motion.stickX + forward.x * -motion.stickY;
+    velocity.z += right.z * motion.stickX + forward.z * -motion.stickY;
+    if (motion.destination) {
+      const to = motion.destination.clone().sub(camera.position); to.y = 0;
+      if (to.length() < 0.25) motion.destination = null;
+      else velocity.copy(to.normalize());
+    }
+    if (velocity.lengthSq()) {
+      velocity.normalize().multiplyScalar(2 * dt);
+      const nx = MathUtils.clamp(camera.position.x + velocity.x, -10.6, 10.6);
+      const nz = MathUtils.clamp(camera.position.z + velocity.z, -16.2, 23.5);
+      // Keep to the valley's walkable floor and leave a safe margin from the river channel.
+      const riverX = 0.55 * Math.sin(nz * 0.19);
+      const crossing = Math.abs(nz + 4) < 1.1 || Math.abs(nz - 13.5) < 1.1;
+      const blockedByRiver = !crossing && Math.abs(nx - riverX) < 0.85 && nz > -15 && nz < 14;
+      camera.position.x = blockedByRiver ? camera.position.x : nx;
+      camera.position.z = nz;
+    }
+    camera.position.y = active.scene === 'hub' ? 1.6 : camera.position.y;
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(motion.pitch, motion.yaw, 0);
+    raycaster.origin.copy(camera.position);
+    camera.getWorldDirection(raycaster.direction);
+    let found: string | null = null;
+    let distance = 4.5;
+    for (const landmark of WORLD_LANDMARKS) {
+      const point = new Vector3(...landmark.position);
+      const deltaTo = point.sub(camera.position);
+      const along = deltaTo.dot(raycaster.direction);
+      if (along < 0 || along > distance) continue;
+      const miss = deltaTo.addScaledVector(raycaster.direction, -along).length();
+      if (miss < 1.1) { found = landmark.id; distance = along; }
+    }
+    if (found !== nearest.current) { nearest.current = found; onLandmark(found); setLookedAtLandmark(found); }
+  });
+  return null;
+}
+
+function River({ reduced }: { reduced: boolean }) {
+  const material = useMemo(() => {
+    const size = 64;
+    const pixels = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const ripple = (Math.sin((y + Math.sin(x * 0.22) * 4) * 0.54) + 1) * 0.5;
+      const i = (y * size + x) * 4;
+      pixels[i] = 80; pixels[i + 1] = 157 + Math.round(ripple * 45); pixels[i + 2] = 151 + Math.round(ripple * 40); pixels[i + 3] = 255;
+    }
+    const texture = new DataTexture(pixels, size, size);
+    texture.wrapS = texture.wrapT = RepeatWrapping; texture.repeat.set(1, 5); texture.needsUpdate = true;
+    return new MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.87, toneMapped: false });
+  }, []);
+  const shape = useMemo(() => {
+    const river = new Shape();
+    const point = (z: number, edge: number) => 0.55 * Math.sin(z * 0.19) + edge;
+    river.moveTo(point(-17, -0.95), -17); river.lineTo(point(15, -0.95), 15);
+    river.lineTo(point(15, 0.95), 15); river.lineTo(point(-17, 0.95), -17); river.closePath();
+    const geometry = new ShapeGeometry(river, 32);
+    geometry.rotateX(Math.PI / 2);
+    return geometry;
+  }, []);
+  useFrame((_, dt) => { if (!reduced && material.map) { material.map.offset.y = (material.map.offset.y + dt * 0.035) % 1; } });
+  useEffect(() => () => { shape.dispose(); material.map?.dispose(); material.dispose(); }, [shape, material]);
+  return <mesh geometry={shape} material={material} position={[0, 0.035, 0]} raycast={() => null} />;
+}
+
+function ClickWalk({ motion }: { motion: Motion }) {
+  const reduced = useExperience((s) => s.reducedMotion);
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+    if (reduced || e.button !== 0 || e.nativeEvent.pointerType === 'mouse' && e.nativeEvent.buttons === 2) return;
+    e.stopPropagation();
+    motion.destination = new Vector3(e.point.x, 1.6, e.point.z);
+  }}>
+    <planeGeometry args={[80, 100]} />
+    <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+  </mesh>;
+}
+
+function DoorMarker({ destination, onEnter }: { destination: Destination; onEnter: (id: WorldPlaceId) => void }) {
+  const [x, y, z] = destination.position;
+  return <group position={[x, y, z]}>
+    <Html center distanceFactor={10}>
+      <button type="button" className="btn hud-btn whitespace-nowrap" onClick={() => onEnter(destination.id)}>{destination.label}</button>
+    </Html>
+  </group>;
+}
+
+/** Free-roam first-person hub. Existing baked valley and interior GLBs remain the visible environments. */
+export default function RoamWorld({ onExit }: { onExit: () => void; caseStudyOpen: boolean }) {
+  const quality = useExperience((s) => s.quality);
+  const reduced = useExperience((s) => s.reducedMotion);
+  const budget = renderBudget(quality);
+  const stage = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const lastPointer = useRef<[number, number]>([0, 0]);
+  const motion = useRef<Motion>({ keys: new Set(), stickX: 0, stickY: 0, yaw: 0, pitch: 0, destination: null, reduced: false });
+  motion.current.reduced = reduced;
+  const [current, setCurrent] = useState<Destination>(WORLD_PLACES[0]!);
+  const [landmark, setLandmark] = useState<string | null>(null);
+  const [message, setMessage] = useState('Walk with me. Use WASD or the arrow keys, drag to look, or tap the ground.');
+  const [card, setCard] = useState<keyof typeof CARDS | null>(null);
+  const [interior, setInterior] = useState<React.ComponentType<SceneProps> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const Interior = interior;
+  const currentRef = useRef(current);
+  const cardRef = useRef(card);
+  const actions = useRef<{ leaveInterior: () => void } | null>(null);
+  currentRef.current = current;
+  cardRef.current = card;
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest('button,input,textarea,[role=dialog]')) return;
+      if (e.key === 'Escape' && cardRef.current) { e.preventDefault(); setCard(null); return; }
+      if (e.key === 'Escape' && currentRef.current.scene !== 'hub') { e.preventDefault(); actions.current?.leaveInterior(); return; }
+      if (e.key.toLowerCase() === 'e' || e.key === 'Enter') { const near = nearestDoor(); if (near) void enterPlace(near.id); }
+      motion.current.keys.add(e.code);
+    };
+    const onKeyUp = (e: KeyboardEvent) => motion.current.keys.delete(e.code);
+    const onBlur = () => motion.current.keys.clear();
+    const onGuide = (e: Event) => { const id = (e as CustomEvent<string>).detail; void goTo(id); };
+    window.addEventListener('keydown', onKeyDown); window.addEventListener('keyup', onKeyUp); window.addEventListener('blur', onBlur);
+    window.addEventListener('aj:go-to', onGuide);
+    experienceStore.getState().setSceneReady(false);
+    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); window.removeEventListener('aj:go-to', onGuide); };
+  }, []);
+
+  function nearestDoor() {
+    return WORLD_PLACES.filter((p) => p.scene !== 'hub').find((p) => Math.hypot(p.position[0] - cameraPosition().x, p.position[2] - cameraPosition().z) < 3.2) ?? null;
+  }
+  function cameraPosition() { return (window as Window & { __roamCamera?: Vector3 }).__roamCamera ?? new Vector3(0, 1.6, 14); }
+  async function goTo(id: string) {
+    const query = id.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const place = WORLD_PLACES.find((p) => p.id.toLowerCase().replace(/[^a-z0-9]/g, '') === query || p.label.toLowerCase().replace(/[^a-z0-9]/g, '').includes(query));
+    if (!place) return;
+    motion.current.destination = new Vector3(...place.position); setMessage(`Heading to ${place.label}.`);
+    if (motion.current.reduced) { motion.current.destination = null; if (stage.current) { (window as Window & { __roamCamera?: Vector3 }).__roamCamera?.set(...place.position); } }
+  }
+  async function enterPlace(id: WorldPlaceId) {
+    const place = WORLD_PLACES.find((p) => p.id === id); if (!place || place.scene === 'hub') { if (place) void goTo(id); return; }
+    setBusy(true); setMessage(`Entering ${place.label}.`);
+    const camera = cameraPosition();
+    camera.set(0, 1.6, 5.8);
+    const sceneId = place.scene === 'studio' ? 'workshop' : place.scene;
+    await loadScene(sceneId);
+    const scene = loadedScene(sceneId);
+    if (scene) setInterior(() => scene);
+    setCard(id === 'story' ? 'origin' : null);
+    setCurrent(place); motion.current.destination = null;
+    experienceStore.getState().setSceneReady(true); setBusy(false);
+  }
+  function leaveInterior() {
+    setInterior(null); setCurrent(WORLD_PLACES[0]!); motion.current.destination = null;
+    const camera = (window as Window & { __roamCamera?: Vector3 }).__roamCamera;
+    const place = current; if (camera) camera.set(place.position[0], 1.6, place.position[2] + 2.6);
+    setMessage(`Back outside ${place.label}.`);
+  }
+  actions.current = { leaveInterior };
+
+  const sceneProps: SceneProps = { onCard: setCard, onOpen: openProject, highlight: null, onHighlight: () => {} };
+  return <div ref={stage} className="absolute inset-0 touch-none" style={{ touchAction: 'none' }} onPointerDown={(e) => { if (e.target instanceof HTMLCanvasElement) { dragging.current = true; lastPointer.current = [e.clientX, e.clientY]; } }} onPointerMove={(e) => {
+    if (!dragging.current || reduced) return;
+    const dx = e.clientX - lastPointer.current[0]; const dy = e.clientY - lastPointer.current[1]; lastPointer.current = [e.clientX, e.clientY];
+    motion.current.yaw -= MathUtils.clamp(dx * 0.003, -0.15, 0.15); motion.current.pitch = MathUtils.clamp(motion.current.pitch - dy * 0.003, -0.6, 0.6);
+  }} onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }}>
+    <Canvas frameloop="always" dpr={budget.dpr} gl={{ antialias: budget.antialias, powerPreference: 'high-performance', outputColorSpace: SRGBColorSpace, toneMapping: AgXToneMapping }} camera={{ position: [0, 1.6, 14], fov: 70, near: 0.1, far: 180 }}>
+      <RoamCamera motion={motion.current} active={current} onLandmark={setLandmark} />
+      <Suspense fallback={null}>
+        <CanvasReady />
+        {!Interior ? <><ValleyScene {...sceneProps} /><River reduced={reduced} /><ClickWalk motion={motion.current} />{WORLD_PLACES.filter((p) => p.scene !== 'hub').map((p) => <DoorMarker key={p.id} destination={p} onEnter={enterPlace} />)}</> : <Interior {...sceneProps} />}
+      </Suspense>
+      <Robot at={[0, 0, 0]} scene={current.scene === 'hub' ? 'valley' : current.scene === 'studio' ? 'workshop' : current.scene} animate={!reduced} onSelect={() => setMessage('I’m here. Ask me about anything you see.')} />
+      <ContextLossGuard />
+    </Canvas>
+    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5">
+      <div className="flex justify-between"><button className="btn hud-btn pointer-events-auto" onClick={onExit}>Exit world</button>{current.scene !== 'hub' && <button className="btn hud-btn pointer-events-auto" onClick={leaveInterior}>Leave {current.label}</button>}</div>
+      <div className="pointer-events-auto mx-auto w-full max-w-4xl rounded-2xl border border-white/25 bg-black/45 p-3 text-white backdrop-blur-sm">
+        <p aria-live="polite" className="mb-2 text-sm">{message}{landmark ? ` Looking at ${WORLD_LANDMARKS.find((l) => l.id === landmark)?.id.replace('lm_', '').replaceAll('_', ' ')}.` : ''}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2" aria-label="Nearby places">
+          {WORLD_PLACES.filter((p) => p.id !== 'intro').map((place) => <button key={place.id} className="btn hud-btn" onClick={() => place.scene === 'hub' ? void goTo(place.id) : void enterPlace(place.id)}>{place.scene === 'hub' ? `Walk to ${place.label}` : `Enter ${place.label}`}</button>)}
+        </div>
+        {busy && <span className="sr-only" role="status">Loading {current.label}</span>}
+      </div>
+      <div className="pointer-events-auto flex items-end justify-between">
+        <div role="group" aria-label="Left thumb movement joystick" className="relative h-24 w-24 rounded-full border border-white/60 bg-black/35 sm:hidden" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => {
+          if (!e.buttons) return;
+          const rect = e.currentTarget.getBoundingClientRect(); const radius = rect.width * 0.36;
+          const dx = e.clientX - (rect.left + rect.width / 2); const dy = e.clientY - (rect.top + rect.height / 2);
+          const length = Math.hypot(dx, dy); const scale = length > radius ? radius / length : 1;
+          motion.current.stickX = MathUtils.clamp(dx * scale / radius, -1, 1); motion.current.stickY = MathUtils.clamp(dy * scale / radius, -1, 1);
+          const knob = e.currentTarget.firstElementChild as HTMLElement | null;
+          if (knob) knob.style.transform = `translate(${dx * scale}px, ${dy * scale}px)`;
+        }} onPointerUp={(e) => { motion.current.stickX = 0; motion.current.stickY = 0; const knob = e.currentTarget.firstElementChild as HTMLElement | null; if (knob) knob.style.transform = 'translate(0, 0)'; }} onPointerCancel={(e) => { motion.current.stickX = 0; motion.current.stickY = 0; const knob = e.currentTarget.firstElementChild as HTMLElement | null; if (knob) knob.style.transform = 'translate(0, 0)'; }}>
+          <span aria-hidden="true" className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-white/40" />
+        </div>
+        <p className="meta ml-auto hidden text-right text-white md:block">WASD or arrows to walk, drag to look, click the ground to walk</p>
+      </div>
+    </div>
+      {card && <section role="dialog" aria-modal="true" aria-label={CARDS[card].title} className="hud-panel pointer-events-auto absolute left-1/2 top-1/2 z-20 max-h-[75dvh] w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl text-ink">
+        <h2 className="mb-3 font-display text-3xl">{CARDS[card].title}</h2>
+        {CARDS[card].body({ onChapter: (chapter) => experienceStore.getState().goToChapter(chapter), onRestart: () => experienceStore.getState().goToChapter('prologue') })}
+        <button type="button" className="btn mt-4" onClick={() => setCard(null)}>Close</button>
+      </section>}
+  </div>;
+}
