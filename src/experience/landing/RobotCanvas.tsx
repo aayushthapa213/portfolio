@@ -14,6 +14,7 @@ import { experienceStore } from '../../stores/experienceStore.ts';
 import { landingStore } from '../../features/landing/landingStore.ts';
 import { robotStore, useRobot } from '../../stores/robotStore.ts';
 import { look, trackPointer } from './lookTarget.ts';
+import { MouthTracker } from '../bubble/MouthTracker.tsx';
 
 const FOV = 30;
 const DIST = 7;
@@ -180,6 +181,7 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
 
   return (
     <group ref={root}>
+      <MouthTracker root={turn} />
       <group ref={turn}>
         <RobotModel animate={animate} state={state} thrust={thrust} />
       </group>

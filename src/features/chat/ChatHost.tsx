@@ -5,7 +5,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { unlockVoice } from './voice.ts';
 
-const ChatPanel = lazy(() => import('./ChatPanel.tsx'));
+const TalkBar = lazy(() => import('./TalkBar.tsx'));
+const ReplyBubble = lazy(() => import('../bubble/ReplyBubble.tsx').then((m) => ({ default: m.ReplyBubble })));
 
 export const OPEN_CHAT = 'aj:open-chat';
 
@@ -29,7 +30,8 @@ export function ChatHost({ place }: { place: 'home' | 'world' | 'page' }) {
   if (open)
     return (
       <Suspense fallback={null}>
-        <ChatPanel onClose={() => setOpen(false)} />
+        <TalkBar onClose={() => setOpen(false)} />
+        <ReplyBubble />
       </Suspense>
     );
   if (hasOpener && place !== 'world') return null;

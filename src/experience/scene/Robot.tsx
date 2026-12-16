@@ -5,6 +5,7 @@ import { useExperience } from '../../stores/experienceStore.ts';
 import type { SceneId, Vec3 } from '../cameraStops.ts';
 import { bob } from '../robot/flight.ts';
 import { RobotModel } from '../robot/RobotModel.tsx';
+import { MouthTracker } from '../bubble/MouthTracker.tsx';
 import { ModelFallback } from './ModelFallback.tsx';
 import { Hotspot } from './parts.tsx';
 
@@ -74,6 +75,7 @@ export function Robot({ scale = 1, scene, animate, onSelect }: RobotProps) {
       <Hotspot radius={0.8} onSelect={onSelect}>
         {/* A small soft fill so the robot reads against the backlight. */}
         <pointLight position={[-0.5, 0.6, 1.1]} color="#ffe2c4" intensity={0.7} distance={3} decay={2} />
+        {ready && <MouthTracker root={root} />}
         {ready && (
           <ModelFallback fallback={null}>
             <RobotModel animate={animate} thrust={thrust} />

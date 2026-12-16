@@ -51,7 +51,7 @@ async function fetchAudio(text: string, signal: AbortSignal): Promise<ArrayBuffe
   return get('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
 }
 
-function play(audio: AudioBuffer, onEnd: () => void): () => void {
+function play(audio: AudioBuffer, onEnd: () => void, onStart?: (seconds: number | null) => void): () => void {
   const c = ctx!;
   const source = c.createBufferSource();
   source.buffer = audio;
@@ -80,6 +80,7 @@ function play(audio: AudioBuffer, onEnd: () => void): () => void {
   };
   source.onended = finish;
   source.start();
+  onStart?.(audio.duration);
   tick();
   return () => {
     source.stop();
@@ -87,8 +88,11 @@ function play(audio: AudioBuffer, onEnd: () => void): () => void {
   };
 }
 
-/** Speaks a finished reply. `onEnd` runs once, when it has been said, cut off, or could not be said at all. */
-export function speakReply(reply: string, onEnd: () => void): void {
+/**
+ * Speaks a finished reply. `onStart` runs when sound begins, with its length in seconds if that is known. `onEnd` runs
+ * once, when it has been said, cut off, or could not be said at all.
+ */
+export function speakReply(reply: string, onEnd: () => void, onStart?: (seconds: number | null) => void): void {
   stopVoice();
   const text = spokenPart(reply);
   const abort = new AbortController();
@@ -114,7 +118,7 @@ export function speakReply(reply: string, onEnd: () => void): void {
       try {
         const audio = await ctx.decodeAudioData(bytes);
         if (abort.signal.aborted) return;
-        stopPlayback = play(audio, end);
+        stopPlayback = play(audio, end, onStart);
         return;
       } catch {
         /* not decodable here: try the browser voice */
@@ -123,6 +127,7 @@ export function speakReply(reply: string, onEnd: () => void): void {
     const narrator = resolveNarrator();
     if (!narrator) return end();
     stopPlayback = stopSpeech;
+    onStart?.(null);
     narrator.speak([text], { onLine() {}, onEnd: end });
   })();
 }

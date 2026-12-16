@@ -1,0 +1,11 @@
+/* Bubble tokens: names only, every value comes from src/styles/tokens.css (Track B owns those). */
+:root {
+  --bubble-bg: var(--color-paper);
+  --bubble-ink: var(--color-deep-ink);
+  --bubble-line: var(--color-forest);
+  --bubble-accent: var(--color-forest);
+  --bubble-on-accent: var(--color-paper);
+  --bubble-soft: var(--color-sage);
+  --bubble-alert: var(--color-clay);
+  --bubble-shadow: color-mix(in srgb, var(--color-deep-ink) 28%, transparent);
+}

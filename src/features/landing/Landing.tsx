@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { Bubble } from '../bubble/Bubble.tsx';
 import { heroKicker, heroLine, introLines } from '../../data/companion.ts';
 import { useExperience } from '../../stores/experienceStore.ts';
 import { robotStore } from '../../stores/robotStore.ts';
@@ -64,6 +66,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
   const canSpeak = useSyncExternalStore(onVoicesChanged, () => resolveNarrator() !== null);
   const [zone, setZone] = useState<HTMLHeadingElement | null>(null);
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const [hero, setHero] = useState<HTMLElement | null>(null);
   const bypassButton = useRef<HTMLButtonElement>(null);
   const explore = useRef<HTMLAnchorElement>(null);
 
@@ -126,7 +129,7 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
   return (
     <div className="landing" data-leaving={leaving}>
       <div inert={bypass}>
-        <section className="landing-hero" aria-label="Introduction">
+        <section ref={setHero} className="landing-hero" aria-label="Introduction">
           <HeroScene />
           <div className="landing-grid">
             <div className="landing-who">
@@ -151,7 +154,13 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
               </button>
             </div>
             <div className="landing-guide">
-              <div className="bubble" data-quiet={skipped && speaking < 0}>
+              <RobotDock ref={setDock} />
+            </div>
+          </div>
+          <RobotFlight Live={Live} zone={zone} dock={dock} />
+          {hero &&
+            createPortal(
+              <Bubble className="bubble aj-bubble-hero" pin={dock} avoid=".landing-who" data-quiet={skipped && speaking < 0}>
                 {(!skipped || speaking >= 0) && (
                   <p className="bubble-say" aria-live="polite" aria-label="Aayush Jr. says">
                     {say}
@@ -175,11 +184,9 @@ export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> })
                     <span className="bubble-skip-label">{skipped ? 'Show intro' : 'Skip intro'}</span>
                   </button>
                 </div>
-              </div>
-              <RobotDock ref={setDock} />
-            </div>
-          </div>
-          <RobotFlight Live={Live} zone={zone} dock={dock} />
+              </Bubble>,
+              hero,
+            )}
         </section>
       </div>
       {bypass && <BypassPanel onClose={() => setBypass(false)} returnFocus={() => bypassButton.current} />}
