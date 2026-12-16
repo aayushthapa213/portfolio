@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NARRATION } from '../../src/world2/content/narration.ts';
+import { areaAt, scoreFor } from '../../src/world2/content/zones.ts';
 import { AMBIENT, BOARDS, BOARD_CLIPS, CHAPTERS } from '../../src/world2/content/story.ts';
 
 const pub = (path: string) => resolve(process.cwd(), 'public', path);
@@ -57,5 +58,22 @@ describe('world2 story', () => {
       expect(existsSync(pub(b.atlas.t2))).toBe(true);
       expect(existsSync(pub(`audio/world2/vo/${BOARD_CLIPS[b.id]}.mp3`))).toBe(true);
     }
+  });
+});
+
+describe('world2 zones', () => {
+  const areas = [
+    { id: 'gate' as const, label: 'Gate', polygon: [[-10, 40], [10, 40], [10, 60], [-10, 60]] as [number, number][] },
+    { id: 'chautara' as const, label: 'Chautara', polygon: [[0, -12], [16, -12], [16, 4], [0, 4]] as [number, number][] },
+  ];
+  it('finds the area a point is in, or none', () => {
+    expect(areaAt(areas, 2, 56)).toBe('gate');
+    expect(areaAt(areas, 8, -4)).toBe('chautara');
+    expect(areaAt(areas, -50, 0)).toBeNull();
+  });
+  it('picks the score cue by area', () => {
+    expect(scoreFor('chautara')).toBe('pipal');
+    expect(scoreFor('hill_view')).toBe('glow');
+    expect(scoreFor('bazaar')).toBe('valley');
   });
 });
