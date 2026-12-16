@@ -1,21 +1,26 @@
-// Cuts Newsreader (SIL OFL 1.1) down to what the site draws, so all fonts stay near 150 KB.
-// Reads the latin files from @fontsource-variable/newsreader; writes src/styles/fonts/. Run after a font update.
+// Cuts the two site fonts (both SIL OFL 1.1) down to Latin and the axes the site draws, as woff2 in src/styles/fonts/.
+// Sources are the variable TTFs from the google/fonts repository, downloaded once (never fetched at runtime):
+//   https://github.com/google/fonts/raw/main/ofl/fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf  -> <dir>/fraunces.ttf
+//   https://github.com/google/fonts/raw/main/ofl/figtree/Figtree%5Bwght%5D.ttf                    -> <dir>/figtree.ttf
+// Usage: node scripts/subset-fonts.mjs <dir with the two TTFs>
 import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import subsetFont from 'subset-font';
 
-const FILES = 'node_modules/@fontsource-variable/newsreader/files';
+const dir = process.argv[2];
+if (!dir) throw new Error('usage: node scripts/subset-fonts.mjs <dir with fraunces.ttf and figtree.ttf>');
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCodePoint(from + i)).join('');
+// Printable ASCII, Latin-1 and the usual typographic punctuation and arrows.
+const LATIN = range(0x20, 0x7e) + range(0xa0, 0xff) + '‘’“”–—…•→←↗';
 
-async function cut(source, target, text, variationAxes) {
-  const out = await subsetFont(readFileSync(`${FILES}/${source}`), text, { targetFormat: 'woff2', variationAxes });
+async function cut(source, target, variationAxes) {
+  const out = await subsetFont(readFileSync(join(dir, source)), LATIN, { targetFormat: 'woff2', variationAxes });
   writeFileSync(`src/styles/fonts/${target}`, out);
   console.log(`${target}: ${(out.length / 1024).toFixed(1)} KB`);
 }
 
-// Printable ASCII, Latin-1 and the usual punctuation; display sizes only, weights 300 to 500.
-await cut('newsreader-latin-opsz-normal.woff2', 'newsreader-opsz.woff2', range(0x20, 0x7e) + range(0xa0, 0xff) + '‘’“”–—…•→←', {
-  wght: { min: 300, max: 500 },
-  opsz: { min: 24, max: 72 },
-});
-// The italic draws one accent word in the hero.
-await cut('newsreader-latin-opsz-italic.woff2', 'newsreader-italic-accent.woff2', 'Aayush.', { wght: 300, opsz: 72 });
+// Fraunces, the display face: soft corners on (SOFT 100), the wonky letters off, weights 500 to 700, optical size kept
+// from 24 to 144 so the name and the bubble each get their own cut.
+await cut('fraunces.ttf', 'fraunces-display.woff2', { wght: { min: 500, max: 700 }, opsz: { min: 24, max: 144 }, SOFT: 100, WONK: 0 });
+// Figtree, the text face: 400 to 700.
+await cut('figtree.ttf', 'figtree.woff2', { wght: { min: 400, max: 700 } });

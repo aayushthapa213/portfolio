@@ -1,29 +1,77 @@
+/*
+ * The Finding Aayush visual system (v7 sprint 2): "Golden hour valley".
+ * Colours are read off the hero render and the roam world: cream light in the cave mouth, the sun on the terraces,
+ * terracotta roofs and prayer-flag red, pine green on the slopes, umber earth. Warm and lively, never blue-black.
+ * Names are a contract (other tracks use them by name); values may change.
+ */
 @theme {
-  --color-void: #080b12;
-  --color-ink: #ede8df;
-  --color-stone: #8a8f98;
-  --color-hairline: #232b3a;
-  --color-ember: #e5483b;
-  /* The v7 palette (creative identity.md). The landing wears it through .theme-paper; the rest of the site stays dark. */
-  --color-paper: #fff8ec;
-  --color-forest: #245b48;
-  --color-clay: #b84f32;
-  --color-butter: #f1c96b;
-  --color-sage: #dde8d8;
-  --color-deep-ink: #17231f;
-  --font-display: 'Newsreader Variable', Georgia, serif;
-  --font-sans: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  /* The site's dark ground and its text: warm umber night, not blue-black. */
+  --color-void: #24160d;
+  --color-ink: #fbeedc;
+  --color-stone: #c9b49b;
+  --color-hairline: #5a4130;
+  --color-ember: #f07a52;
+
+  /* The light, golden-hour set the landing and the world HUD wear. */
+  --color-paper: #fff7ea;
+  --color-sand: #f6e4c4;
+  --color-cream: #fff6e6;
+  --color-sun: #f5b54a;
+  --color-butter: #fbd88c;
+  --color-clay: #b4472a;
+  --color-forest: #1f5a45;
+  --color-sage: #dfead6;
+  --color-deep-ink: #2b1a10;
+  --color-umber: #3a2414;
+
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* No third face: the old mono labels are set in Figtree with tabular figures. */
+  --font-mono: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-/* The four text sizes of the landing. Nothing on the landing uses another size. */
+/*
+ * The four text sizes. A page uses these and no others; the landing scales display up for the name (same token).
+ */
 @theme {
-  --text-display: clamp(3.25rem, 8vw, 7rem);
-  --text-display--line-height: 0.95;
-  --text-heading: clamp(2rem, 3.4vw, 3.5rem);
-  --text-heading--line-height: 1.08;
-  --text-body: clamp(1rem, 1.2vw, 1.125rem);
-  --text-body--line-height: 1.6;
-  --text-small: clamp(0.75rem, 0.85vw, 0.875rem);
-  --text-small--line-height: 1.5;
+  --text-display: clamp(3rem, 7.5vw, 6.5rem);
+  --text-display--line-height: 0.92;
+  --text-heading: clamp(1.375rem, 1rem + 1.2vw, 2.25rem);
+  --text-heading--line-height: 1.12;
+  --text-body: clamp(1rem, 0.95rem + 0.22vw, 1.1875rem);
+  --text-body--line-height: 1.55;
+  --text-small: clamp(0.8125rem, 0.78rem + 0.12vw, 0.875rem);
+  --text-small--line-height: 1.45;
+}
+
+/*
+ * Tailwind's stock sizes fold onto the same four, so no component can draw a fifth size by accident.
+ */
+@theme {
+  --text-xs: var(--text-small);
+  --text-xs--line-height: var(--text-small--line-height);
+  --text-sm: var(--text-small);
+  --text-sm--line-height: var(--text-small--line-height);
+  --text-base: var(--text-body);
+  --text-base--line-height: var(--text-body--line-height);
+  --text-lg: var(--text-body);
+  --text-lg--line-height: var(--text-body--line-height);
+  --text-xl: var(--text-heading);
+  --text-xl--line-height: var(--text-heading--line-height);
+  --text-2xl: var(--text-heading);
+  --text-2xl--line-height: var(--text-heading--line-height);
+  --text-3xl: var(--text-heading);
+  --text-3xl--line-height: var(--text-heading--line-height);
+  --text-4xl: var(--text-display);
+  --text-4xl--line-height: var(--text-display--line-height);
+  --text-5xl: var(--text-display);
+  --text-5xl--line-height: var(--text-display--line-height);
+  --text-6xl: var(--text-display);
+  --text-6xl--line-height: var(--text-display--line-height);
+  --text-7xl: var(--text-display);
+  --text-7xl--line-height: var(--text-display--line-height);
+  --text-8xl: var(--text-display);
+  --text-8xl--line-height: var(--text-display--line-height);
+  --text-9xl: var(--text-display);
+  --text-9xl--line-height: var(--text-display--line-height);
 }
