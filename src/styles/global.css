@@ -248,6 +248,10 @@
   .robot-fly {
     @apply pointer-events-none absolute inset-0 z-[3];
   }
+  /* Children too: libraries put an inline pointer-events:auto on their canvas wrapper. */
+  .robot-fly * {
+    pointer-events: none !important;
+  }
   .robot-still {
     @apply absolute inset-0 size-full object-contain transition-opacity duration-500 ease-out;
   }

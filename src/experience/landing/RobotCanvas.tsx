@@ -207,6 +207,9 @@ export default function RobotCanvas({
       dpr={high ? [1, 2] : [1, 1.25]}
       gl={{ alpha: true, antialias: high, powerPreference: 'high-performance' }}
       camera={{ position: [0, 0, DIST], fov: FOV }}
+      // R3F gives its wrapper an inline pointer-events:auto, which beats the parent's class: the canvas then sat over
+      // every hero control and swallowed the taps. The robot reads the pointer from window listeners instead.
+      style={{ pointerEvents: 'none' }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
         gl.domElement.addEventListener('webglcontextlost', (ev) => {
