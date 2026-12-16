@@ -1,54 +1,704 @@
 {
   "version": 1,
-  "size": [160, 120],
-  "spawn": { "position": [2, 0.15, 56], "yaw": 0 },
+  "size": [
+    160,
+    120
+  ],
+  "spawn": {
+    "position": [
+      2,
+      0.15,
+      56
+    ],
+    "yaw": 0
+  },
   "walls": [
-    [-80,-60,80,-60], [80,-60,80,60], [80,60,-80,60], [-80,60,-80,-60],
-    [39,-60,39,8], [39,-1,39,60], [51,-60,51,-1], [51,8,51,60],
-    [-80,39,-62,39], [-42,39,80,39], [-80,-39,-62,-39], [-42,-39,80,-39]
+    [
+      -80,
+      -60,
+      80,
+      -60
+    ],
+    [
+      80,
+      -60,
+      80,
+      60
+    ],
+    [
+      80,
+      60,
+      -80,
+      60
+    ],
+    [
+      -80,
+      60,
+      -80,
+      -60
+    ],
+    [
+      -80,
+      39,
+      -62,
+      39
+    ],
+    [
+      -42,
+      39,
+      80,
+      39
+    ],
+    [
+      -80,
+      -39,
+      -62,
+      -39
+    ],
+    [
+      -42,
+      -39,
+      80,
+      -39
+    ],
+    [
+      63,
+      -60,
+      63,
+      -6
+    ],
+    [
+      63,
+      1,
+      63,
+      60
+    ],
+    [
+      75,
+      -60,
+      75,
+      -6
+    ],
+    [
+      75,
+      1,
+      75,
+      60
+    ]
   ],
   "areas": [
-    {"id":"gate","label":"Village gate","polygon":[[-18,40],[18,40],[18,60],[-18,60]]},
-    {"id":"studio_lane","label":"Studio lane","polygon":[[-72,4],[-38,4],[-38,32],[-72,32]]},
-    {"id":"bazaar","label":"Bazaar square","polygon":[[-22,2],[25,2],[25,37],[-22,37]]},
-    {"id":"chautara","label":"Chautara","polygon":[[-13,-18],[30,-18],[30,8],[-13,8]]},
-    {"id":"workshop_yard","label":"Workshop yard","polygon":[[-73,-39],[-38,-39],[-38,-17],[-73,-17]]},
-    {"id":"river_ghat","label":"River ghat","polygon":[[53,-34],[78,-34],[78,12],[53,12]]},
-    {"id":"hill_view","label":"Hill view","polygon":[[-25,-60],[31,-60],[31,-39],[-25,-39]]}
+    {
+      "id": "gate",
+      "label": "Village gate",
+      "polygon": [
+        [
+          -18,
+          40
+        ],
+        [
+          18,
+          40
+        ],
+        [
+          18,
+          60
+        ],
+        [
+          -18,
+          60
+        ]
+      ]
+    },
+    {
+      "id": "studio_lane",
+      "label": "Studio lane",
+      "polygon": [
+        [
+          -72,
+          4
+        ],
+        [
+          -38,
+          4
+        ],
+        [
+          -38,
+          32
+        ],
+        [
+          -72,
+          32
+        ]
+      ]
+    },
+    {
+      "id": "bazaar",
+      "label": "Bazaar square",
+      "polygon": [
+        [
+          -22,
+          2
+        ],
+        [
+          25,
+          2
+        ],
+        [
+          25,
+          37
+        ],
+        [
+          -22,
+          37
+        ]
+      ]
+    },
+    {
+      "id": "chautara",
+      "label": "Chautara",
+      "polygon": [
+        [
+          -13,
+          -18
+        ],
+        [
+          30,
+          -18
+        ],
+        [
+          30,
+          8
+        ],
+        [
+          -13,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "workshop_yard",
+      "label": "Workshop yard",
+      "polygon": [
+        [
+          -73,
+          -39
+        ],
+        [
+          -38,
+          -39
+        ],
+        [
+          -38,
+          -17
+        ],
+        [
+          -73,
+          -17
+        ]
+      ]
+    },
+    {
+      "id": "river_ghat",
+      "label": "River ghat",
+      "polygon": [
+        [
+          53,
+          -34
+        ],
+        [
+          78,
+          -34
+        ],
+        [
+          78,
+          12
+        ],
+        [
+          53,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "hill_view",
+      "label": "Hill view",
+      "polygon": [
+        [
+          -25,
+          -60
+        ],
+        [
+          31,
+          -60
+        ],
+        [
+          31,
+          -39
+        ],
+        [
+          -25,
+          -39
+        ]
+      ]
+    }
   ],
   "anchors": [
-    {"id":"gate_spawn","kind":"landmark","position":[2,0.15,56],"yaw":0},
-    {"id":"c1_trigger","kind":"trigger","position":[2,0,51],"yaw":0,"radius":8},
-    {"id":"c1_cam","kind":"chapter_cam","position":[-1,2.3,47],"yaw":0},
-    {"id":"studio_door","kind":"landmark","position":[-52,0,18],"yaw":1.57},
-    {"id":"c2_trigger","kind":"trigger","position":[-48,0,18],"yaw":0,"radius":6},
-    {"id":"c2_cam","kind":"chapter_cam","position":[-45,2,14],"yaw":0},
-    {"id":"b1","kind":"board","position":[-8,2,20],"yaw":0},
-    {"id":"b2","kind":"board","position":[7,2,20],"yaw":0},
-    {"id":"chautara_tree","kind":"landmark","position":[8,0,-4],"yaw":0},
-    {"id":"seat_1","kind":"seat","position":[3,0.48,-4],"yaw":1.57},
-    {"id":"seat_2","kind":"seat","position":[13,0.48,-4],"yaw":-1.57},
-    {"id":"seat_3","kind":"seat","position":[8,0.48,-9],"yaw":0},
-    {"id":"c4_trigger","kind":"trigger","position":[8,0,-4],"yaw":0,"radius":10},
-    {"id":"c4_cam","kind":"chapter_cam","position":[1,4,-1],"yaw":0},
-    {"id":"workshop_door","kind":"landmark","position":[-52,0,-28],"yaw":1.57},
-    {"id":"c3_trigger","kind":"trigger","position":[-48,0,-28],"yaw":0,"radius":6},
-    {"id":"c3_cam","kind":"chapter_cam","position":[-45,2,-32],"yaw":0},
-    {"id":"b4","kind":"board","position":[-43,2,-29],"yaw":1.57},
-    {"id":"b3","kind":"board","position":[57,2,-14],"yaw":-1.57},
-    {"id":"river_bridge","kind":"landmark","position":[45,0,-2],"yaw":0},
-    {"id":"hill_pavilion","kind":"landmark","position":[0,1,-52],"yaw":0},
-    {"id":"c5_trigger","kind":"trigger","position":[0,0,-52],"yaw":0,"radius":8},
-    {"id":"c5_cam","kind":"chapter_cam","position":[0,3,-48],"yaw":3.14},
-    {"id":"robot_wait_gate","kind":"robot_wait","position":[2,0,48],"yaw":0},
-    {"id":"robot_wait_bazaar","kind":"robot_wait","position":[0,0,20],"yaw":0},
-    {"id":"robot_wait_chautara","kind":"robot_wait","position":[8,0,-8],"yaw":0}
+    {
+      "id": "gate_spawn",
+      "kind": "landmark",
+      "position": [
+        2,
+        0.15,
+        56
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "c1_trigger",
+      "kind": "trigger",
+      "position": [
+        2,
+        0,
+        51
+      ],
+      "yaw": 0,
+      "radius": 8
+    },
+    {
+      "id": "c1_cam",
+      "kind": "chapter_cam",
+      "position": [
+        -1,
+        2.3,
+        47
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "studio_door",
+      "kind": "landmark",
+      "position": [
+        -52,
+        0,
+        18
+      ],
+      "yaw": 1.57
+    },
+    {
+      "id": "c2_trigger",
+      "kind": "trigger",
+      "position": [
+        -48,
+        0,
+        18
+      ],
+      "yaw": 0,
+      "radius": 6
+    },
+    {
+      "id": "c2_cam",
+      "kind": "chapter_cam",
+      "position": [
+        -45,
+        2,
+        14
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "b1",
+      "kind": "board",
+      "position": [
+        -8,
+        2,
+        20
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "b2",
+      "kind": "board",
+      "position": [
+        7,
+        2,
+        20
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "chautara_tree",
+      "kind": "landmark",
+      "position": [
+        8,
+        0,
+        -4
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "seat_1",
+      "kind": "seat",
+      "position": [
+        3,
+        0.48,
+        -4
+      ],
+      "yaw": 1.57
+    },
+    {
+      "id": "seat_2",
+      "kind": "seat",
+      "position": [
+        13,
+        0.48,
+        -4
+      ],
+      "yaw": -1.57
+    },
+    {
+      "id": "seat_3",
+      "kind": "seat",
+      "position": [
+        8,
+        0.48,
+        -9
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "c4_trigger",
+      "kind": "trigger",
+      "position": [
+        8,
+        0,
+        -4
+      ],
+      "yaw": 0,
+      "radius": 10
+    },
+    {
+      "id": "c4_cam",
+      "kind": "chapter_cam",
+      "position": [
+        1,
+        4,
+        -1
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "workshop_door",
+      "kind": "landmark",
+      "position": [
+        -52,
+        0,
+        -28
+      ],
+      "yaw": 1.57
+    },
+    {
+      "id": "c3_trigger",
+      "kind": "trigger",
+      "position": [
+        -48,
+        0,
+        -28
+      ],
+      "yaw": 0,
+      "radius": 6
+    },
+    {
+      "id": "c3_cam",
+      "kind": "chapter_cam",
+      "position": [
+        -45,
+        2,
+        -32
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "b4",
+      "kind": "board",
+      "position": [
+        -43,
+        2,
+        -29
+      ],
+      "yaw": 1.57
+    },
+    {
+      "id": "b3",
+      "kind": "board",
+      "position": [
+        57,
+        2,
+        -14
+      ],
+      "yaw": -1.57
+    },
+    {
+      "id": "river_bridge",
+      "kind": "landmark",
+      "position": [
+        45,
+        0,
+        -2
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "hill_pavilion",
+      "kind": "landmark",
+      "position": [
+        0,
+        1,
+        -52
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "c5_trigger",
+      "kind": "trigger",
+      "position": [
+        0,
+        0,
+        -52
+      ],
+      "yaw": 0,
+      "radius": 8
+    },
+    {
+      "id": "c5_cam",
+      "kind": "chapter_cam",
+      "position": [
+        0,
+        3,
+        -48
+      ],
+      "yaw": 3.14
+    },
+    {
+      "id": "robot_wait_gate",
+      "kind": "robot_wait",
+      "position": [
+        2,
+        0,
+        48
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "robot_wait_bazaar",
+      "kind": "robot_wait",
+      "position": [
+        0,
+        0,
+        20
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "robot_wait_chautara",
+      "kind": "robot_wait",
+      "position": [
+        8,
+        0,
+        -8
+      ],
+      "yaw": 0
+    }
   ],
   "paths": [
-    {"id":"main","points":[[2,0,56],[2,0,46],[2,0,39],[2,0,30],[0,0,20],[0,0,10],[8,0,0],[8,0,-10],[8,0,-22],[4,0,-36],[0,0,-52]]},
-    {"id":"studio","points":[[0,0,24],[-18,0,24],[-36,0,20],[-52,0,18]]},
-    {"id":"workshop","points":[[0,0,12],[-18,0,6],[-34,0,-8],[-44,0,-20],[-52,0,-28]]},
-    {"id":"ghat","points":[[8,0,-4],[22,0,-5],[34,0,-5],[44,0,-4],[56,0,-10],[59,0,-16]]},
-    {"id":"bazaar_loop","points":[[-16,0,20],[-16,0,31],[0,0,33],[17,0,30],[18,0,14],[0,0,12],[-16,0,20]]}
+    {
+      "id": "main",
+      "points": [
+        [
+          2,
+          0,
+          56
+        ],
+        [
+          2,
+          0,
+          46
+        ],
+        [
+          2,
+          0,
+          39
+        ],
+        [
+          2,
+          0,
+          30
+        ],
+        [
+          0,
+          0,
+          20
+        ],
+        [
+          0,
+          0,
+          10
+        ],
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          -10
+        ],
+        [
+          8,
+          0,
+          -22
+        ],
+        [
+          4,
+          0,
+          -36
+        ],
+        [
+          0,
+          0,
+          -52
+        ]
+      ]
+    },
+    {
+      "id": "studio",
+      "points": [
+        [
+          0,
+          0,
+          24
+        ],
+        [
+          -18,
+          0,
+          24
+        ],
+        [
+          -36,
+          0,
+          20
+        ],
+        [
+          -52,
+          0,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "workshop",
+      "points": [
+        [
+          0,
+          0,
+          12
+        ],
+        [
+          -18,
+          0,
+          6
+        ],
+        [
+          -34,
+          0,
+          -8
+        ],
+        [
+          -44,
+          0,
+          -20
+        ],
+        [
+          -52,
+          0,
+          -28
+        ]
+      ]
+    },
+    {
+      "id": "ghat",
+      "points": [
+        [
+          8,
+          0,
+          -4
+        ],
+        [
+          22,
+          0,
+          -5
+        ],
+        [
+          34,
+          0,
+          -5
+        ],
+        [
+          44,
+          0,
+          -4
+        ],
+        [
+          56,
+          0,
+          -10
+        ],
+        [
+          59,
+          0,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "bazaar_loop",
+      "points": [
+        [
+          -16,
+          0,
+          20
+        ],
+        [
+          -16,
+          0,
+          31
+        ],
+        [
+          0,
+          0,
+          33
+        ],
+        [
+          17,
+          0,
+          30
+        ],
+        [
+          18,
+          0,
+          14
+        ],
+        [
+          0,
+          0,
+          12
+        ],
+        [
+          -16,
+          0,
+          20
+        ]
+      ]
+    }
   ]
 }
