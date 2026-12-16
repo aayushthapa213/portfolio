@@ -447,7 +447,7 @@ async function checkWorld2({ send, evaluate, vp }) {
   report(await evaluate(letterbox(false)), 'a seen chapter does not fire again while standing in its trigger');
 
   await tap('Chapters');
-  report(await soon(`/Finding Aayush\s*Seen/.test(document.querySelector('#w2-list')?.textContent ?? '')`), 'the Chapters list ticks it as seen');
+  report(await soon(`/Finding Aayush\\s*Seen/.test(document.querySelector('#w2-list')?.textContent ?? '')`), 'the Chapters list ticks it as seen');
   const item = await evaluate(`(() => { const r = document.querySelector('#w2-list button').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   await press(item.x, item.y);
   report(await soon(letterbox(true)), 'and replays it');

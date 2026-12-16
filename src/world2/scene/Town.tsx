@@ -76,9 +76,17 @@ function Greybox({ rt, onReady }: { rt: Runtime; onReady: () => void }) {
 }
 
 export function Town({ rt, tier, onReady }: { rt: Runtime; tier: Tier; onReady: () => void }) {
+  const plain = <Greybox rt={rt} onReady={onReady} />;
+  const full = (
+    <ModelFallback fallback={plain}>
+      <Model rt={rt} tier={2} onReady={onReady} />
+    </ModelFallback>
+  );
+  if (tier === 2) return full;
+  // Without the phone-sized export, the full town is still far better than no town.
   return (
-    <ModelFallback fallback={<Greybox rt={rt} onReady={onReady} />}>
-      <Model rt={rt} tier={tier} onReady={onReady} />
+    <ModelFallback fallback={full}>
+      <Model rt={rt} tier={1} onReady={onReady} />
     </ModelFallback>
   );
 }
