@@ -38,3 +38,15 @@ The old/new Worker route handoff has the same short gap in reverse; a route must
 3. After each route change, run the two `curl -sI` checks above and confirm the expected response, a fresh `cf-ray`, DNS resolution, and cache behavior.
 
 The new site is static and has no backend: the old Worker's secrets are **not needed**, and its bindings are **not needed**. Do not copy old secret values or bindings to `finding-aayush`.
+
+## v7 preview with the robot's brain
+
+The chat and the robot's voice need a Worker script and a Workers AI binding. That config is `wrangler.brain.jsonc` (worker name `finding-aayush-v7`). `wrangler.jsonc` is unchanged and still describes the static live worker: do not deploy it for the preview.
+
+- **Local:** `npm run build`, then `npx wrangler dev -c wrangler.brain.jsonc` and open `http://127.0.0.1:8787`. The AI binding calls Cloudflare even locally, so it needs a logged-in wrangler and spends the account's free neurons.
+- **Preview deploy (first mate only):** `npm run build`, then deploy with `-c wrangler.brain.jsonc`.
+- **What it needs:** the `AI` binding, the `ASSETS` binding with `run_worker_first: ["/api/*"]`, and the two `ratelimits` bindings (`CHAT_LIMIT`, `TTS_LIMIT`). All are in the config. No secrets, KV, D1 or routes. `public/_headers` allows the microphone for this origin.
+- **Check after deploy:** `GET /api/health` returns `{"ok":true,...}`; then open the site, tap "Talk to me" and ask a question.
+- **Without the Worker** (any static host) the chat still opens and still navigates with the keyword matcher; free-form questions get the "I'm tired" line.
+- **Fixed voice lines** are pre-rendered in `public/audio/aj/`. After changing them in `src/features/chat/intents.ts`, run `node scripts/render-voice-clips.mjs` against the local Worker.
+- **End-to-end check:** `node scripts/check-chat-e2e.mjs` against the local Worker (real Chrome, real pointer events, spends a few hundred neurons).

@@ -145,6 +145,13 @@ describe('how a reply is heard', () => {
     expect(urls).toEqual(['/audio/aj/tired.mp3']);
     expect(started).toHaveBeenCalledOnce();
   });
+  it('finds the clip when the model writes a straight apostrophe', async () => {
+    fakeAudio();
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => (urls.push(url), audio()));
+    await speak("I don't know that yet.");
+    expect(urls).toEqual(['/audio/aj/unknown.mp3']);
+  });
   it('asks the server voice for anything else', async () => {
     const started = fakeAudio();
     const urls: string[] = [];

@@ -7,7 +7,9 @@ import { robotStore } from '../../stores/robotStore.ts';
 import { resolveNarrator, stopSpeech } from '../landing/speech.ts';
 import { FIXED_LINES } from './intents.ts';
 
-const CLIP_BY_TEXT = new Map(Object.entries(FIXED_LINES).map(([id, text]) => [text, id]));
+/** The model types straight apostrophes where the fixed lines have curly ones; both must find the free clip. */
+const clipKey = (text: string) => text.replace(/’/g, "'");
+const CLIP_BY_TEXT = new Map(Object.entries(FIXED_LINES).map(([id, text]) => [clipKey(text), id]));
 const MAX_SPOKEN = 320;
 
 let ctx: AudioContext | null = null;
@@ -43,7 +45,7 @@ async function fetchAudio(text: string, signal: AbortSignal): Promise<ArrayBuffe
       return null;
     }
   };
-  const id = CLIP_BY_TEXT.get(text);
+  const id = CLIP_BY_TEXT.get(clipKey(text));
   const clip = id ? await get(`${import.meta.env.BASE_URL}audio/aj/${id}.mp3`, {}) : null;
   if (clip || signal.aborted) return clip;
   return get('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
