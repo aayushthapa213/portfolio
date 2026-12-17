@@ -23,6 +23,7 @@ const BED_FOR: Record<AreaId, string> = {
   chautara: 'chautara',
   river_ghat: 'river',
   hill_view: 'hill',
+  ping_ground: 'hill',
 };
 
 /** Spot effects with more than one recording pick a variant at random. */

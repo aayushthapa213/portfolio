@@ -3,7 +3,7 @@
  * "take me to the bazaar" works the same online, offline and when the model is out of quota.
  * Every reply here is fixed text, which is why each one can ship as a pre-rendered voice clip.
  */
-export const GO_PLACES = ['intro', 'story', 'skills', 'projects', 'project:lamjung-drop', 'project:shopit-nepal', 'horizon', 'contact'] as const;
+export const GO_PLACES = ['intro', 'story', 'skills', 'projects', 'project:lamjung-drop', 'project:shopit-nepal', 'horizon', 'contact', 'ping'] as const;
 export type GoPlace = (typeof GO_PLACES)[number];
 export const isGoPlace = (id: unknown): id is GoPlace => (GO_PLACES as readonly unknown[]).includes(id);
 
@@ -35,6 +35,7 @@ const GO: Record<GoPlace, { reply: string; words: RegExp }> = {
   story: { reply: 'Sure, let’s go to where his story starts.', words: /\b(story|editing studio|studio|valley)\b/ },
   contact: { reply: 'Sure, up to the hill view. You can reach him from there.', words: /\b(contact|hill view|meeting (spot|place)|pavilion)\b/ },
   horizon: { reply: 'Sure, down to the river.', words: /\b(river( bend| ghat)?|ghat)\b/ },
+  ping: { reply: 'Sure, to the ping, the big bamboo swing we put up for Dashain. You can have a turn.', words: /\b(swing|ping|linge ping|jhula)\b/ },
   intro: { reply: 'Sure, back to the village gate.', words: /\b(start|beginning|entrance|gate|cave|intro)\b/ },
 };
 
@@ -53,7 +54,8 @@ export const FIXED_LINES: Record<string, string> = {
   private: PRIVATE,
   tired: TIRED,
   unknown: UNKNOWN,
-  ...Object.fromEntries(GO_PLACES.map((p) => [clipId('go', p), GO[p].reply])),
+  // TODO(audio): the ping's line has no recording yet, so it is text only and stays out of this table.
+  ...Object.fromEntries(GO_PLACES.filter((p) => p !== 'ping').map((p) => [clipId('go', p), GO[p].reply])),
   ...Object.fromEntries(Object.entries(LANDMARKS).map(([id, text]) => [clipId('look', id), text])),
 };
 

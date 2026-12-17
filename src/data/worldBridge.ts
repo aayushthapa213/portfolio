@@ -16,6 +16,8 @@ export const PLACE_TABLE: Readonly<Record<string, { area: AreaId; v1: string | n
   experiments: { area: 'workshop_yard', v1: null },
   horizon: { area: 'river_ghat', v1: 'horizon' },
   contact: { area: 'hill_view', v1: 'contact' },
+  // The bamboo swing exists only in the village; the first world answers with its quiet horizon.
+  ping: { area: 'ping_ground', v1: 'horizon' },
 };
 
 function row(place: string) {

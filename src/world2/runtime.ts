@@ -31,6 +31,11 @@ interface UiState {
   effects: Effects | null;
   /** The mini-map is open. */
   map: boolean;
+  /**
+   * The visitor is on a ride (the ping), which has the camera and brings its own controls. The player stops walking
+   * and the HUD puts its roam controls and map away; anything new that belongs to free roam should read this too.
+   */
+  riding: boolean;
 }
 
 const SEEN_KEY = 'fa:world2:seen';
@@ -74,6 +79,7 @@ export const ui = createStore<UiState>(() => ({
   fade: false,
   effects: null,
   map: false,
+  riding: false,
 }));
 
 export const useUi = <T,>(sel: (s: UiState) => T): T => useStore(ui, sel);

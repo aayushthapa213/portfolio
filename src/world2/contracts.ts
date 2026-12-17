@@ -2,7 +2,7 @@
 import type { RobotState } from '../experience/robot/adapters.ts';
 export type Vec3 = [number, number, number];
 export type Tier = 1 | 2;
-export type AreaId = 'gate' | 'studio_lane' | 'bazaar' | 'chautara' | 'workshop_yard' | 'river_ghat' | 'hill_view';
+export type AreaId = 'gate' | 'studio_lane' | 'bazaar' | 'chautara' | 'workshop_yard' | 'river_ghat' | 'hill_view' | 'ping_ground';
 export type ChapterId = 'c1_finding' | 'c2_stories' | 'c3_code' | 'c4_pipal' | 'c5_contact';
 export type AnchorKind = 'board' | 'seat' | 'chapter_cam' | 'robot_wait' | 'landmark' | 'villager' | 'trigger';
 /** public/models/env/town.layout.json, written by Track W from Blender. Metres; origin centre; +y up; north = -z. */

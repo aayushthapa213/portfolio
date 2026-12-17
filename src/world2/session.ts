@@ -370,7 +370,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       chautaraSong(0);
       captionStore.getState().clear();
       bubbleStore.getState().clear();
-      ui.setState({ chapter: null, card: null, guiding: false, ready: false, note: null, fade: false, effects: null, map: false });
+      ui.setState({ chapter: null, card: null, guiding: false, ready: false, note: null, fade: false, effects: null, map: false, riding: false });
     },
   };
 }

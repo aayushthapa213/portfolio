@@ -12,7 +12,7 @@ import type { Runtime } from '../runtime.ts';
 import { relief, reliefStrength } from './surfaces.ts';
 
 /** A small deterministic generator: the same garden on every visit. */
-function dice(seed: number) {
+export function dice(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -82,7 +82,7 @@ function sheet(p: number[], index: number[], uv?: number[], colour?: number[]): 
 const cross = () => sheet([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0, 0, 0, -0.5, 0, 0, 0.5, 0, 1, 0.5, 0, 1, -0.5], [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7], [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]);
 
 /** A clump of curved blades, dark at the root and light at the tip. Three triangles a blade, one on a phone. */
-function clump(blades: number, curved: boolean): BufferGeometry {
+export function clump(blades: number, curved: boolean): BufferGeometry {
   const r = dice(5), p: number[] = [], c: number[] = [], index: number[] = [];
   for (let b = 0; b < blades; b++) {
     const a = r() * Math.PI * 2, out = r() * 0.55, x = Math.cos(a) * out, z = Math.sin(a) * out;
@@ -278,9 +278,11 @@ function build(rt: Runtime, tier: Tier, scene: Scene): { group: Group; dispose: 
   // A terraced hill beyond each side of the village, high enough to show over the roofs from the gate.
   const hp: number[] = [], hc: number[] = [], hi: number[] = [];
   const pines: [number, number, number, number, number][] = [];
-  for (const [cx, cz, radius, top] of [[-108, -62, 78, 52], [116, -58, 80, 56]] as const) {
+  // The east one is drawn larger and further out than it looks, so that from the gate it is the same hill and its foot
+  // stays off the Ping ground.
+  for (const [cx, cz, radius, top, phase, scale] of [[-108, -62, 78, 52, -108, 1], [144.5, -87.4, 100, 70, 116, 1.25]] as const) {
     const steps = 15, seg = 40, start = hp.length / 3;
-    const ring = (k: number, a: number) => radius * (1 - k / (steps + 1)) * (1 + 0.13 * Math.sin(a * 3 + cx) + 0.07 * Math.sin(a * 7 + k * 0.3));
+    const ring = (k: number, a: number) => radius * (1 - k / (steps + 1)) * (1 + 0.13 * Math.sin(a * 3 + phase) + 0.07 * Math.sin(a * 7 + k * 0.3));
     for (let k = 0; k <= steps; k++)
       for (let lip = 0; lip < 2; lip++)
         for (let s = 0; s <= seg; s++) {
@@ -295,7 +297,7 @@ function build(rt: Runtime, tier: Tier, scene: Scene): { group: Group; dispose: 
         }
     for (let n = 0; n < (rich ? 55 : 22); n++) {
       const k = r() * steps, a = r() * Math.PI * 2, d = ring(k, a);
-      pines.push([cx + Math.cos(a) * d, (k / (steps + 1)) * top, cz + Math.sin(a) * d * 0.8, 6 + r() * 5, r() * 6]);
+      pines.push([cx + Math.cos(a) * d, (k / (steps + 1)) * top, cz + Math.sin(a) * d * 0.8, (6 + r() * 5) * scale, r() * 6]);
     }
   }
   const hills = new Mesh(sheet(hp, hi, undefined, hc), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }));
