@@ -65,7 +65,7 @@ Trees, bushes, grass tufts, rocks and the pipal's leaf-card texture are from "St
 Quaternius, licence CC0 1.0: https://quaternius.itch.io/stylized-nature-megakit (also https://quaternius.com).
 Download `Stylized Nature MegaKit[Standard].zip` (sha256 `298f6732b872e4cf7b30e6e7abf9641c7f6dc6b326df37ac089533ed7e3d58c9`)
 and copy its `glTF/` folder to `tools/blender/out/nature/glTF/` before building. Files used: CommonTree_3, CommonTree_5,
-Pine_1, Bush_Common, Bush_Common_Flowers, Grass_Common_Short, Grass_Common_Tall, Rock_Medium_2 and their base-colour
+Pine_1, Pine_3 (thinned to a few boughs for the hillsides), Bush_Common, Bush_Common_Flowers, Grass_Common_Short, Grass_Common_Tall, Rock_Medium_2 and their base-colour
 textures; bark is decimated, normal maps are not used, Bush_Common takes the green leaf texture.
 
 ### The snow range

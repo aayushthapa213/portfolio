@@ -121,31 +121,23 @@ class Mat:
 
 M: dict[str, Mat] = {}
 
-# Height of one field terrace on the hillsides, in metres.
+# Height of one field terrace on the hillsides, in metres, and where the first level sits.
 TERRACE_STEP = 2.7
+TERRACE_BASE = 0.6
 
 
 def terrace_image():
-    """One terrace, bottom to top: an earth riser, its shadowed lip, then the standing crop. Tiles both ways; drawn here."""
+    """The standing crop on one paddy, in rows that run along the contour. Tiles both ways; drawn here."""
     size = 64 if LITE else 128
     image = bpy.data.images.new('terraced field', size, size)
     rng = random.Random(5)
-    grain = [[rng.uniform(0.84, 1.12) for _ in range(size)] for _ in range(size)]
+    grain = [[rng.uniform(0.78, 1.16) for _ in range(size)] for _ in range(size)]
     pixels = []
     for row in range(size):
         v = row / size
         for col in range(size):
-            u = col / size
-            edge = 0.17 + 0.035 * math.sin(u * 6.283 * 2) + 0.02 * math.sin(u * 6.283 * 5 + 1)
-            if v < edge:
-                c = (0.34, 0.29, 0.15)
-            elif v < edge + 0.07:
-                c = (0.17, 0.27, 0.08)
-            else:
-                t = (v - edge) / (1 - edge)
-                c = (0.30 + 0.17 * t, 0.46 + 0.13 * t, 0.13 + 0.04 * t)
-                if (row // max(1, size // 32)) % 3 == 0:  # furrows
-                    c = tuple(k * 0.88 for k in c)
+            rows = 0.5 + 0.5 * math.sin(v * 6.283 * 5 + 0.7 * math.sin(col / size * 6.283 * 2))
+            c = mixc((0.27, 0.36, 0.10), (0.46, 0.58, 0.17), rows)
             g = grain[row][col]
             pixels += [c[0] * g, c[1] * g, c[2] * g, 1.0]
     image.pixels.foreach_set(pixels)
@@ -158,7 +150,6 @@ def materials():
     M['grass'] = Mat('meadow ground', 'leafy_grass', 3.2, 768, 512)
     M['terrace'] = Mat('terraced hill', 'leafy_grass', 1.0, 64, 64, rough=1)
     next(n for n in M['terrace'].data.node_tree.nodes if n.type == 'TEX_IMAGE').image = terrace_image()
-    M['canopy'] = Mat('slope canopy', rough=1)
     M['dirt'] = Mat('dirt path', 'brown_mud_03', 2.6, 512, 384, rough=1)
     M['trail'] = Mat('rocky trail path', 'rocky_trail', 2.8, 768, 512, rough=1)
     M['cobble'] = Mat('square flagstone', 'cobblestone_floor_08', 2.4, 768, 384)
@@ -205,9 +196,10 @@ def height(x, z):
     out = max(abs(x) - 82, abs(z) - 62, 0.0)
     if out > 0:
         t = min(out / 70, 1.0)
-        # A saddle to the north, so the snow range shows over the hills from the village.
-        north = smooth(60, 96, -z) * (1 - smooth(40, 118, abs(x)))
-        y += t * t * (3 - 2 * t) * (20 + 16 * (fbm(x, z, 0.018, 4) + 0.5)) * (1 - 0.62 * north)
+        y += t * t * (3 - 2 * t) * (20 + 16 * (fbm(x, z, 0.018, 4) + 0.5))
+        # A saddle to the north: low fields only, so the snow range stands over them.
+        north = smooth(60, 68, -z) * (1 - smooth(50, 112, abs(x)))
+        y += (min(y, 3.2 + 0.05 * (-z - 62)) - y) * north
     else:
         y += 0.10 * fbm(x, z, 0.12, 2)
     d = abs(x - river_x(z))
@@ -410,46 +402,121 @@ def ground_color(x, z, bvh):
     return (c[0] * s, c[1] * s, c[2] * (s * 0.9 + 0.1))
 
 
-def hill_color(x, z):
-    macro = fbm(x, z, 0.022, 13) + 0.5
-    c = mixc((0.86, 1.04, 0.74), (1.22, 1.16, 0.66), macro)  # deep crop green to ripening
-    wood = smooth(0.08, 0.3, fbm(x, z, 0.03, 17))  # patches of forest between the fields
-    return mixc(c, (0.48, 0.66, 0.42), wood * 0.75)
+def rect_hit(angle, half_x, half_z):
+    c, s = abs(math.cos(angle)), abs(math.sin(angle))
+    return min(half_x / c if c > 1e-9 else 1e9, half_z / s if s > 1e-9 else 1e9)
 
 
-def axis(lo, hi, inner, coarse, lo_in, hi_in):
-    out, t = [], lo
-    while t < hi - 1e-6:
-        out.append(t)
-        t += inner if lo_in <= t < hi_in else coarse
-    out.append(hi)
-    return out
+HILL_IN, HILL_OUT = (82, 62), (164, 144)
+
+
+def hill_profile(angle):
+    """Along one ray out of the valley: (start radius, end radius, ground height there, radius at which each level is full)."""
+    c, s = math.cos(angle), math.sin(angle)
+    r_in, r_out = rect_hit(angle, *HILL_IN), rect_hit(angle, *HILL_OUT)
+    h0 = height(c * r_in, s * r_in)
+    crossings, top, k, r = [], h0, 0, r_in
+    while r < r_out:
+        r = min(r + 0.7, r_out)
+        top = max(top, height(c * r, s * r))  # a field never steps back down on the way up
+        while top >= TERRACE_BASE + k * TERRACE_STEP:
+            crossings.append(r if TERRACE_BASE + k * TERRACE_STEP > h0 else r_in)
+            k += 1
+    crossings.append(r_out)
+    return r_in, r_out, h0, crossings
+
+
+def terrace_height(x, z):
+    """The height of the paddy under (x, z), for standing trees on."""
+    angle, r = math.atan2(z, x), math.hypot(x, z)
+    _, _, h0, crossings = hill_profile(angle)
+    for k, edge in enumerate(crossings):
+        if r <= edge:
+            return max(TERRACE_BASE + k * TERRACE_STEP, h0)
+    return max(TERRACE_BASE + (len(crossings) - 1) * TERRACE_STEP, h0)
+
+
+def hill_terraces(b):
+    count = 144 if LITE else 200
+    angles = [-math.pi + 2 * math.pi * i / count for i in range(count)]
+    for hx, hz in (HILL_IN, HILL_OUT):  # both rectangles keep their corners
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                angles.append(math.atan2(sz * hz, sx * hx))
+    angles.sort()
+    angles.append(angles[0] + 2 * math.pi)
+    rays = [hill_profile(a) for a in angles]
+    levels = max(len(r[3]) for r in rays)
+
+    def at(i, r, y):
+        return (math.cos(angles[i]) * r, y, math.sin(angles[i]) * r)
+
+    def emit(mat, corners, uvs, color):
+        keep = [j for j in range(4) if (Vector(corners[j]) - Vector(corners[j - 1])).length > 0.02]
+        if len(keep) < 3:
+            return
+        pts = [corners[j] for j in keep]
+        area = sum(((Vector(pts[j]) - Vector(pts[0])).cross(Vector(pts[j + 1]) - Vector(pts[0]))).length for j in range(1, len(pts) - 1))
+        if area < 0.05:
+            return
+        b.face(mat, pts, uv=[uvs[j] for j in keep], colors=[color] * len(pts), ao=False)
+
+    for i in range(len(angles) - 1):
+        j = i + 1
+        for k in range(levels):
+            edges, tops, bots = [], [], []
+            for n in (i, j):
+                r_in, r_out, h0, cr = rays[n]
+                lo = r_in if k == 0 else (cr[k - 1] if k - 1 < len(cr) else r_out)
+                hi = cr[k] if k < len(cr) else r_out
+                edges.append((lo, hi))
+                own = min(k, len(cr) - 1)  # a ray that has topped out stays at its own top field
+                tops.append(max(TERRACE_BASE + own * TERRACE_STEP, h0))
+                bots.append(tops[-1] if own < k else h0 if k == 0 else max(TERRACE_BASE + (k - 1) * TERRACE_STEP, h0))
+            (a0, c0), (a1, c1) = edges
+            mx, _, mz = at(i, (a0 + c0) / 2, 0)
+            # One field is a run of a few rays on one level; its crop comes from where it is.
+            field = random.Random(k * 7919 + (i + 3 * k) // (7 if LITE else 10))
+            kind = field.random()
+            wood = smooth(0.08, 0.3, fbm(mx, mz, 0.03, 17))
+            if kind < 0.16 and wood < 0.3:
+                mat, tint = 'water', (0.30, 0.43, 0.40)
+            elif kind < 0.45:
+                mat, tint = 'terrace', mixc((1.55, 1.22, 0.55), (1.30, 1.16, 0.60), field.random())
+            else:
+                mat, tint = 'terrace', mixc((0.82, 1.08, 0.66), (1.10, 1.20, 0.72), field.random())
+            tint = mixc(tint, tuple(v * w for v, w in zip(tint, (0.62, 0.72, 0.62))), wood)
+            arc0, arc1 = angles[i] * 100, angles[j] * 100
+            emit(mat, [at(i, a0, tops[0]), at(j, a1, tops[1]), at(j, c1, tops[1]), at(i, c0, tops[0])],
+                 [(arc0 / 7, a0 / 7), (arc1 / 7, a1 / 7), (arc1 / 7, c1 / 7), (arc0 / 7, c0 / 7)], tint)
+            if max(t - b_ for t, b_ in zip(tops, bots)) < 0.05:  # no step here, so no wall
+                continue
+            stone = field.random() < 0.22
+            wall = (0.95, 0.93, 0.78) if stone else (1.25, 1.08, 0.66)
+            tile = M['stone' if stone else 'dirt'].tile
+            lips = [t - min(1.05, 0.42 * (t - b_)) for t, b_ in zip(tops, bots)]
+            emit('stone' if stone else 'dirt', [at(i, a0, bots[0] - 0.15), at(j, a1, bots[1] - 0.15), at(j, a1, lips[1]), at(i, a0, lips[0])],
+                 [(arc0 / tile, bots[0] / tile), (arc1 / tile, bots[1] / tile), (arc1 / tile, lips[1] / tile), (arc0 / tile, lips[0] / tile)], wall)
+            # The crop and grass on the bund hang over the top of the wall: from below, this is the green of each step.
+            crop = tint if mat == 'terrace' else (0.92, 1.12, 0.66)
+            emit('terrace', [at(i, a0 - 0.06, lips[0] - 0.12), at(j, a1 - 0.06, lips[1] - 0.12), at(j, a1 - 0.06, tops[1] + 0.08), at(i, a0 - 0.06, tops[0] + 0.08)],
+                 [(arc0 / 7, 0), (arc1 / 7, 0), (arc1 / 7, 0.45), (arc0 / 7, 0.45)], crop)
 
 
 def terrain(b, bvh):
-    fine = 2.2 if LITE else 1.6
-    coarse = 8.2 if LITE else 6.84
-    xs = axis(-164, 164, fine, coarse, -82, 82)
-    zs = axis(-144, 144, fine, coarse, -62, 62)
+    fine = 2.3 if LITE else 1.8
+    nx, nz = round(2 * HILL_IN[0] / fine), round(2 * HILL_IN[1] / fine)
+    xs = [-HILL_IN[0] + 2 * HILL_IN[0] * i / nx for i in range(nx + 1)]
+    zs = [-HILL_IN[1] + 2 * HILL_IN[1] * i / nz for i in range(nz + 1)]
     heights = {(x, z): height(x, z) for x in xs for z in zs}
     colors = {(x, z): ground_color(x, z, bvh) for x in xs for z in zs}
     tile = M['grass'].tile
     for z0, z1 in zip(zs, zs[1:]):
         for x0, x1 in zip(xs, xs[1:]):
             q = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]
-            points = [(x, heights[x, z], z) for x, z in q]
-            cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-            if abs(cx) > 84 or abs(cz) > 64:
-                # Mapped by height, so the terrace lines follow the contours of the hill.
-                b.face('terrace', points, uv=[((x + z) / 11, y / TERRACE_STEP) for x, y, z in points],
-                       colors=[hill_color(x, z) for x, z in q], ao=False)
-                if abs(cx) < 92 and abs(cz) < 72:
-                    # The two meshes are quantised separately; a strip of grass underneath closes the hairline between them.
-                    b.face('grass', [(x, y - 0.12, z) for x, y, z in points], uv=[(x / tile, z / tile) for x, z in q],
-                           colors=[colors[p] for p in q], ao=False)
-                continue
-            b.face('grass', points, uv=[(x / tile, z / tile) for x, z in q],
+            b.face('grass', [(x, heights[x, z], z) for x, z in q], uv=[(x / tile, z / tile) for x, z in q],
                    colors=[colors[p] for p in q], ao=False)
+    hill_terraces(b)
 
 
 def ribbon(b, bvh, mat, points, width, lift, tint, ragged=0.3, flat=None):
@@ -1102,12 +1169,12 @@ def plan_vegetation(layout):
             # In clumps, thickest where the ground colour says forest.
             if z < -60 and abs(x) < 46:  # the saddle stays open: that is the view of the snow range
                 continue
-            if (abs(x) > 85 or abs(z) > 65) and r.random() < 0.18 + smooth(0.0, 0.25, fbm(x, z, 0.03, 17)):
+            if (abs(x) > 92 or abs(z) > 72) and r.random() < 0.18 + smooth(0.0, 0.25, fbm(x, z, 0.03, 17)):
                 return x, z
 
     scatter(['tree_a', 'tree_b'], 6 if LITE else 14, inside, 2.2, 4.5)
     scatter(['tree_a', 'tree_b', 'pine'], 7 if LITE else 18, rim, 1.8, 4.0, (0.9, 1.35))
-    scatter(['slope_tree'], 150 if LITE else 340, hills, 0, 0, (0.5, 1.05))
+    scatter(['slope_pine'], 110 if LITE else 190, hills, 0, 0, (0.55, 1.05))
     scatter(['tree_b', 'pine'], 4 if LITE else 6, lambda r: (r.uniform(-42, 44), r.uniform(-59, -37)), 1.5, 3.2, (0.95, 1.4))
     scatter(['bush', 'bush_flower'], 9 if LITE else 18, inside, 0.6, 2.6, (0.75, 1.25))
     scatter(['rock'], 14 if LITE else 34, inside, 0.3, 2.0, (0.5, 1.5))
@@ -1155,30 +1222,53 @@ def shade_vegetation(b, plants):
     target['f'].extend(tuple(i + off for i in f) for f in part['f'])
 
 
-def slope_tree():
-    """A far-off tree: one twenty-sided crown, lit from above by its vertex colours. Never seen closer than the hills."""
-    mesh = bpy.data.meshes.new('PROTO_slope_tree')
+def slope_tree(file, height_m, cards, grow, flatten=0.0):
+    """The lowest level of detail of a kit tree, for the hillsides: a few of its own leaf cards, each drawn larger."""
+    mesh = prototype(file, height_m, drop_bark=True)
     bm = bmesh.new()
-    for base, radius, top in ((0.5, 2.1, 5.6), (2.9, 1.45, 8.2)):  # two skirts of a conifer
-        ring = [bm.verts.new((radius * (1 + 0.16 * math.sin(k * 2.3)) * math.cos(k * math.tau / 7),
-                              radius * (1 + 0.16 * math.sin(k * 2.3)) * math.sin(k * math.tau / 7), base)) for k in range(7)]
-        tip = bm.verts.new((0, 0, top))
-        for k in range(7):
-            bm.faces.new((ring[k], ring[(k + 1) % 7], tip))
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    seen, islands = set(), []
+    for face in bm.faces:
+        if face in seen:
+            continue
+        island, stack = [], [face]
+        seen.add(face)
+        while stack:
+            f = stack.pop()
+            island.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g)
+                        stack.append(g)
+        islands.append(island)
+    islands.sort(key=lambda isl: sum(f.calc_center_median().z for f in isl) / len(isl))
+    stride = len(islands) / min(cards, len(islands))
+    keep = {int((n + 0.5) * stride) for n in range(min(cards, len(islands)))}
+    drop = [f for n, isl in enumerate(islands) if n not in keep for f in isl]
+    for n in keep:
+        verts = {v for f in islands[n] for v in f.verts}
+        centre = sum((v.co for v in verts), Vector()) / len(verts)
+        for v in verts:
+            v.co = centre + (v.co - centre) * grow
+    bmesh.ops.delete(bm, geom=drop, context='FACES')
+    if flatten:  # a bough seen from a hundred metres does not need its bends
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(flatten), verts=bm.verts, edges=bm.edges, delimit={'UV'})
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+    low = min(v.co.z for v in bm.verts)
+    for v in bm.verts:  # the cards that were kept may start above the ground
+        v.co.z -= low
     bm.to_mesh(mesh)
     bm.free()
-    colors = mesh.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
-    for v, c in zip(mesh.vertices, colors.data):
-        c.color = (*mixc((0.035, 0.075, 0.025), (0.16, 0.27, 0.07), v.co.z / 8.2), 1)
-    mesh.materials.append(M['canopy'].data)
-    for poly in mesh.polygons:
-        poly.use_smooth = True
+    mesh.name = 'PROTO_slope_' + file
+    print(file, 'islands', len(islands), 'kept', len(keep), 'triangles', sum(len(p.vertices) - 2 for p in mesh.polygons))
     return mesh
 
 
 def plant(plants):
     meshes = {
-        'slope_tree': slope_tree(),
+        'slope_pine': slope_tree('Pine_3', 9.0, 9, 1.4, flatten=40),
         'tree_a': prototype('CommonTree_3', 7.6, 0.28),
         'tree_b': prototype('CommonTree_5', 7.2, 0.45),
         'pine': prototype('Pine_1', 9.0, 0.5),
@@ -1192,7 +1282,8 @@ def plant(plants):
         obj = bpy.data.objects.new('INSTANCE_' + kind, meshes[kind])
         bpy.context.collection.objects.link(obj)
         sink = 0.12 * scale if kind == 'rock' else 0.04
-        obj.location = (x, -z, height(x, z) - sink)
+        ground = terrace_height(x, z) if kind.startswith('slope_') else height(x, z)
+        obj.location = (x, -z, ground - sink)
         obj.rotation_euler[2] = yaw
         obj.scale = (scale, scale, scale)
 
