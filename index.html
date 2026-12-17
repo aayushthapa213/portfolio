@@ -35,7 +35,7 @@
     <link rel="preload" href="/images/hero-village-phone.webp" as="image" type="image/webp" media="(orientation: portrait)" fetchpriority="low" />
     <link rel="preload" href="/images/hero-cave-mouth.webp" as="image" type="image/webp" media="(orientation: landscape)" fetchpriority="low" />
     <link rel="preload" href="/images/hero-cave-phone.webp" as="image" type="image/webp" media="(orientation: portrait)" fetchpriority="low" />
-    <link rel="preload" href="/src/styles/fonts/newsreader-opsz.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/styles/fonts/fraunces-display.woff2" as="font" type="font/woff2" crossorigin />
     <title>Hi, I’m Aayush — full-stack web developer in Kathmandu</title>
     <style>
       /* The loader: inline, so it is the first paint. Without JavaScript it never shows. */
@@ -87,7 +87,8 @@
             var g = o.getContext('2d', { willReadFrequently: true });
             g.drawImage(img, 0, 0, w, h);
             var d = g.getImageData(0, 0, w, h).data, cxs = r.left + r.width / 2, cys = r.top + r.height / 2;
-            for (var y = 0; y < h; y += 3) for (var x = 0; x < w; x += 3) {
+            var step = innerWidth < 700 ? 5 : 3;
+            for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) {
               if (d[(y * w + x) * 4 + 3] < 128) continue;
               var a = Math.random() * 6.283, far = 140 + Math.random() * 260;
               dots.push({ x: r.left + x / w * r.width, y: r.top + y / h * r.height, a: a, far: far, cx: cxs, cy: cys, s: 1 + Math.random() * 2.2, k: Math.random() });
@@ -114,7 +115,7 @@
               x = p.x + Math.cos(ang) * rad; y = p.y + Math.sin(ang) * rad;
             }
             cx.fillStyle = 'rgba(255,' + (190 + (p.k * 45 | 0)) + ',' + (105 + (p.k * 60 | 0)) + ',' + (show * (0.45 + p.k * 0.55)) + ')';
-            cx.beginPath(); cx.arc(x, y, p.s, 0, 6.283); cx.fill();
+            cx.fillRect(x, y, p.s * 1.6, p.s * 1.6);
           }
         }
         function leave() {
@@ -128,8 +129,11 @@
           if ((p > 0.99 && t > (calm || seen ? 250 : 1700)) || t > 12000) return leave();
           setTimeout(watch, 90);
         }
-        document.addEventListener('DOMContentLoaded', function () {
-          el = document.getElementById('boot'); if (!el) return done();
+        // Not DOMContentLoaded: that waits for the app bundle, and the loader is there to cover the wait for it.
+        (function start() {
+          if (!root.classList.contains('boot')) return;
+          el = document.getElementById('boot');
+          if (!el || !el.querySelector('b')) return void setTimeout(start, 30);
           bar = el.querySelector('b');
           if (!calm) {
             cv = document.createElement('canvas'); cx = cv.getContext('2d');
@@ -137,7 +141,7 @@
             setTimeout(function () { el.classList.add('formed'); }, 800);
           }
           watch();
-        });
+        })();
         setTimeout(function () { if (!going) done(); }, 14000);
       })();
     </script>

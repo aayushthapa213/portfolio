@@ -43,8 +43,14 @@ export function RobotFlight({ Live, zone, dock }: { Live: React.ComponentType<Li
   const [go, setGo] = useState(false);
   useEffect(() => {
     if (!live) return;
-    const id = requestAnimationFrame(() => setGo(true));
-    return () => cancelAnimationFrame(id);
+    // While the loader is up, three.js would compete with the hero for the connection and the main thread.
+    let id = 0;
+    const tick = () => {
+      if (document.documentElement.classList.contains('boot')) id = window.setTimeout(tick, 120);
+      else id = window.setTimeout(() => setGo(true), 16);
+    };
+    tick();
+    return () => window.clearTimeout(id);
   }, [live]);
 
   const fail = () => {
