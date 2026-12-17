@@ -8,6 +8,6 @@ re-encoded as WebP inside the GLBs:
 | --- | --- | --- |
 | Bamboo 001 A (ambientCG) | https://ambientcg.com/a/Bamboo001A | `2a4094110037a1d980215b9d5b9b812870e4b5b84b95cd99d88bc01740689859` |
 | Rope 001 (ambientCG) | https://ambientcg.com/a/Rope001 | `0f4daf2c2720b9bd910369cab753090b0ad6560435526ec5aaab293bae5fdbfc` |
-| withered_grass (Poly Haven) | https://polyhaven.com/a/withered_grass | `8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee` |
+| Grass 004, colour and normal (ambientCG) | https://ambientcg.com/a/Grass004 | `4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469` |
 
 `*@crowd.glb` are the phone-weight villagers: the CC0 `@lite` models from `../villagers/` (see its CREDITS.md), thinned further.

@@ -31,8 +31,10 @@ SOURCES = {
                    '2a4094110037a1d980215b9d5b9b812870e4b5b84b95cd99d88bc01740689859'),
     'rope.jpg': ('https://ambientcg.com/get?file=Rope001_1K-JPG.zip', 'Rope001_1K-JPG_Color.jpg',
                  '0f4daf2c2720b9bd910369cab753090b0ad6560435526ec5aaab293bae5fdbfc'),
-    'grass.jpg': ('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/withered_grass/withered_grass_diff_1k.jpg', None,
-                  '8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee'),
+    'grass004.jpg': ('https://ambientcg.com/get?file=Grass004_1K-JPG.zip', 'Grass004_1K-JPG_Color.jpg',
+                     '4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469'),
+    'grass004_n.jpg': ('https://ambientcg.com/get?file=Grass004_1K-JPG.zip', 'Grass004_1K-JPG_NormalGL.jpg',
+                       '4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469'),
 }
 
 # The swing itself. src/world2/ping/pendulum.ts uses the same pivot height and rope length.
@@ -127,7 +129,7 @@ def leaf_image(w, h):
     return image_from('bamboo leaves', px)
 
 
-def material(name, image, rough, cutout=False, vertex=False, blend=False):
+def material(name, image, rough, cutout=False, vertex=False, blend=False, normal=None):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     m.use_backface_culling = not cutout
@@ -150,6 +152,13 @@ def material(name, image, rough, cutout=False, vertex=False, blend=False):
             links.new(attr.outputs['Alpha'], p.inputs['Alpha'])
     else:
         links.new(tex.outputs['Color'], p.inputs['Base Color'])
+    if normal:
+        bump = nodes.new('ShaderNodeTexImage')
+        bump.image = normal
+        normal.colorspace_settings.name = 'Non-Color'
+        to_normal = nodes.new('ShaderNodeNormalMap')
+        links.new(bump.outputs['Color'], to_normal.inputs['Color'])
+        links.new(to_normal.outputs['Normal'], p.inputs['Normal'])
     if cutout:
         cut = nodes.new('ShaderNodeMath')
         cut.operation = 'GREATER_THAN'
@@ -344,15 +353,15 @@ def swing_mesh(lite):
 
 
 def patch_object(lite, mat):
-    """Dry grass under the ping, fading into the field, with the earth worn pale where feet push off."""
-    rings = [0.0, 1.6, 3.4, 5.6, 8.2, 10.6, 13.0]
+    """The grass field round the ping, fading into the village earth at its edges and worn through where feet push off."""
+    rings = [0.0, 1.3, 2.5, 4.0, 6.4, 9.4, 12.0, 14.2]
     sides = 28 if lite else 44
     verts, faces = [(0, 0, 0)], []
     for r in rings[1:]:
         for k in range(sides):
             a = 2 * math.pi * k / sides
-            wob = 1 + 0.09 * math.sin(a * 3 + r) + 0.06 * math.sin(a * 7)
-            verts.append((math.cos(a) * r * 0.82 * wob, math.sin(a) * r * wob, 0))
+            wob = 1 + 0.07 * math.sin(a * 3 + r) + 0.045 * math.sin(a * 7)
+            verts.append((math.cos(a) * r * 0.98 * wob, math.sin(a) * r * wob, 0))
     for k in range(sides):
         faces.append((0, 1 + k, 1 + (k + 1) % sides))
     for i in range(len(rings) - 2):
@@ -369,13 +378,11 @@ def patch_object(lite, mat):
     for loop in me.loops:
         x, y, _ = verts[loop.vertex_index]
         uv.data[loop.index].uv = (x / 3.4, y / 3.4)
-        worn = math.exp(-((x / 1.2) ** 2 + (y / 3.0) ** 2))
-        r = math.hypot(x / 0.82, y)
-        fade = min(1.0, max(0.0, (12.4 - r) / 4.5))
-        fade = fade * fade * (3 - 2 * fade)
-        g = (0.50, 0.56, 0.16)
-        c = tuple(g[i] * (1 - worn) + (0.92, 0.82, 0.66)[i] * worn for i in range(3))
-        col.data[loop.index].color = (*c, fade)
+        worn = math.exp(-((x / 1.25) ** 2 + (y / 3.2) ** 2))
+        r = math.hypot(x / 0.98, y)
+        fade = min(1.0, max(0.0, (14.0 - r) / 2.6))
+        fade = fade * fade * (3 - 2 * fade) * (1 - 0.8 * worn)
+        col.data[loop.index].color = (0.92, 1.0, 0.62, fade)
     me.materials.append(mat)
     obj = bpy.data.objects.new('PING_grass', me)
     obj.location.z = 0.12
@@ -405,7 +412,8 @@ def make(lite):
     k = 2 if lite else 1
     bamboo = material('ping bamboo', culm_image(64 // k, 512 // k), 0.62, vertex=True)
     rope = material('ping rope', scaled('ping rope skin', 'rope.jpg', 256 // k, 128 // k, (0.95, 0.88, 0.72)), 0.95, vertex=True)
-    grass = material('ping grass', scaled('ping dry grass', 'grass.jpg', 256 // k, 256 // k), 1.0, vertex=True, blend=True)
+    grass = material('ping grass', scaled('ping grass skin', 'grass004.jpg', 512 // k, 512 // k), 1.0, vertex=True, blend=True,
+                     normal=None if lite else scaled('ping grass normal', 'grass004_n.jpg', 256, 256))
     leaf = material('ping leaves', leaf_image(256 // k, 512 // k), 0.9, cutout=True)
     leaves = []
     frame = frame_mesh(lite, leaves).object('PING_frame', [bamboo, rope])

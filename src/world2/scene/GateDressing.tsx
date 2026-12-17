@@ -10,7 +10,7 @@ import { standingSpot } from '../gateView.ts';
 import type { Runtime } from '../runtime.ts';
 
 /** A small deterministic generator: the same garden on every visit. */
-function dice(seed: number) {
+export function dice(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -19,7 +19,7 @@ function dice(seed: number) {
   };
 }
 
-function picture(draw: (g: CanvasRenderingContext2D, r: () => number) => void): CanvasTexture {
+export function picture(draw: (g: CanvasRenderingContext2D, r: () => number) => void): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   draw(c.getContext('2d')!, dice(7));
@@ -28,7 +28,7 @@ function picture(draw: (g: CanvasRenderingContext2D, r: () => number) => void): 
   return t;
 }
 
-function blades(g: CanvasRenderingContext2D, r: () => number) {
+export function blades(g: CanvasRenderingContext2D, r: () => number) {
   for (let i = 0; i < 26; i++) {
     const x = 14 + r() * 100, h = 55 + r() * 70, lean = (r() - 0.5) * 50;
     g.fillStyle = `hsl(${72 + r() * 30} ${38 + r() * 18}% ${22 + r() * 17}%)`;

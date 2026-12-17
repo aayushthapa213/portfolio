@@ -54,6 +54,7 @@ const LINES: Record<string, string> = {
   'area:workshop_yard': 'The yard with the workshop',
   'area:river_ghat': 'The steps and bridge by the river',
   'area:hill_view': 'The pavilion facing the mountains',
+  'area:ping_ground': 'The bamboo swing put up for Dashain',
   projects: 'Project boards at the edge of the square',
 };
 

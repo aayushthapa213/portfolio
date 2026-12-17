@@ -14,6 +14,7 @@ import { makePerson, pose, type Body, type Look, type Person, type Pose } from '
 import { amplitude, atRest, GENTLE_ANGLE, MAX_ANGLE, PIVOT_HEIGHT, ROPE_LENGTH, step, villagerPumps, type Pendulum } from './pendulum.ts';
 import { advance, createQueue, riderOf, type Queue } from './queue.ts';
 import { clearSpot } from './space.ts';
+import { makeTufts } from './tufts.ts';
 import { getOff, getOn, ping } from './store.ts';
 
 // TODO(audio): a rope creak on each pass and children's laughter on a high swing, once the captain takes audio up again.
@@ -57,6 +58,7 @@ interface Loaded {
   root: Group;
   swing: Object3D;
   leaves: InstancedMesh;
+  tufts: ReturnType<typeof makeTufts>;
   time: { value: number };
   members: Member[];
   /** The visitor's own body, shown in the view from behind. */
@@ -142,7 +144,9 @@ async function load(tier: Tier): Promise<Loaded> {
   const you = makePerson(of('youth'), { body: 'youth', size: 0.97, dye: { '#1d6a4c': '#d9cbb0', '#2f4466': '#3a3f4a' } });
   you.root.visible = false;
   root.add(you.root);
-  return { root, swing, leaves, time, members, you };
+  const tufts = makeTufts(tier === 2 ? 800 : 220);
+  root.add(tufts.mesh);
+  return { root, swing, leaves, tufts, time, members, you };
 }
 
 /** The village's scattered trees, bushes and stones were planted before there was a ping; none may stand in it. */
@@ -207,6 +211,7 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
       loaded.you.dispose();
       loaded.leaves.geometry.dispose();
       loaded.leaves.dispose();
+      loaded.tufts.dispose();
       getOff();
       ping.setState({ near: false });
     };
