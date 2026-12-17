@@ -23,9 +23,22 @@ function skyMaterial() {
     fragmentShader: /* glsl */ `
       uniform vec3 top; uniform vec3 horizon; uniform vec3 sun; uniform vec3 sunDir;
       varying vec3 vDir;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      }
       void main() {
         vec3 d = normalize(vDir);
         vec3 c = mix(horizon, top, smoothstep(0.015, 0.3, d.y));
+        if (d.y > 0.02) {
+          // Soft fair-weather cloud on a flat layer overhead, thinning out towards the horizon.
+          vec2 p = d.xz / (d.y + 0.12) * vec2(1.3, 2.6);
+          float n = noise(p) * 0.55 + noise(p * 2.3 + 7.1) * 0.3 + noise(p * 5.1 + 3.7) * 0.15;
+          float cloud = smoothstep(0.5, 0.78, n) * smoothstep(0.02, 0.16, d.y);
+          c = mix(c, mix(horizon, vec3(1.0, 0.98, 0.93), 0.75), cloud * 0.7);
+        }
         float s = max(dot(d, sunDir), 0.0);
         c += sun * (0.28 * pow(s, 8.0) + 0.9 * smoothstep(0.9990, 0.9997, s));
         gl_FragColor = vec4(c, 1.0);

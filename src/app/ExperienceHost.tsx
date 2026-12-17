@@ -84,9 +84,12 @@ export function ExperienceHost({ route, open, covered }: Props) {
       {arriving ? <ArrivalVeil onContinue={continueIn2d} /> : !ready && <LoadingVeil onContinue={continueIn2d} plain={isWorld2(location.search)} />}
       <button
         type="button"
-        className="btn hud-btn absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 min-w-20"
+        className="btn hud-btn stage-exit absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 min-w-20"
         onClick={closeWorld}
       >
+        <svg className="stage-exit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 12H4M10 6l-6 6 6 6" />
+        </svg>
         Exit world
       </button>
     </section>

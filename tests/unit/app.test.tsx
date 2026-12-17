@@ -23,7 +23,7 @@ const go = (hash: string) => {
 };
 
 describe('shell', () => {
-  it('shows the name and the four fast-lane destinations', () => {
+  it('shows the name and the five fast-lane destinations', () => {
     render(<App />);
     expect(h1s().map((h) => h.textContent)).toEqual(['Aayush Thapa']);
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
@@ -32,6 +32,7 @@ describe('shell', () => {
       ['Skills', '#skills'],
       ['Education', '#education'],
       ['Contact', '#contact'],
+      ['Résumé', '#resume'],
     ]);
     expect(screen.getAllByRole('link', { name: 'Enter 3D world' })[0]!.getAttribute('href')).toBe('#chapters');
   });

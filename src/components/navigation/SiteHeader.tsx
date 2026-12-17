@@ -8,6 +8,8 @@ const NAV_ITEMS = [
   { view: 'skills', label: 'Skills', section: 'home-skills' },
   { view: 'education', label: 'Education', section: 'home-education' },
   { view: 'contact', label: 'Contact', section: 'home-contact' },
+  // No section on the landing page: it opens the résumé view.
+  { view: 'resume', label: 'Résumé', section: '' },
 ] as const;
 
 /** On the landing page the header floats over the hero, with the site's mark on the left. */
@@ -40,7 +42,7 @@ export function SiteHeader({ route }: { route: Route }) {
 
   const place = home ? 'absolute inset-x-0 top-0' : 'sticky top-0 border-b border-hairline bg-void';
   return (
-    <header className={`site-header z-30 ${place} ${open ? 'max-lg:bg-void' : ''}`}>
+    <header className={`site-header z-30 ${place} ${open ? (home ? 'max-lg:bg-[#3a2414]' : 'max-lg:bg-void') : ''}`}>
       <div className="wrap flex flex-wrap items-center justify-between gap-x-6">
         {home ? (
           <p className="landing-brand mr-auto">

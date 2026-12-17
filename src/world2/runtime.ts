@@ -9,6 +9,7 @@ import type { RobotState } from '../experience/robot/adapters.ts';
 import { FIRST_LOOK, LOOKS, type Look } from './look.ts';
 import type { Effects } from './governor.ts';
 import { PORTRAIT_SPAWN } from './opening.ts';
+import { PULL_BACK } from './gateView.ts';
 
 export interface Card {
   title: string;
@@ -103,6 +104,8 @@ export interface RobotJob {
 
 export interface Runtime {
   layout: LayoutFile;
+  /** Where the visit opens (a portrait screen starts nearer the gate) and how far back the eye sits while still there. */
+  opening: { spawn: LayoutFile['spawn']; pullBack: number };
   visitor: { x: number; y: number; z: number; yaw: number; pitch: number };
   input: { keys: Set<string>; stickX: number; stickY: number };
   /** Points still to walk through (tap to walk, Guide me). */
@@ -135,6 +138,8 @@ export function createRuntime(layout: LayoutFile, reduced: boolean, portrait = f
   const last = readSeen().at(-1);
   return {
     layout,
+    // No pull-back on a portrait screen: from further back the gate's beam fills the top of a tall picture.
+    opening: { spawn: { position: [x, y, z], yaw: layout.spawn.yaw }, pullBack: portrait ? 0 : PULL_BACK },
     visitor: { x, y, z, yaw: layout.spawn.yaw, pitch: portrait ? PORTRAIT_SPAWN.pitch : 0 },
     input: { keys: new Set(), stickX: 0, stickY: 0 },
     walk: [],

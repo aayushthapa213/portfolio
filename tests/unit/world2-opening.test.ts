@@ -1,3 +1,4 @@
+import { PULL_BACK, openingWeight } from '../../src/world2/gateView.ts';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import layoutJson from '../../public/models/env/town.layout.json';
@@ -23,6 +24,11 @@ describe('the opening at the gate', () => {
   it('leaves a wide screen at the layout’s spawn', () => {
     const rt = createRuntime(layout, false);
     expect([rt.visitor.x, rt.visitor.z, rt.visitor.pitch]).toEqual([layout.spawn.position[0], layout.spawn.position[2], 0]);
+    expect(rt.opening.pullBack).toBe(PULL_BACK);
+    // Portrait opens (and the companion greets) from its own spot, without the pull-back that would bring the beam back.
+    const tall = createRuntime(layout, false, true);
+    expect(tall.opening.pullBack).toBe(0);
+    expect(openingWeight(tall.opening.spawn, tall.visitor)).toBe(1);
   });
 
   it('puts every portrait chapter 1 camera past the gate’s beam, on an anchor that exists', () => {

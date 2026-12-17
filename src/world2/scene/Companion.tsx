@@ -4,7 +4,9 @@
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
-import { MathUtils, Vector3, type Group } from 'three';
+import { MathUtils, Raycaster, Vector3, type Group, type Object3D } from 'three';
+import { openingWeight, standingSpot } from '../gateView.ts';
+import { ui } from '../runtime.ts';
 import { MouthTracker } from '../../experience/bubble/MouthTracker.tsx';
 import { bob } from '../../experience/robot/flight.ts';
 import type { RobotState } from '../../experience/robot/adapters.ts';
@@ -19,6 +21,10 @@ const SIZE = 0.36;
 const NO_GO = 1.2;
 const LEAD_AHEAD = 4;
 const chevronId = 'w2-chevron';
+/** Scale while it stands at the gate to greet the visitor: about waist to chest height on them. */
+const STANDING_SIZE = 1.2;
+/** Seconds from the start of one wave to the start of the next. */
+const WAVE_EVERY = 4.2;
 
 export function Companion({ rt }: { rt: Runtime }) {
   const root = useRef<Group>(null);
@@ -31,6 +37,7 @@ export function Companion({ rt }: { rt: Runtime }) {
   const v = useMemo(() => ({ target: new Vector3(), vel: new Vector3(), fwd: new Vector3(), away: new Vector3(), mark: new Vector3() }), []);
   const placed = useRef(false);
   const mark = useRef<{ at: Vector3; until: number } | null>(null);
+  const greet = useRef({ on: false, wave: false, ground: null as number | null, ray: new Raycaster() });
 
   useFrame(({ clock, size }, delta) => {
     const g = root.current;
@@ -60,6 +67,17 @@ export function Companion({ rt }: { rt: Runtime }) {
 
     const me = rt.visitor;
     const active = job.current;
+    // At the gate, before the visitor has gone anywhere, the companion stands beside the path and waves.
+    const hello = greet.current;
+    const standing = !active && !ui.getState().chapter && rt.ground !== null && rt.robot.state === 'idle' && openingWeight(rt.opening.spawn, me) > 0.55;
+    const wave = standing && !rt.reduced && now % WAVE_EVERY < 2.6;
+    if (standing !== hello.on || wave !== hello.wave) {
+      hello.on = standing;
+      hello.wave = wave;
+      setState(wave ? 'greeting' : rt.robot.state);
+    }
+    const grow = standing ? STANDING_SIZE : SIZE;
+    g.scale.setScalar(rt.reduced || !placed.current ? grow : MathUtils.damp(g.scale.x, grow, 5, dt));
     if (active?.path) {
       // Stay a few steps ahead of the visitor on the way to the anchor, and wait there if they stop.
       const total = pathLength(active.path);
@@ -74,6 +92,11 @@ export function Companion({ rt }: { rt: Runtime }) {
       }
       const p = pointAlong(active.path, best + LEAD_AHEAD);
       v.target.set(p[0], p[1] + 1.45, p[2]);
+    } else if (standing) {
+      const [x, z] = standingSpot(rt.opening.spawn, size.width < size.height);
+      hello.ray.set(v.away.set(x, me.y + 6, z), v.fwd.set(0, -1, 0));
+      hello.ground = hello.ray.intersectObject(rt.ground as Object3D, true)[0]?.point.y ?? me.y;
+      v.target.set(x, hello.ground, z);
     } else {
       // The follow slot: about 2 m out, to the right of where the camera looks. Portrait screens are narrow.
       camera.getWorldDirection(v.fwd);
@@ -83,7 +106,7 @@ export function Companion({ rt }: { rt: Runtime }) {
       const dist = portrait ? 3.2 : 2.1;
       v.target.set(camera.position.x - Math.sin(angle) * dist, camera.position.y + (portrait ? 0.1 : -0.35), camera.position.z - Math.cos(angle) * dist);
     }
-    if (!rt.reduced) v.target.y += bob(now);
+    if (!rt.reduced && !standing) v.target.y += bob(now);
 
     if (!placed.current || rt.reduced || g.position.distanceTo(v.target) > 25) {
       g.position.copy(v.target);
@@ -101,7 +124,7 @@ export function Companion({ rt }: { rt: Runtime }) {
     rt.robot.position[0] = g.position.x;
     rt.robot.position[1] = g.position.y;
     rt.robot.position[2] = g.position.z;
-    thrust.current = rt.reduced ? 0 : Math.min(1, 0.35 + v.vel.length() * 0.25);
+    thrust.current = rt.reduced || standing ? 0 : Math.min(1, 0.35 + v.vel.length() * 0.25);
 
     const look = face.current ?? camera.position;
     g.lookAt(look.x, g.position.y, look.z);
@@ -137,7 +160,7 @@ export function Companion({ rt }: { rt: Runtime }) {
   }, -1);
 
   return (
-    <group ref={root} scale={SIZE}>
+    <group ref={root}>
       <pointLight position={[-0.5, 0.6, 1.1]} color="#ffe2c4" intensity={0.7} distance={3} decay={2} />
       {ready && <MouthTracker root={root} />}
       {ready && (

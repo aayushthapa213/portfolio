@@ -5,6 +5,7 @@ import type { PerspectiveCamera} from 'three';
 import { MathUtils, Matrix4, Quaternion, Raycaster, Vector3, type Object3D } from 'three';
 import { PITCH_LIMIT, TURN_SPEED, drive, nearestAngle } from '../controls.ts';
 import { cameraLift, slide, yawToward } from '../nav.ts';
+import { openingWeight } from '../gateView.ts';
 import { endWalk, ui, type Runtime } from '../runtime.ts';
 
 const EYE = 1.6;
@@ -137,7 +138,8 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
     b.pitch += (v.pitch - b.pitch) * k;
 
     const drift = !rt.reduced && b.still > 1 ? Math.sin(clock.elapsedTime * 1.26) * 0.006 : 0;
-    t.eyePos.set(v.x, v.y + EYE + drift, v.z);
+    const back = rt.opening.pullBack * openingWeight(rt.opening.spawn, v);
+    t.eyePos.set(v.x + Math.sin(b.yaw) * back, v.y + EYE + drift, v.z + Math.cos(b.yaw) * back);
     t.eyeQuat.setFromEuler(camera.rotation.set(b.pitch, b.yaw, 0, 'YXZ'));
 
     if (b.shotId !== rt.shotId) {

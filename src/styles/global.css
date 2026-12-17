@@ -260,6 +260,8 @@
     @apply font-display;
     font-size: var(--text-display);
     line-height: 0.86;
+    /* Set tighter than its descenders: room for the p before the subtitle, at every size. */
+    padding-bottom: 0.16em;
     letter-spacing: -0.025em;
     font-weight: 620;
     text-shadow: 0 4px 34px rgb(var(--hero-umber) / 0.7);

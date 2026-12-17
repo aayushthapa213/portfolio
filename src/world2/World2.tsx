@@ -17,6 +17,7 @@ import { Hud } from './Hud.tsx';
 import { createRuntime, ui, useUi, type Runtime } from './runtime.ts';
 import { Atmosphere } from './scene/Atmosphere.tsx';
 import { Companion } from './scene/Companion.tsx';
+import { GateDressing } from './scene/GateDressing.tsx';
 import { Marker } from './scene/Marker.tsx';
 import { Player } from './scene/Player.tsx';
 import { Range } from './scene/Range.tsx';
@@ -258,6 +259,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
         <Suspense fallback={null}>
           {content && <WorldContent api={session.api} />}
         </Suspense>
+        {content && <GateDressing rt={rt} />}
         <Suspense fallback={null}>{effects?.composer && <Post rt={rt} effects={effects} />}</Suspense>
         <Loop session={session} tier={tier} townReady={townReady} />
         <ContextLossGuard />
