@@ -44,6 +44,10 @@ describe('the semantic place table', () => {
     ['take me to the river bend', 'river_ghat'],
     ['show me shopit', 'bazaar'],
     ['take me back to the start', 'gate'],
+    ['take me to the swing', 'ping_ground'],
+    ['take me to the ping', 'ping_ground'],
+    ['show me the linge ping', 'ping_ground'],
+    ['jhula', 'ping_ground'],
   ])('%s -> %s', (said, area) => {
     expect(areaFor(matchIntent(said)!.go!)).toBe(area);
   });

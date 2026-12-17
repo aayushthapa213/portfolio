@@ -6,11 +6,11 @@ import { slide } from '../../src/world2/nav.ts';
 const layout = JSON.parse(readFileSync('public/models/env/town.layout.json', 'utf8')) as LayoutFile;
 
 describe('World 2 town layout', () => {
-  it('contains the seven bounded areas and navigable paths', () => {
+  it('contains the eight bounded areas and navigable paths', () => {
     expect(layout.version).toBe(1);
     expect(layout.size).toEqual([160, 120]);
     expect(layout.areas.map((area) => area.id)).toEqual([
-      'gate', 'studio_lane', 'bazaar', 'chautara', 'workshop_yard', 'river_ghat', 'hill_view',
+      'gate', 'studio_lane', 'bazaar', 'chautara', 'workshop_yard', 'river_ghat', 'hill_view', 'ping_ground',
     ]);
     expect(layout.walls.length).toBeGreaterThanOrEqual(8);
     expect(layout.walls).toContainEqual([63, -60, 63, -6]);

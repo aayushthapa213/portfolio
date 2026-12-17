@@ -104,8 +104,8 @@ describe('click to go', () => {
 describe('quick travel', () => {
   const places = areaPlaces(town);
 
-  it('has all seven areas by their short names', () => {
-    expect(places.map((p) => p.label).sort()).toEqual(['Bazaar', 'Chautara', 'Gate', 'Hill view', 'River ghat', 'Studio lane', 'Workshop yard']);
+  it('has all eight areas by their short names', () => {
+    expect(places.map((p) => p.label).sort()).toEqual(['Bazaar', 'Chautara', 'Gate', 'Hill view', 'Ping ground', 'River ghat', 'Studio lane', 'Workshop yard']);
   });
 
   for (const place of places) {

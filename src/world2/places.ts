@@ -25,6 +25,7 @@ const AREAS: Record<AreaId, { label: string; stand: [number, number]; focus: Vec
   workshop_yard: { label: 'Workshop yard', stand: [-42, -19], focus: [-52, 1.8, -28] },
   river_ghat: { label: 'River ghat', stand: [56, -2.5], focus: [70, 0.7, 3] },
   hill_view: { label: 'Hill view', stand: [9.5, -43], focus: [7.5, 4.5, -63] },
+  ping_ground: { label: 'Ping ground', stand: [39.5, -22.4], focus: [41, 4.6, -33] },
 };
 
 /** How far in front of a board to stand. */

@@ -32,6 +32,8 @@ export const PLACES: readonly Place[] = [
   { id: 'experiments', label: 'The unmapped chamber', stop: 'chamber_0' },
   { id: 'horizon', label: 'The quiet horizon', stop: 'horizon_0' },
   { id: 'contact', label: 'The meeting place', stop: 'finale_0' },
+  // Village only; the first world has no swing and shows its horizon.
+  { id: 'ping', label: 'The ping', stop: 'horizon_0' },
 ];
 
 export const PLACE_IDS: readonly string[] = PLACES.map((p) => p.id);
