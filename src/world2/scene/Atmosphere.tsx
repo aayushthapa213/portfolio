@@ -1,12 +1,16 @@
 /** Sky, sun, fog and fill light, all drawn from the colour script and blended when a chapter changes it. No downloads. */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BackSide, Color, Fog, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Mesh, Vector3, type DirectionalLight, type Group } from 'three';
+import { BackSide, Color, Fog, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Mesh, Vector3, type DirectionalLight, type Group, type InstancedMesh, type Material, type SkinnedMesh } from 'three';
 import type { Tier } from '../contracts.ts';
 import { blendLook, type Look } from '../look.ts';
 import type { Runtime } from '../runtime.ts';
 
 const WHITE = new Color('#ffffff');
+/** The middle of the gate set: what the shadow map covers. */
+const SHADOWED = new Vector3(2, 0, 43);
+/** Ground that only takes shadows; letting it cast them would stripe it with its own. */
+const FLAT = /meadow|path|flagstone|terraced|water|river|glass/;
 
 function skyMaterial() {
   return new ShaderMaterial({
@@ -63,7 +67,8 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
     (u.horizon!.value as Color).set(look.horizon);
     (u.sun!.value as Color).set(look.sun);
     const e = (look.sunElevation * Math.PI) / 180;
-    (u.sunDir!.value as Vector3).set(-Math.cos(e), Math.sin(e), 0.25).normalize();
+    // Low in the south-west: it lights the walls that face the gate road and lays the shadows long across it.
+    (u.sunDir!.value as Vector3).set(-0.76 * Math.cos(e), Math.sin(e), 0.65 * Math.cos(e)).normalize();
     // Haze takes the light gold of the horizon and starts well out, so the near village keeps its contrast.
     fog.color.set(look.horizon).lerp(WHITE, 0.12);
     // Far enough that the terraced hills stay green; phones haze them a little sooner.
@@ -72,9 +77,13 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
     const light = sun.current;
     if (light) {
       light.color.set(look.sun);
-      light.position.copy(u.sunDir!.value as Vector3).multiplyScalar(60);
+      light.position.copy(u.sunDir!.value as Vector3).multiplyScalar(70);
       // A lamp at the horizon lights nothing that faces up; keep enough height to model the ground.
-      light.position.y = Math.max(light.position.y, 30);
+      light.position.y = Math.max(light.position.y, 24);
+      light.position.add(SHADOWED);
+      light.target.position.copy(SHADOWED);
+      light.target.updateMatrixWorld();
+      gl.shadowMap.needsUpdate = true;
     }
   }
 
@@ -100,6 +109,32 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
   }, [scene, gl, fog, material]);
   useEffect(() => () => material.dispose(), [material]);
 
+  // Desktop only, and drawn once: nothing that casts here moves. It is drawn again when something new has arrived.
+  const casters = useRef(0);
+  useEffect(() => {
+    if (tier !== 2) return;
+    gl.shadowMap.enabled = true;
+    gl.shadowMap.autoUpdate = false;
+    sun.current?.shadow.camera.updateProjectionMatrix();
+    const timer = window.setInterval(() => {
+      let n = 0;
+      scene.traverse((o) => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh || (mesh as unknown as SkinnedMesh).isSkinnedMesh || mesh.material === material) return;
+        n++;
+        const name = (mesh.material as Material).name ?? '';
+        mesh.receiveShadow = true;
+        mesh.castShadow = mesh.userData.cast ?? (name !== '' && !FLAT.test(name) && !(mesh as InstancedMesh).isInstancedMesh);
+      });
+      if (n !== casters.current) gl.shadowMap.needsUpdate = true;
+      casters.current = n;
+    }, 500);
+    return () => {
+      window.clearInterval(timer);
+      gl.shadowMap.enabled = false;
+    };
+  }, [tier, gl, scene, material]);
+
   useFrame(({ camera }, delta) => {
     dome.current?.position.copy(camera.position);
     const b = blend.current;
@@ -121,8 +156,22 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
           <sphereGeometry args={[70, 24, 16]} />
         </mesh>
       </group>
-      <directionalLight ref={sun} intensity={4.2} position={[-55, 20, 14]} />
-      <hemisphereLight args={['#cfdff2', '#3f2714', 0.75]} />
+      <directionalLight
+        ref={sun}
+        intensity={5.6}
+        castShadow={tier === 2}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-34}
+        shadow-camera-right={34}
+        shadow-camera-top={26}
+        shadow-camera-bottom={-26}
+        shadow-camera-near={10}
+        shadow-camera-far={150}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.05}
+        shadow-radius={5}
+      />
+      <hemisphereLight args={['#cfdff2', '#4a3418', 0.85]} />
     </>
   );
 }

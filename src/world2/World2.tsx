@@ -258,7 +258,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
         <Suspense fallback={null}>
           {content && <WorldContent api={session.api} />}
         </Suspense>
-        {content && <GateDressing rt={rt} />}
+        {content && <GateDressing rt={rt} tier={tier} />}
         <Suspense fallback={null}>{effects?.composer && <Post rt={rt} effects={effects} />}</Suspense>
         <Loop session={session} tier={tier} townReady={townReady} />
         <ContextLossGuard />

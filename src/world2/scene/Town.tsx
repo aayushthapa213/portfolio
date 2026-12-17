@@ -10,6 +10,7 @@ import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useState, typ
 import { DoubleSide, HalfFloatType, WebGLRenderTarget, type Camera, type InstancedMesh, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
 import type { Tier } from '../contracts.ts';
 import { ui, useUi, type Runtime } from '../runtime.ts';
+import { dressSurfaces } from './surfaces.ts';
 
 export const townUrl = (tier: Tier) => `${import.meta.env.BASE_URL}models/env/town${tier === 1 ? '@1024' : ''}.glb`;
 
@@ -47,6 +48,7 @@ function Model({ rt, url, onReady }: { rt: Runtime; url: string; onReady: () => 
   const vegetation = useUi((s) => s.effects?.vegetation ?? 1);
   useEffect(() => {
     let live = true;
+    dressSurfaces(scene);
     void precompile(gl, scene, camera, root).then(() => live && setCompiled(scene));
     return () => {
       live = false;
