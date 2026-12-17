@@ -21,9 +21,9 @@ const AREAS: Record<AreaId, { label: string; stand: [number, number]; focus: Vec
   gate: { label: 'Gate', stand: [2, 56], focus: [2, 2, 39] },
   studio_lane: { label: 'Studio lane', stand: [-40.5, 19.6], focus: [-52, 1.8, 18] },
   bazaar: { label: 'Bazaar', stand: [0, 30], focus: [0, 2, 15] },
-  chautara: { label: 'Chautara', stand: [-4.8, 1.2], focus: [8, 3, -4] },
+  chautara: { label: 'Chautara', stand: [-4.6, -4.6], focus: [8, 3, -4] },
   workshop_yard: { label: 'Workshop yard', stand: [-42, -19], focus: [-52, 1.8, -28] },
-  river_ghat: { label: 'River ghat', stand: [54.5, -5], focus: [58, 1.4, -15] },
+  river_ghat: { label: 'River ghat', stand: [56, -2.5], focus: [70, 0.7, 3] },
   hill_view: { label: 'Hill view', stand: [3.6, -39.8], focus: [0, 2.4, -53] },
 };
 

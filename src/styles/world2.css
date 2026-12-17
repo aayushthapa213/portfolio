@@ -399,6 +399,7 @@ body:has(.w2-hud[data-letterbox='true']) .aj-launch {
 
 .w2-map-field {
   position: relative;
+  isolation: isolate;
   width: 100%;
 }
 
@@ -423,6 +424,11 @@ body:has(.w2-hud[data-letterbox='true']) .aj-launch {
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.w2-map-field svg.w2-map-over {
+  z-index: 1;
+  pointer-events: none;
 }
 
 .w2-map-you {

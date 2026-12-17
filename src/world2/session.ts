@@ -45,9 +45,12 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
   let subject: Vec3 | null = null;
   /** The quick travel or walk the visitor last asked for. Anything newer, or taking the controls, ends it. */
   let trip: AbortController | null = null;
+  /** The line a board is saying. Leaving the board, or opening another, stops it. */
+  let boardTalk: AbortController | null = null;
 
   function newTrip(): AbortSignal {
     trip?.abort();
+    boardTalk?.abort();
     trip = new AbortController();
     return AbortSignal.any([trip.signal, life.signal]);
   }
@@ -172,7 +175,9 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
 
   function openBoard(board: BoardContent) {
     openCard({ title: board.title, line: board.line, link: board.link });
-    if (board.talk && board.line) void say('robot', board.line, undefined, false, life.signal).catch(() => {});
+    boardTalk?.abort();
+    boardTalk = new AbortController();
+    if (board.talk && board.line) void say('robot', board.line, undefined, false, AbortSignal.any([boardTalk.signal, life.signal])).catch(() => {});
   }
 
   const director = createDirector({

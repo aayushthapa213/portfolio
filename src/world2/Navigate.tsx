@@ -164,6 +164,9 @@ export function MiniMap({ rt, session, wide }: { rt: Runtime; session: Session; 
           {rt.layout.paths.map((path) => (
             <polyline key={path.id} className="w2-map-path" points={path.points.map((p) => `${p[0]},${p[2]}`).join(' ')} />
           ))}
+        </svg>
+        {/* The visitor, over the dots and their labels. */}
+        <svg className="w2-map-over" viewBox={`${-w / 2} ${-d / 2} ${w} ${d}`} aria-hidden="true">
           <g ref={arrow}>
             <path className="w2-map-you" d="M0 -6.5 L4.8 5 L0 2.4 L-4.8 5 Z" />
           </g>
