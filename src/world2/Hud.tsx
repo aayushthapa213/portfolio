@@ -3,11 +3,13 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useCaption } from '../stores/captionStore.ts';
 import { useBubble } from '../features/bubble/bubbleStore.ts';
 import { audio } from './audio/index.ts';
+import { Icon } from './Icon.tsx';
 import { ControlsHint, GoBar, GoList, MiniMap, WIDE, useMedia } from './Navigate.tsx';
 import type { BoardContent, Chapter } from './contracts.ts';
 import { ui, useUi, type Runtime } from './runtime.ts';
 import type { Session } from './session.ts';
 
+const MapPanel = lazy(() => import('./MapPanel.tsx'));
 const ReplyBubble = lazy(() => import('../features/bubble/ReplyBubble.tsx').then((m) => ({ default: m.ReplyBubble })));
 
 /** The talk bar brings its own speech bubble; until it is open, the world shows the robot's lines itself. */
@@ -63,6 +65,7 @@ function SoundButton() {
         setMuted(!muted);
       }}
     >
+      <Icon name={muted ? 'muted' : 'sound'} />
       {muted ? 'Sound off' : 'Sound on'}
     </button>
   );
@@ -163,20 +166,24 @@ function Controls({ rt, session, chapters, boards, wide }: { rt: Runtime; sessio
         <button
           type="button"
           className="btn hud-btn"
-          aria-pressed={map}
+          aria-haspopup="dialog"
+          aria-expanded={map}
           onClick={() => {
             setList(null);
             ui.setState({ map: !map });
           }}
         >
+          <Icon name="map" />
           Map
         </button>
         {!wide && (
           <button type="button" className="btn hud-btn" aria-expanded={list === 'go'} aria-controls="w2-list" onClick={toggle('go')}>
+            <Icon name="pin" />
             Go to
           </button>
         )}
         <button type="button" className="btn hud-btn" aria-expanded={list === 'chapters'} aria-controls="w2-list" onClick={toggle('chapters')}>
+          <Icon name="book" />
           Chapters
         </button>
         <button
@@ -189,6 +196,7 @@ function Controls({ rt, session, chapters, boards, wide }: { rt: Runtime; sessio
             void session.guideMe();
           }}
         >
+          <Icon name="spark" />
           {guiding ? 'Guiding' : 'Guide me'}
         </button>
       </div>
@@ -206,12 +214,8 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
   const wide = useMedia(WIDE);
   const touch = useMedia('(pointer: coarse)');
   const map = useUi((s) => s.map);
-  // The map starts open where there is room for it.
-  useEffect(() => {
-    ui.setState({ map: matchMedia(WIDE).matches });
-  }, []);
   return (
-    <div className="w2-hud" data-letterbox={playing !== null}>
+    <div className="w2-hud" data-letterbox={playing !== null} data-tier={tier}>
       {(tier === 1 || !effects?.composer) && <div className="w2-vignette" aria-hidden="true" />}
       <div id="w2-chevron" className="w2-chevron" aria-hidden="true" />
       <div className="w2-bar w2-bar-top" aria-hidden="true" />
@@ -238,8 +242,13 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
           <Joystick rt={rt} />
           <Controls rt={rt} session={session} chapters={chapters} boards={boards} wide={wide} />
           {wide && <GoBar rt={rt} session={session} boards={boards} />}
-          <MiniMap rt={rt} session={session} wide={wide} />
-          {(wide || !map) && <ControlsHint touch={touch} />}
+          {wide && !map && <MiniMap rt={rt} session={session} />}
+          {!map && <ControlsHint touch={touch} />}
+          {map && (
+            <Suspense fallback={null}>
+              <MapPanel rt={rt} session={session} boards={boards} />
+            </Suspense>
+          )}
           <InfoCard />
         </>
       )}

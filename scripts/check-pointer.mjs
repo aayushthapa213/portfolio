@@ -367,38 +367,79 @@ async function checkWorld2({ send, evaluate, vp }) {
   await tap('Got it');
   report(await soon(`!document.querySelector('[data-w2-hint]') && localStorage.getItem('fa:world2:hint') === 'done'`), 'Got it dismisses the hint and remembers');
 
-  // The mini-map: open from the start on desktop, behind the Map button on a phone, and M toggles it.
-  const map = `document.querySelector('.w2-map')`;
-  report(await soon(vp.mobile ? `!${map}` : `!!${map}`), vp.mobile ? 'the map starts closed on a phone' : 'the map starts open on desktop');
-  if (!vp.mobile) {
-    await tap('Map');
-    report(await soon(`!${map}`), 'Map closes it');
-  }
-  await tap('Map');
-  report(await soon(`!!${map}`), 'Map opens it');
+  // The mini-map card is on screen on desktop only. The big map opens from the Map pill, from M and from the card.
+  const map = `document.querySelector('.w2-atlas')`;
+  report(await soon(vp.mobile ? `!document.querySelector('.w2-map')` : `!!document.querySelector('.w2-map')`), vp.mobile ? 'the mini-map is put away on a phone' : 'the mini-map is on screen on desktop');
+  report(await evaluate(`!${map}`), 'the big map starts closed');
   const key = async (key, code, vk) => {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
-    await sleep(250);
+    await sleep(350);
   };
-  await key('m', 'KeyM', 77);
-  report(await soon(`!${map}`), 'M closes the map');
+  await tap('Map');
+  report(await soon(`!!${map}`), 'Map opens the big map');
+  report(await soon(`document.activeElement?.matches('.w2-pin[aria-pressed="true"]')`), 'with the focus on the selected pin');
+  let trapped = true;
+  for (let i = 0; i < 16; i++) {
+    await key('Tab', 'Tab', 9);
+    trapped &&= await evaluate(`!!document.activeElement?.closest('.w2-atlas-panel')`);
+  }
+  report(trapped, 'Tab stays inside the map');
+  await shot('map');
+  await key('Escape', 'Escape', 27);
+  report(await soon(`!${map}`), 'Esc closes it');
+  report(await soon(`document.activeElement?.textContent.trim() === 'Map'`, 2000), 'and gives the focus back to the Map pill');
+  report(await evaluate(`location.hash.startsWith('#journey')`), 'and does not leave the village');
   await key('m', 'KeyM', 77);
   report(await soon(`!!${map}`), 'M opens the map');
-  const dot = await evaluate(`(() => {
-    const el = document.querySelector('.w2-map-dot[aria-label="Go to Bazaar"]');
+  await key('m', 'KeyM', 77);
+  report(await soon(`!${map}`), 'M closes the map');
+  await tap('Map');
+  await tap('Esc / Close');
+  report(await soon(`!${map}`), 'Esc / Close closes it');
+  if (!vp.mobile) {
+    const card = await evaluate(`(() => {
+      const el = document.querySelector('.w2-map-title'), r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return { x, y, ok: document.elementFromPoint(x, y) === el };
+    })()`);
+    report(card.ok, 'the mini-map title is on top at its centre');
+    await press(card.x, card.y);
+    report(await soon(`!!${map}`), 'the mini-map card opens the big map');
+    await tap('Map open');
+    report(await soon(`!${map}`), 'Map open closes it');
+  }
+  await tap('Map');
+  await sleep(500);
+  const pin = await evaluate(`(() => {
+    const el = document.querySelector('.w2-pin[aria-label^="Bazaar."]');
     if (!el) return null;
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const top = document.elementFromPoint(x, y);
     return { x, y, size: r.width, ok: !!top && (top === el || el.contains(top)) };
   })()`);
-  if (report(dot?.ok && dot.size >= (vp.mobile ? 43.5 : 24), 'the Bazaar dot on the map is on top and big enough to hit')) {
-    await press(dot.x, dot.y);
-    report(await soon(`Math.hypot(window.__w2.visitor.x, window.__w2.visitor.z + 9) < 1`, 5000), 'and travels to the Bazaar');
+  if (report(pin?.ok && pin.size >= 43.5, 'the Bazaar pin is on top at its centre and 44 px')) {
+    await press(pin.x, pin.y);
+    report(await soon(`document.querySelector('.w2-pin[aria-pressed="true"] b')?.textContent === 'Bazaar'`), 'a press selects it and shows its name');
+    await tap('Fast travel to selected');
+    report(await soon(`Math.hypot(window.__w2.visitor.x, window.__w2.visitor.z + 9) < 1`, 5000), 'and the amber button travels to the Bazaar');
+    report(await soon(`!${map}`), 'and the map closes');
   }
-  if (vp.mobile) report(await soon(`!${map}`), 'and the map folds away');
   await sleep(900);
+  await evaluate('Object.assign(window.__w2.visitor, { x: 0, z: 10, yaw: 0, pitch: 0 })');
+  await tap('Map');
+  await sleep(500);
+  const far = await evaluate(`(() => {
+    const el = document.querySelector('.w2-pin[aria-label^="Gate."]');
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  })()`);
+  await press(far.x, far.y);
+  await tap('Let Aayush Jr. guide me');
+  report(await soon(`!${map} && window.__w2.walk.length > 0`, 4000), 'the second button starts a walk to the selected place');
+  await evaluate('window.__w2.walk = []');
+  await sleep(600);
 
   // Go to: a bar on desktop, a button and list on a phone. Both quick-travel.
   if (vp.mobile) {

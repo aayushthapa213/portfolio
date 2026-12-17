@@ -18,7 +18,7 @@ export interface Look {
 }
 
 export const LOOKS: Record<ChapterId, Look> = {
-  c1_finding: { sunElevation: 20, sun: '#ffd59a', skyTop: '#9cc4e4', horizon: '#f8dcb0', fog: '#f1d6ae', fogFar: 130, lift: [0, 0, 0], gain: [1.02, 1, 0.97], saturation: 1, bloom: 0.35 },
+  c1_finding: { sunElevation: 20, sun: '#ffe0ab', skyTop: '#6fa3d8', horizon: '#e9e4d2', fog: '#e4dfcb', fogFar: 130, lift: [0, 0, 0], gain: [1.02, 1, 0.97], saturation: 1, bloom: 0.35 },
   c2_stories: { sunElevation: 15, sun: '#ffc98a', skyTop: '#a9c3d8', horizon: '#f6cf9c', fog: '#ecc99a', fogFar: 110, lift: [0, 0.005, 0.015], gain: [1.05, 1, 0.92], saturation: 0.98, bloom: 0.35 },
   c3_code: { sunElevation: 12, sun: '#ffc27a', skyTop: '#a8c0d4', horizon: '#f7c98e', fog: '#f0c995', fogFar: 120, lift: [-0.01, -0.005, 0], gain: [1.04, 1.01, 0.95], saturation: 1.04, bloom: 0.35 },
   c4_pipal: { sunElevation: 8, sun: '#ffb365', skyTop: '#b9b9c4', horizon: '#f8b97c', fog: '#f3c08a', fogFar: 110, lift: [0.01, 0.005, -0.01], gain: [1.07, 1, 0.9], saturation: 1.1, bloom: 0.42 },

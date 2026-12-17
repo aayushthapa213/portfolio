@@ -6,7 +6,7 @@ import { areaFor, PLACE_TABLE } from '../data/worldBridge.ts';
 import { bubbleStore } from '../features/bubble/bubbleStore.ts';
 import { captionStore } from '../stores/captionStore.ts';
 import { setWorldPlace } from '../utils/nav.ts';
-import { audio } from './audio/index.ts';
+import { audio, chautaraSong } from './audio/index.ts';
 import type { AreaId, BoardContent, Chapter, LayoutFile, RobotCue, Vec3, WorldApi } from './contracts.ts';
 import { createDirector, guideStops, readingMs, wait } from './director.ts';
 import { LOOKS, SCORES } from './look.ts';
@@ -31,6 +31,12 @@ const SUBJECTS: Record<number, [string, number]> = {
   5: ['chautara_tree', 4],
 };
 const FAR = 40;
+
+/** How much of the chautara's song is heard from this far (m) from the pipal: all of it under the tree, none past the square. */
+export function songNear(distance: number): number {
+  const t = Math.min(1, Math.max(0, (24 - distance) / 15));
+  return t * t * (3 - 2 * t);
+}
 
 export function createSession(rt: Runtime, chapters: readonly Chapter[], boards: readonly BoardContent[], tier: 1 | 2) {
   const life = new AbortController();
@@ -318,6 +324,8 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     /** Called a few times a second: entering an area, and walking into an unseen chapter. */
     tick() {
       const v = rt.visitor;
+      const pipal = anchorOf(rt, 'chautara_tree')?.position;
+      chautaraSong(pipal ? songNear(Math.hypot(pipal[0] - v.x, pipal[2] - v.z)) : 0);
       const here = areaAt(rt.layout, v.x, v.z);
       if (here && here !== area) {
         area = here;
@@ -342,6 +350,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       window.clearTimeout(noteTimer);
       endWalk(rt);
       audio.score(null);
+      chautaraSong(0);
       captionStore.getState().clear();
       bubbleStore.getState().clear();
       ui.setState({ chapter: null, card: null, guiding: false, ready: false, note: null, fade: false, effects: null, map: false });
