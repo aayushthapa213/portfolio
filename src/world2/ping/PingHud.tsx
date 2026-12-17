@@ -2,7 +2,7 @@
 import './ping.css';
 import { useEffect, useRef, useState } from 'react';
 import { audio } from '../audio/index.ts';
-import { useUi, type Runtime } from '../runtime.ts';
+import { ui, useUi, type Runtime } from '../runtime.ts';
 import { getOff, getOn, ping, usePing } from './store.ts';
 
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input,textarea,select,[contenteditable=true],.aj-talk') !== null;
@@ -13,7 +13,8 @@ function useKeys(rt: Runtime) {
     const down = new Set<string>();
     const onDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
-      const { near, riding } = ping.getState();
+      const { near } = ping.getState();
+      const { riding } = ui.getState();
       let mine = false;
       if (riding) {
         if (PUMP_KEYS.includes(e.code)) {
@@ -96,7 +97,7 @@ function PumpButton() {
 export function PingHud({ rt }: { rt: Runtime }) {
   useKeys(rt);
   const near = usePing((s) => s.near);
-  const riding = usePing((s) => s.riding);
+  const riding = useUi((s) => s.riding);
   const view = usePing((s) => s.view);
   const height = usePing((s) => s.height);
   const busy = useUi((s) => s.chapter !== null || s.fade || s.card !== null);

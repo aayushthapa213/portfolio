@@ -85,7 +85,3 @@
     white-space: normal;
   }
 }
-/* On the ping, its own controls are the only ones along the bottom. */
-.w2:has([data-ping-riding]) :is(.w2-controls, .w2-go, .w2-stick, .w2-map, [data-w2-hint], .aj-bubble) {
-  display: none;
-}

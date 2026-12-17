@@ -206,6 +206,7 @@ function Controls({ rt, session, chapters, boards, wide }: { rt: Runtime; sessio
 
 export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; session: Session; chapters: readonly Chapter[]; boards: readonly BoardContent[]; tier: 1 | 2 }) {
   const playing = useUi((s) => s.chapter);
+  const riding = useUi((s) => s.riding);
   const note = useUi((s) => s.note);
   const fade = useUi((s) => s.fade);
   const effects = useUi((s) => s.effects);
@@ -215,7 +216,7 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
   const touch = useMedia('(pointer: coarse)');
   const map = useUi((s) => s.map);
   return (
-    <div className="w2-hud" data-letterbox={playing !== null} data-tier={tier}>
+    <div className="w2-hud" data-letterbox={playing !== null} data-riding={riding} data-tier={tier}>
       {(tier === 1 || !effects?.composer) && <div className="w2-vignette" aria-hidden="true" />}
       <div id="w2-chevron" className="w2-chevron" aria-hidden="true" />
       <div className="w2-bar w2-bar-top" aria-hidden="true" />
@@ -237,7 +238,7 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
           </button>
           <SoundButton />
         </div>
-      ) : (
+      ) : riding ? null : (
         <>
           <Joystick rt={rt} />
           <Controls rt={rt} session={session} chapters={chapters} boards={boards} wide={wide} />
@@ -255,7 +256,7 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
       <p className="w2-note hud-hint" role="status" data-shown={note !== null}>
         {note}
       </p>
-      {!chatOpen && speaking && (
+      {!chatOpen && speaking && !riding && (
         <Suspense fallback={null}>
           <ReplyBubble />
         </Suspense>

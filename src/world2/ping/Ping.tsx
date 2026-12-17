@@ -206,7 +206,8 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
       loaded.you.dispose();
       loaded.leaves.geometry.dispose();
       loaded.leaves.dispose();
-      ping.setState({ near: false, riding: false, pump: false, height: 0 });
+      getOff();
+      ping.setState({ near: false });
     };
   }, [loaded, anchor, rt]);
 
@@ -228,24 +229,22 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
     loaded.root.visible = far < HIDE;
     loaded.time.value = rt.reduced ? 0 : s.t;
 
-    let store = ping.getState();
+    const store = ping.getState();
     const { chapter, fade } = ui.getState();
-    // A chapter, or being taken somewhere else, ends the ride.
-    if (store.riding && (chapter || fade)) {
+    // A chapter, or being taken somewhere else, ends the ride, and the visitor is not put down beside the ping.
+    if (ui.getState().riding && (chapter || fade)) {
       getOff();
       s.riding = false;
-      rt.riding = false;
-      store = ping.getState();
     }
+    const riding = ui.getState().riding;
     const distance = Math.hypot(v.x - cx, v.z - cz);
     const near = !chapter && distance < REACH;
     if (near !== store.near) ping.setState({ near });
 
-    if (store.riding !== s.riding) {
-      s.riding = store.riding;
-      rt.riding = store.riding;
+    if (riding !== s.riding) {
+      s.riding = riding;
       s.blend = rt.reduced ? 1 : 0;
-      if (store.riding) {
+      if (riding) {
         session.takeOver();
         s.swing = atRest();
         rt.walk = [];
@@ -388,7 +387,7 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
       position={anchor.position}
       onClick={(e: { stopPropagation(): void; delta: number }) => {
         e.stopPropagation();
-        if (e.delta > 6 || ping.getState().riding) return;
+        if (e.delta > 6 || ui.getState().riding) return;
         // Picking the ping gets on it from close by, and walks over to it from further off.
         if (ping.getState().near) getOn();
         else session.walkTo([anchor.position[0] + OFF[0], anchor.position[1], anchor.position[2] + OFF[1]]);

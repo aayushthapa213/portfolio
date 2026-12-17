@@ -523,9 +523,13 @@ async function checkWorld2({ send, evaluate, vp }) {
   if (report(await soon(`!!document.querySelector('.w2-ping-ride')`, 20000), 'walking up to the ping offers a ride')) {
     await sleep(600);
     await tap('Ride the ping');
-    if (report(await soon('window.__w2.riding === true', 3000), 'and Ride the ping gets on')) {
+    if (report(await soon(`document.querySelector(".w2-hud")?.dataset.riding === 'true'`, 3000), 'and Ride the ping gets on')) {
       await sleep(900);
       await shot('ping-riding');
+      const roam = `document.querySelectorAll('.w2-controls, .w2-go, .w2-stick, .w2-map, [data-w2-hint]').length`;
+      report(await evaluate(`${roam} === 0`), 'the HUD puts its roam controls away for the ride');
+      await key('m', 'KeyM', 77);
+      report(await evaluate(`!document.querySelector('.w2-atlas')`), 'and M does not open the map on the ride');
       const p = await evaluate(`(() => {
         const el = document.querySelector('.w2-ping-pump');
         const r = el.getBoundingClientRect();
@@ -545,13 +549,14 @@ async function checkWorld2({ send, evaluate, vp }) {
         await sleep(300);
       }
       await tap('Get off');
-      report(await soon('window.__w2.riding === false && Math.hypot(window.__w2.visitor.x - 3.3, window.__w2.visitor.z + 47.4) < 0.6', 4000), 'Get off stands the visitor beside the ping');
+      report(await soon(`document.querySelector(".w2-hud")?.dataset.riding === 'false' && Math.hypot(window.__w2.visitor.x - 3.3, window.__w2.visitor.z + 47.4) < 0.6`, 4000), 'Get off stands the visitor beside the ping');
       report(await soon(`!!document.querySelector('.w2-ping-ride')`, 4000), 'and the ping is theirs to ride again');
+      report(await evaluate(`!!document.querySelector('.w2-controls') && !!document.querySelector('.w2-stick')`), 'and the roam controls are back');
       if (!vp.mobile) {
         await key('e', 'KeyE', 69);
-        report(await soon('window.__w2.riding === true', 3000), 'E gets on');
+        report(await soon(`document.querySelector(".w2-hud")?.dataset.riding === 'true'`, 3000), 'E gets on');
         await key('Escape', 'Escape', 27);
-        report(await soon(`window.__w2.riding === false && !!document.querySelector('[data-stage]')`, 3000), 'Esc gets off and does not leave the village');
+        report(await soon(`document.querySelector(".w2-hud")?.dataset.riding === 'false' && !!document.querySelector('[data-stage]')`, 3000), 'Esc gets off and does not leave the village');
       }
     }
   }

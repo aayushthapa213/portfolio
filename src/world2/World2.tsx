@@ -103,7 +103,7 @@ function makeTapToWalk(rt: Runtime, session: () => Session, view: { camera: Came
   const ndc = new Vector2();
   const hit = new Vector3();
   return (clientX: number, clientY: number, canvas: HTMLCanvasElement) => {
-    if (!view.camera || ui.getState().chapter || rt.riding) return;
+    if (!view.camera || ui.getState().chapter || ui.getState().riding) return;
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), view.camera);
     const ground = rt.ground as Object3D | null;
@@ -165,7 +165,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
       // Walking keys work while a HUD button or the info card has the focus, or they would go dead after every click.
       if (e.target instanceof HTMLElement && e.target.closest('[role=dialog]:not(.w2-card)')) return;
       if (e.code === 'KeyM') {
-        if (!e.repeat && !ui.getState().chapter) ui.setState({ map: !ui.getState().map });
+        if (!e.repeat && !ui.getState().chapter && !ui.getState().riding) ui.setState({ map: !ui.getState().map });
         return;
       }
       rt.input.keys.add(e.code);
