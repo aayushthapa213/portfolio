@@ -84,6 +84,8 @@ function build(files: { scene: Object3D }[], tier: Tier): Loaded {
   root.add(swing);
   root.updateMatrixWorld(true);
   swing.attach(model.scene.getObjectByName('PING_swing')!);
+  // The village draws its shadow map once, so nothing that moves may cast into it.
+  swing.traverse((o) => void (o.userData.cast = false));
   const card = model.scene.getObjectByName('PING_leaf') as Mesh;
   const sprays = JSON.parse(card.userData.leaves as string) as [number, number, number, number, number][];
   const material = card.material as MeshStandardMaterial;
@@ -127,6 +129,8 @@ function build(files: { scene: Object3D }[], tier: Tier): Loaded {
     const mesh = o as Mesh;
     if (!mesh.isMesh) return;
     mesh.raycast = () => {};
+    // See-through at its edges, and flat on the ground: it takes shadows and casts none.
+    mesh.userData.cast = false;
     const mat = mesh.material as MeshStandardMaterial;
     mat.depthWrite = false;
     mat.polygonOffset = true;
