@@ -80,3 +80,5 @@ Machapuchare (28.20 to 28.75 N, 83.55 to 84.30 E).
   the tiles are built from SRTM. Attribution: Mapzen; SRTM terrain data courtesy of the U.S. Geological Survey.
 - Changes: survey spikes removed, fine gullies added above 3,600 m, and Machapuchare's twin summit (which the survey
   smooths into one dome) restored by hand. Heights and angles are exaggerated for the view. It is scenery, not a map.
+
+The path relief at `public/world2/cobble-normal.webp` is Poly Haven `cobblestone_floor_08` (CC0 1.0), OpenGL normal map resized to 512 px and re-encoded as WebP. Source: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_08/cobblestone_floor_08_nor_gl_1k.jpg (sha256 `26bfff70b266a4e86983814c7e56a9b48daf93cd34dcdc16a5db13e4fabcfbb6`).

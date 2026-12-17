@@ -1,4 +1,5 @@
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Canvas } from './Canvas.tsx';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AgXToneMapping, DataTexture, MathUtils, MeshBasicMaterial, Ray, RepeatWrapping, SRGBColorSpace, Shape, ShapeGeometry, Vector3 } from 'three';
 import { WORLD_LANDMARK_TO_CHAT, WORLD_PLACE_TO_CHAT, worldPlaceFor } from '../data/worldBridge.ts';

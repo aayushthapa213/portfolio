@@ -4,7 +4,8 @@
  * speech card, when the loader lifts, and waves. On Enter it turns away and goes on through the village gate ahead of
  * the visitor, shrinking into the depth.
  */
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from '../Canvas.tsx';
 import { useEffect, useMemo, useRef } from 'react';
 import { MathUtils, type Group } from 'three';
 import { attitude, orbit, Plan, stepBody, thrustFor, type Body, type Waypoint } from '../robot/flight.ts';
