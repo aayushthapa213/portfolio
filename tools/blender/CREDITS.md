@@ -40,5 +40,30 @@ to the browser as source files, only baked or re-encoded derivatives inside `pub
 
 ## World 2 town
 
-	own.glb and its 1024 export use original procedural geometry authored in env_town.py and env_chautara.py. No external meshes, textures, or HDRI are bundled in the town asset. The geometric tree forms, stone chautara, buildings, paths, screens, and flags are project-authored.
+`town.glb` and `town@1024.glb` are built by `build_town.ps1` from `env_town.py` and `env_chautara.py`. Terrain, paths,
+houses, the chautara, boards and props are original geometry. External files used:
 
+Textures from Poly Haven, licence CC0 1.0 (https://polyhaven.com/license), diffuse maps only, resized and re-encoded
+as WebP inside the GLBs. `env_town.py` downloads them into `tools/blender/out/tex/` and checks the sha256.
+
+| Asset | Page | File URL | sha256 |
+| --- | --- | --- | --- |
+| leafy_grass | https://polyhaven.com/a/leafy_grass | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg | `cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a` |
+| rocky_trail | https://polyhaven.com/a/rocky_trail | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_diff_1k.jpg | `7f20d83cd4a67f9c38abf72f39f5a3749a962e90bdc156998be027b1227a5bd6` |
+| brown_mud_03 | https://polyhaven.com/a/brown_mud_03 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_diff_1k.jpg | `6da4fbd6fc5d21044dcbdbd96e098fb464ed544b42c982e72ce8ccd1d53686c5` |
+| cobblestone_floor_08 | https://polyhaven.com/a/cobblestone_floor_08 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_08/cobblestone_floor_08_diff_1k.jpg | `ec131f7a99a1e7f9df25d4725609c55a6dad1df487630685e9a66ecbf41ec33a` |
+| brick_wall_006 | https://polyhaven.com/a/brick_wall_006 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_006/brick_wall_006_diff_1k.jpg | `4af90c68ddaee080daaa41f3c3d974d47d7549fdf33014d756dd0d6d75622819` |
+| painted_plaster_wall | https://polyhaven.com/a/painted_plaster_wall | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg | `440310f05af089f2c93353167573403cbc3f805948203237b5d26431eeb9e19c` |
+| weathered_brown_planks | https://polyhaven.com/a/weathered_brown_planks | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_diff_1k.jpg | `94833feda44e025a9139f7b5723ea84e4f0258d3b54939a79e1013c133085e29` |
+| roof_slates_03 | https://polyhaven.com/a/roof_slates_03 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_03/roof_slates_03_diff_1k.jpg | `ad7caff0fae22a67c2429021129840d3d9247ec4370bafadc2c031e1693fe8a9` |
+| corrugated_iron_02 | https://polyhaven.com/a/corrugated_iron_02 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_diff_1k.jpg | `7a7b43099d015c1b08ebb175da5965caeae44b86de65a727b3fffa20a7c69a93` |
+| ganges_river_pebbles | https://polyhaven.com/a/ganges_river_pebbles | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/ganges_river_pebbles/ganges_river_pebbles_diff_1k.jpg | `8a52d8712e8fc184eee1f8fd4598f051c9d82dfa00371b1b88e1d2c7518faa56` |
+| rustic_stone_wall_02 | https://polyhaven.com/a/rustic_stone_wall_02 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rustic_stone_wall_02/rustic_stone_wall_02_diff_1k.jpg | `a091e04d73ddf7485d1b99a66d6cfe270e9ba36cdc26f98dbc17934427e43bc9` |
+| bark_brown_02 | https://polyhaven.com/a/bark_brown_02 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg | `920fa0bed0c9d78c1d530e99795113afd532d7db746de440f4a85d7c83ed0f1a` |
+
+Trees, bushes, grass tufts, rocks and the pipal's leaf-card texture are from "Stylized Nature MegaKit" (Standard) by
+Quaternius, licence CC0 1.0: https://quaternius.itch.io/stylized-nature-megakit (also https://quaternius.com).
+Download `Stylized Nature MegaKit[Standard].zip` (sha256 `298f6732b872e4cf7b30e6e7abf9641c7f6dc6b326df37ac089533ed7e3d58c9`)
+and copy its `glTF/` folder to `tools/blender/out/nature/glTF/` before building. Files used: CommonTree_3, CommonTree_5,
+Pine_1, Bush_Common, Bush_Common_Flowers, Grass_Common_Short, Grass_Common_Tall, Rock_Medium_2 and their base-colour
+textures; bark is decimated, normal maps are not used, Bush_Common takes the green leaf texture.

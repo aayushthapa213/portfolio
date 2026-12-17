@@ -28,6 +28,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LAYOUT = ROOT / 'public/models/env/town.layout.json'
 CACHE = HERE / 'out' / 'tex'
+# Quaternius "Stylized Nature MegaKit" (CC0): unzip the Standard download so that this folder holds its .gltf files.
+NATURE = HERE / 'out' / 'nature' / 'glTF'
 RNG = random.Random(713)
 LITE = False
 
@@ -63,12 +65,24 @@ def texture(asset: str, size: int):
     return image
 
 
+def nature_image(file: str, size: int):
+    path = NATURE / file
+    if not path.exists():
+        raise SystemExit(f'{path} is missing: see "World 2 town" in tools/blender/CREDITS.md for the download')
+    image = bpy.data.images.load(str(path), check_existing=True)
+    if image.size[0] != size:
+        image.scale(size, size)
+    image.pack()
+    return image
+
+
 class Mat:
-    def __init__(self, name, asset=None, tile=2.0, size=512, lite=256, color=(1, 1, 1), rough=0.92, metal=0.0, emit=0.0):
+    def __init__(self, name, asset=None, tile=2.0, size=512, lite=256, color=(1, 1, 1), rough=0.92, metal=0.0, emit=0.0,
+                 nature=None, cutout=False, tinted=True):
         self.name, self.tile = name, tile
         self.data = m = bpy.data.materials.new(name)
         m.use_nodes = True
-        m.use_backface_culling = True
+        m.use_backface_culling = not cutout
         nodes, links = m.node_tree.nodes, m.node_tree.links
         p = nodes.get('Principled BSDF')
         p.inputs['Roughness'].default_value = rough
@@ -76,11 +90,23 @@ class Mat:
         if emit:
             p.inputs['Emission Color'].default_value = (*color, 1)
             p.inputs['Emission Strength'].default_value = emit
+        self.base = color
+        tex = None
+        if asset or nature:
+            tex = nodes.new('ShaderNodeTexImage')
+            px = lite if LITE else size
+            tex.image = nature_image(nature, px) if nature else texture(asset, px)
+        if cutout:  # Round on the alpha is what makes the glTF exporter write alphaMode MASK
+            cut = nodes.new('ShaderNodeMath')
+            cut.operation = 'ROUND'
+            links.new(tex.outputs['Alpha'], cut.inputs[0])
+            links.new(cut.outputs[0], p.inputs['Alpha'])
+        if not tinted:
+            links.new(tex.outputs['Color'], p.inputs['Base Color'])
+            return
         attr = nodes.new('ShaderNodeVertexColor')
         attr.layer_name = 'Col'
-        if asset:
-            tex = nodes.new('ShaderNodeTexImage')
-            tex.image = texture(asset, lite if LITE else size)
+        if tex:
             mix = nodes.new('ShaderNodeMix')
             mix.data_type = 'RGBA'
             mix.blend_type = 'MULTIPLY'
@@ -90,7 +116,6 @@ class Mat:
             links.new(mix.outputs[2], p.inputs['Base Color'])
         else:
             links.new(attr.outputs['Color'], p.inputs['Base Color'])
-        self.base = color
 
 
 M: dict[str, Mat] = {}
@@ -113,6 +138,7 @@ def materials():
     M['metal'] = Mat('board steel', rough=0.5, metal=0.6)
     M['water'] = Mat('river water', rough=0.12, metal=0.3)
     M['glow'] = Mat('lamp glass', color=(1.0, 0.58, 0.2), emit=2.6)
+    M['leaves'] = Mat('pipal leaves', nature='Leaves_NormalTree_C.png', size=512, lite=256, cutout=True, rough=1)
 
 
 # ----------------------------------------------------------------- ground shape
@@ -166,7 +192,7 @@ class Builder:
     def __init__(self):
         self.parts: dict[str, dict] = {}
 
-    def part(self, mat):
+    def part(self, mat: str) -> dict:
         return self.parts.setdefault(mat, {'v': [], 'f': [], 'uv': [], 'c': []})
 
     def face(self, mat, points, frame=WORLD, color=(1, 1, 1), uv=None, colors=None, ao=True):
@@ -260,6 +286,8 @@ class Builder:
 
     def emit(self):
         for key, part in self.parts.items():
+            if key == 'shadow_only':
+                continue
             name = 'terrain valley' if key == 'grass' else 'static_' + M[key].name.replace(' ', '_')
             make_object(name, part, [M[key]], merge=key == 'grass')
 
@@ -344,7 +372,7 @@ def axis(lo, hi, inner, coarse, lo_in, hi_in):
 
 
 def terrain(b, bvh):
-    fine = 2.0 if LITE else 1.0
+    fine = 2.2 if LITE else 1.6
     xs = axis(-164, 164, fine, 10.25, -82, 82)
     zs = axis(-144, 144, fine, 10.25, -62, 62)
     heights = {(x, z): height(x, z) for x in xs for z in zs}
@@ -398,7 +426,6 @@ RIVER = [(river_x(z), float(z)) for z in range(-62, 63, 6)]
 
 def paths_and_river(b, bvh, layout):
     paths = {p['id']: [(q[0], q[2]) for q in p['points']] for p in layout['paths']}
-    PATHS.extend(paths.values())
     plan = [('main', 'trail', 3.6, (1.15, 1.0, 0.82)), ('studio', 'dirt', 2.9, (1.55, 1.2, 0.88)),
             ('workshop', 'dirt', 2.9, (1.5, 1.14, 0.84)), ('ghat', 'trail', 2.7, (1.08, 0.98, 0.86)),
             ('bazaar_loop', 'cobble', 3.4, (1.12, 1.02, 0.9))]
@@ -510,6 +537,204 @@ def bridge(b):
             b.box('timber', (-8.2 + i * 2.73, 0.25, side), (0.14, 0.95, 0.14), f, color=(0.7, 0.52, 0.36), ao=False)
 
 
+# ----------------------------------------------------------------- vegetation (instanced)
+
+# Source material name in the kit -> (texture, full px, lite px, alpha-tested)
+KIT = {
+    'Bark_NormalTree': ('Bark_NormalTree.png', 256, 128, False),
+    'Leaves_NormalTree': ('Leaves_NormalTree_C.png', 512, 256, True),
+    'Leaves_TwistedTree': ('Leaves_NormalTree_C.png', 512, 256, True),
+    'Leaves_Pine': ('Leaf_Pine_C.png', 512, 256, True),
+    'Grass': ('Grass.png', 256, 128, True),
+    'Rocks': ('Rocks_Diffuse.png', 256, 128, False),
+    'Flowers': ('Flowers.png', 256, 128, True),
+    'Leaves': ('Leaves.png', 256, 128, True),
+}
+KIT_MATS: dict = {}
+
+
+def prototype(file, height_m, bark_keep=1.0, drop_bark=False):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(NATURE / f'{file}.gltf'))
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    obj = bpy.context.object
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in new:
+        if o != obj and o.name in bpy.data.objects:
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.separate(type='MATERIAL')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    pieces = list(bpy.context.selected_objects)
+    kept = []
+    for piece in pieces:
+        source = piece.data.materials[piece.data.polygons[0].material_index].name.split('.')[0]
+        bark = source.startswith('Bark')
+        if bark and drop_bark:
+            bpy.data.objects.remove(piece, do_unlink=True)
+            continue
+        keep = bark_keep * (0.55 if LITE else 1)
+        if bark and keep < 1:
+            bpy.context.view_layer.objects.active = piece
+            mod = piece.modifiers.new('thin', 'DECIMATE')
+            mod.ratio = keep
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        if source not in KIT_MATS:
+            tex, size, lite, cut = KIT[source]
+            KIT_MATS[source] = Mat('kit ' + source, nature=tex, size=size, lite=lite, cutout=cut, tinted=False, rough=1)
+        piece.data.materials.clear()
+        piece.data.materials.append(KIT_MATS[source].data)
+        for poly in piece.data.polygons:
+            poly.material_index = 0
+        while piece.data.color_attributes:
+            piece.data.color_attributes.remove(piece.data.color_attributes[0])
+        kept.append(piece)
+    bpy.ops.object.select_all(action='DESELECT')
+    for piece in kept:
+        piece.select_set(True)
+    bpy.context.view_layer.objects.active = kept[0]
+    if len(kept) > 1:
+        bpy.ops.object.join()
+    obj = bpy.context.object
+    zs = [v.co.z for v in obj.data.vertices]
+    k = height_m / (max(zs) - min(zs))
+    for v in obj.data.vertices:
+        v.co.z -= min(zs)
+        v.co *= k
+    obj.name = 'PROTO_' + file
+    for coll in list(obj.users_collection):
+        coll.objects.unlink(obj)
+    return obj.data
+
+
+def clear_of(x, z, margin, layout):
+    for hx, hz, yaw, w, d, _ in HOUSES:
+        a = math.radians(yaw)
+        lx = (x - hx) * math.cos(a) - (z - hz) * math.sin(a)
+        lz = (x - hx) * math.sin(a) + (z - hz) * math.cos(a)
+        if abs(lx) < w / 2 + margin and abs(lz) < d / 2 + margin:
+            return False
+    for anchor in layout['anchors']:
+        ax, _, az = anchor['position']
+        keep = {'board': 3.6, 'chapter_cam': 3.0, 'robot_wait': 1.5}.get(anchor['kind'], 0)
+        if keep and math.hypot(x - ax, z - az) < keep + margin:
+            return False
+    if math.hypot(x - 8, z + 4) < 7.6 + margin:
+        return False
+    if -15.5 - margin < x < 17 + margin and 12 - margin < z < 32.5 + margin:
+        return False
+    return True
+
+
+def plan_vegetation(layout):
+    """[(kind, x, z, yaw, scale)], decided before the ground is shaded so that trees can cast onto it."""
+    out = []
+    rng = random.Random(29)
+
+    def scatter(kinds, count, region, margin, path_gap, scale=(0.82, 1.2), tries=40):
+        made = 0
+        for _ in range(count * tries):
+            if made >= count:
+                break
+            x, z = region(rng)
+            if abs(x - river_x(z)) < 5.6 or path_distance(x, z) < path_gap or not clear_of(x, z, margin, layout):
+                continue
+            out.append((rng.choice(kinds), x, z, rng.uniform(0, 6.283), rng.uniform(*scale)))
+            made += 1
+
+    def inside(r):
+        return r.uniform(-79, 79), r.uniform(-59, 59)
+
+    def rim(r):
+        if r.random() < 0.55:
+            return r.choice((-1, 1)) * r.uniform(56, 80), r.uniform(-58, 58)
+        return r.uniform(-79, 79), r.choice((-1, 1)) * r.uniform(42, 60)
+
+    def hills(r):
+        while True:
+            x, z = r.uniform(-150, 150), r.uniform(-130, 130)
+            if abs(x) > 84 or abs(z) > 64:
+                return x, z
+
+    scatter(['tree_a', 'tree_b'], 6 if LITE else 14, inside, 2.2, 4.5)
+    scatter(['tree_a', 'tree_b', 'pine'], 7 if LITE else 18, rim, 1.8, 4.0, (0.9, 1.35))
+    scatter(['pine_far'], 12 if LITE else 30, hills, 0, 0, (1.0, 1.9))
+    scatter(['bush', 'bush_flower'], 9 if LITE else 18, inside, 0.6, 2.6, (0.75, 1.25))
+    scatter(['rock'], 14 if LITE else 34, inside, 0.3, 2.0, (0.5, 1.5))
+
+    # Grass tufts and stones hug the path edges; boulders sit on the river banks.
+    edge = random.Random(31)
+    total = 45 if LITE else 100
+    made = 0
+    for _ in range(total * 30):
+        if made >= total:
+            break
+        pts = edge.choice(PATHS[:4])
+        i = edge.randrange(len(pts) - 1)
+        t = edge.random()
+        (ax, az), (bx, bz) = pts[i], pts[i + 1]
+        length = math.hypot(bx - ax, bz - az) or 1
+        off = edge.choice((-1, 1)) * edge.uniform(1.65, 3.6)
+        x = ax + (bx - ax) * t - (bz - az) / length * off
+        z = az + (bz - az) * t + (bx - ax) / length * off
+        if path_distance(x, z) < 1.5 or abs(x - river_x(z)) < 5 or not clear_of(x, z, 0.1, layout):
+            continue
+        kind = edge.choices(['grass', 'grass_tall', 'rock'], [6, 3, 1.3])[0]
+        out.append((kind, x, z, edge.uniform(0, 6.283), edge.uniform(0.35, 0.7) if kind == 'rock' else edge.uniform(0.8, 1.35)))
+        made += 1
+    for _ in range(10 if LITE else 26):
+        z = edge.uniform(-58, 58)
+        if -7 < z < 2:
+            continue
+        out.append(('rock', river_x(z) + edge.choice((-1, 1)) * edge.uniform(3.4, 5.8), z, edge.uniform(0, 6.283), edge.uniform(0.6, 1.9)))
+    return out
+
+
+def shade_vegetation(b, plants):
+    """Stand-in crowns for the shadow bake only; they are never exported."""
+    proxies = Builder()
+    for kind, x, z, _, scale in plants:
+        if kind.startswith(('tree', 'pine')) and kind != 'pine_far':
+            h = (7.6 if kind != 'pine' else 9.0) * scale
+            r = h * (0.30 if kind != 'pine' else 0.2)
+            proxies.lathe('paint', (x, height(x, z) + h * 0.38, z), [(r * 0.5, 0), (r, h * 0.2), (r * 0.8, h * 0.42), (0.1, h * 0.6)], 7)
+    part = proxies.part('paint')
+    target = b.part('shadow_only')
+    off = len(target['v'])
+    target['v'].extend(part['v'])
+    target['f'].extend(tuple(i + off for i in f) for f in part['f'])
+
+
+def plant(plants):
+    meshes = {
+        'tree_a': prototype('CommonTree_3', 7.6, 0.28),
+        'tree_b': prototype('CommonTree_5', 7.2, 0.26),
+        'pine': prototype('Pine_1', 9.0, 0.22),
+        'pine_far': prototype('Pine_1', 9.5, drop_bark=True),
+        'bush': prototype('Bush_Common', 1.25),
+        'bush_flower': prototype('Bush_Common_Flowers', 1.2),
+        'grass': prototype('Grass_Common_Short', 0.42),
+        'grass_tall': prototype('Grass_Common_Tall', 0.72),
+        'rock': prototype('Rock_Medium_2', 0.75),
+    }
+    for kind, x, z, yaw, scale in plants:
+        obj = bpy.data.objects.new('INSTANCE_' + kind, meshes[kind])
+        bpy.context.collection.objects.link(obj)
+        sink = 0.12 * scale if kind == 'rock' else 0.04
+        obj.location = (x, -z, height(x, z) - sink)
+        obj.rotation_euler[2] = yaw
+        obj.scale = (scale, scale, scale)
+
+
 # ----------------------------------------------------------------- assemble
 
 def main():
@@ -534,10 +759,14 @@ def main():
             board(b, anchor)
     bridge(b)
     env_chautara.add(env, b)
+    PATHS.extend([(q[0], q[2]) for q in p['points']] for p in layout['paths'])
+    plants = plan_vegetation(layout)
+    shade_vegetation(b, plants)
     shadows = b.occluder()
     terrain(b, shadows)
     paths_and_river(b, shadows, layout)
     b.emit()
+    plant(plants)
     collider()
 
     bpy.ops.object.select_all(action='SELECT')
