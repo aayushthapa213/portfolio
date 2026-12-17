@@ -1,6 +1,7 @@
 /** World 2, the cinematic story village: the site’s world. Loaded lazily; the first world is behind `?world=1`. */
 import '../styles/world2.css';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from '../experience/Canvas.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { AgXToneMapping, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3, type Camera, type Object3D } from 'three';
@@ -9,7 +10,7 @@ import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { GO_TO_EVENT, roamStore } from '../stores/roamStore.ts';
 import { parseHash } from '../utils/nav.ts';
 import { audio } from './audio/index.ts';
-import { BOARDS, CHAPTERS, WorldContent } from './content/index.ts';
+import { BOARDS, CHAPTERS } from './content/index.ts';
 import type { BoardContent, Chapter, LayoutFile, Tier } from './contracts.ts';
 import { dragLook, isDrag } from './controls.ts';
 import { createGovernor } from './governor.ts';
@@ -17,7 +18,6 @@ import { Hud } from './Hud.tsx';
 import { createRuntime, ui, useUi, type Runtime } from './runtime.ts';
 import { Atmosphere } from './scene/Atmosphere.tsx';
 import { Companion } from './scene/Companion.tsx';
-import { GateDressing } from './scene/GateDressing.tsx';
 import { Marker } from './scene/Marker.tsx';
 import { Player } from './scene/Player.tsx';
 import { Range } from './scene/Range.tsx';
@@ -47,6 +47,10 @@ interface Fixture {
   chapters?: Chapter[];
   boards?: BoardContent[];
 }
+// Both mount only after the first view, so neither is in the way of it.
+const WorldContent = lazy(() => import('./content/WorldContent.tsx').then((m) => ({ default: m.WorldContent })));
+const GateDressing = lazy(() => import('./scene/GateDressing.tsx').then((m) => ({ default: m.GateDressing })));
+
 type TestWindow = Window & { __w2Fixture?: Fixture; __w2?: Runtime };
 
 async function loadLayout(): Promise<LayoutFile> {
@@ -259,7 +263,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
         <Suspense fallback={null}>
           {content && <WorldContent api={session.api} />}
         </Suspense>
-        {content && <GateDressing rt={rt} tier={tier} />}
+        <Suspense fallback={null}>{content && <GateDressing rt={rt} tier={tier} />}</Suspense>
         <Suspense fallback={null}>{effects?.composer && <Post rt={rt} effects={effects} />}</Suspense>
         <Loop session={session} tier={tier} townReady={townReady} />
         <ContextLossGuard />
