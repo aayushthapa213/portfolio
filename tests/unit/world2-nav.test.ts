@@ -1,3 +1,4 @@
+import { labelShift } from '../../src/world2/places.ts';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { LayoutFile, Vec3 } from '../../src/world2/contracts.ts';
@@ -138,5 +139,22 @@ describe('quick travel', () => {
 describe('spawn', () => {
   it('is set down on the ground before the first step: the layout height is below the slope at the gate', () => {
     expect(createRuntime(town, false).snap).toBe(true);
+  });
+});
+
+describe('map labels', () => {
+  const label = { left: 100, top: 156, width: 40, height: 16 };
+  const hits = (shift: number, arrow: { x: number; y: number; r: number }) =>
+    arrow.x + arrow.r > label.left && arrow.x - arrow.r < label.left + label.width && arrow.y + arrow.r > label.top + shift && arrow.y - arrow.r < label.top + shift + label.height;
+
+  it('leaves a label alone while the arrow is elsewhere', () => {
+    expect(labelShift(label, 150, { x: 30, y: 40, r: 11 }, 198)).toBe(0);
+  });
+
+  it('moves it clear wherever the arrow stands on it', () => {
+    for (let y = 135; y <= 185; y++) {
+      const arrow = { x: 120, y, r: 11 };
+      expect(hits(labelShift(label, 150, arrow, 198), arrow), `arrow at ${y}`).toBe(false);
+    }
   });
 });

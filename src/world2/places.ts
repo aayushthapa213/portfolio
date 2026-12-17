@@ -24,7 +24,7 @@ const AREAS: Record<AreaId, { label: string; stand: [number, number]; focus: Vec
   chautara: { label: 'Chautara', stand: [-4.6, -4.6], focus: [8, 3, -4] },
   workshop_yard: { label: 'Workshop yard', stand: [-42, -19], focus: [-52, 1.8, -28] },
   river_ghat: { label: 'River ghat', stand: [56, -2.5], focus: [70, 0.7, 3] },
-  hill_view: { label: 'Hill view', stand: [3.6, -39.8], focus: [0, 2.4, -53] },
+  hill_view: { label: 'Hill view', stand: [9.8, -40.4], focus: [7.4, 6.2, -60] },
 };
 
 /** How far in front of a board to stand. */
@@ -51,6 +51,25 @@ export function boardPlaces(layout: LayoutFile, boards: readonly BoardContent[])
     const stand: Vec3 = [a.position[0] + Math.sin(a.yaw) * BOARD_GAP, layout.spawn.position[1], a.position[2] + Math.cos(a.yaw) * BOARD_GAP];
     return [{ key: `board:${board.id}`, label: board.title, stand, focus: a.position, area: null, board }];
   });
+}
+
+/**
+ * How far (px, down is positive) a map label must move so the visitor's arrow does not cover it. Coordinates are px in
+ * the map field: `top` is where the label normally starts, `dot` its place's marker.
+ */
+export function labelShift(
+  label: { left: number; top: number; width: number; height: number },
+  dot: number,
+  arrow: { x: number; y: number; r: number },
+  field: number,
+): number {
+  const gap = 2;
+  const clear = arrow.x + arrow.r < label.left || arrow.x - arrow.r > label.left + label.width || arrow.y + arrow.r < label.top || arrow.y - arrow.r > label.top + label.height;
+  if (clear) return 0;
+  const down = arrow.y + arrow.r + gap - label.top;
+  const up = Math.min(dot - 6, arrow.y - arrow.r - gap) - label.height - label.top;
+  // Below the arrow unless that runs off the map or is the longer way.
+  return label.top + down + label.height <= field + 10 && down <= -up ? down : up;
 }
 
 function inBox([x, z]: [number, number], polygon: readonly [number, number][]): boolean {

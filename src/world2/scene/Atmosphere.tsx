@@ -53,9 +53,9 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
     (u.sunDir!.value as Vector3).set(-Math.cos(e), Math.sin(e), 0.25).normalize();
     // Haze takes the light gold of the horizon and starts well out, so the near village keeps its contrast.
     fog.color.set(look.horizon).lerp(WHITE, 0.12);
-    // Phones end the view sooner: the fog hides the cut and saves draw calls.
-    fog.near = tier === 2 ? 45 : 35;
-    fog.far = tier === 2 ? look.fogFar + 60 : 94;
+    // Far enough that the terraced hills stay green; phones haze them a little sooner.
+    fog.near = tier === 2 ? 70 : 55;
+    fog.far = tier === 2 ? look.fogFar + 190 : 215;
     const light = sun.current;
     if (light) {
       light.color.set(look.sun);

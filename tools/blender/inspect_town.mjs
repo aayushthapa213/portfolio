@@ -29,7 +29,7 @@ const gpuBytes = [...accessors].reduce((sum, index) => {
   const accessor = gltf.accessors[index];
   return sum + accessor.count * componentBytes[accessor.componentType] * dimensionCount[accessor.type];
 }, 0);
-const expectedScreens = ['SCREEN_b1', 'SCREEN_b2', 'SCREEN_b3', 'SCREEN_b4'];
+const expectedScreens = ['SCREEN_b1', 'SCREEN_b2', 'SCREEN_b4'];
 const screens = (gltf.nodes ?? []).map((node) => node.name).filter((name) => expectedScreens.includes(name));
 const report = {
   file,

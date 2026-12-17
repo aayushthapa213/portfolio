@@ -19,6 +19,7 @@ import { Atmosphere } from './scene/Atmosphere.tsx';
 import { Companion } from './scene/Companion.tsx';
 import { Marker } from './scene/Marker.tsx';
 import { Player } from './scene/Player.tsx';
+import { Range } from './scene/Range.tsx';
 import { Town, townUrl } from './scene/Town.tsx';
 import { createSession, type Session } from './session.ts';
 
@@ -239,7 +240,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
       <Canvas
         dpr={tier === 2 ? [1, 2] : [1, 1.25]}
         gl={{ antialias: false, powerPreference: 'high-performance', outputColorSpace: SRGBColorSpace, toneMapping: AgXToneMapping, toneMappingExposure: 1.05 }}
-        camera={{ position: [rt.visitor.x, rt.visitor.y + 1.6, rt.visitor.z], fov: 55, near: 0.1, far: tier === 2 ? 220 : 95 }}
+        camera={{ position: [rt.visitor.x, rt.visitor.y + 1.6, rt.visitor.z], fov: 55, near: 0.1, far: tier === 2 ? 300 : 230 }}
         onPointerMissed={(e) => {
           if (e.button === 0 && !isDrag(lastMoved.current) && e.target instanceof HTMLCanvasElement) tapToWalk(e.clientX, e.clientY, e.target);
         }}
@@ -249,6 +250,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
         <Companion rt={rt} />
         <Marker rt={rt} />
         <Atmosphere rt={rt} tier={tier} />
+        <Range rt={rt} />
         <Suspense fallback={null}>
           <Town rt={rt} tier={tier} upgrade={upgrade} onReady={onTownReady} />
         </Suspense>

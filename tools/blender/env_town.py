@@ -20,6 +20,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
@@ -120,9 +121,44 @@ class Mat:
 
 M: dict[str, Mat] = {}
 
+# Height of one field terrace on the hillsides, in metres.
+TERRACE_STEP = 2.7
+
+
+def terrace_image():
+    """One terrace, bottom to top: an earth riser, its shadowed lip, then the standing crop. Tiles both ways; drawn here."""
+    size = 64 if LITE else 128
+    image = bpy.data.images.new('terraced field', size, size)
+    rng = random.Random(5)
+    grain = [[rng.uniform(0.84, 1.12) for _ in range(size)] for _ in range(size)]
+    pixels = []
+    for row in range(size):
+        v = row / size
+        for col in range(size):
+            u = col / size
+            edge = 0.17 + 0.035 * math.sin(u * 6.283 * 2) + 0.02 * math.sin(u * 6.283 * 5 + 1)
+            if v < edge:
+                c = (0.34, 0.29, 0.15)
+            elif v < edge + 0.07:
+                c = (0.17, 0.27, 0.08)
+            else:
+                t = (v - edge) / (1 - edge)
+                c = (0.30 + 0.17 * t, 0.46 + 0.13 * t, 0.13 + 0.04 * t)
+                if (row // max(1, size // 32)) % 3 == 0:  # furrows
+                    c = tuple(k * 0.88 for k in c)
+            g = grain[row][col]
+            pixels += [c[0] * g, c[1] * g, c[2] * g, 1.0]
+    image.pixels.foreach_set(pixels)
+    image.file_format = 'PNG'
+    image.pack()
+    return image
+
 
 def materials():
     M['grass'] = Mat('meadow ground', 'leafy_grass', 3.2, 768, 512)
+    M['terrace'] = Mat('terraced hill', 'leafy_grass', 1.0, 64, 64, rough=1)
+    next(n for n in M['terrace'].data.node_tree.nodes if n.type == 'TEX_IMAGE').image = terrace_image()
+    M['canopy'] = Mat('slope canopy', rough=1)
     M['dirt'] = Mat('dirt path', 'brown_mud_03', 2.6, 512, 384, rough=1)
     M['trail'] = Mat('rocky trail path', 'rocky_trail', 2.8, 768, 512, rough=1)
     M['cobble'] = Mat('square flagstone', 'cobblestone_floor_08', 2.4, 768, 384)
@@ -159,12 +195,19 @@ def river_x(z):
     return 69 + 1.2 * math.sin(z * 0.07)
 
 
+def smooth(a, b, v):
+    t = min(max((v - a) / (b - a), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
 def height(x, z):
     y = ridge(x, z)
     out = max(abs(x) - 82, abs(z) - 62, 0.0)
     if out > 0:
         t = min(out / 70, 1.0)
-        y += t * t * (3 - 2 * t) * (20 + 16 * (fbm(x, z, 0.018, 4) + 0.5))
+        # A saddle to the north, so the snow range shows over the hills from the village.
+        north = smooth(60, 96, -z) * (1 - smooth(40, 118, abs(x)))
+        y += t * t * (3 - 2 * t) * (20 + 16 * (fbm(x, z, 0.018, 4) + 0.5)) * (1 - 0.62 * north)
     else:
         y += 0.10 * fbm(x, z, 0.12, 2)
     d = abs(x - river_x(z))
@@ -367,6 +410,13 @@ def ground_color(x, z, bvh):
     return (c[0] * s, c[1] * s, c[2] * (s * 0.9 + 0.1))
 
 
+def hill_color(x, z):
+    macro = fbm(x, z, 0.022, 13) + 0.5
+    c = mixc((0.86, 1.04, 0.74), (1.22, 1.16, 0.66), macro)  # deep crop green to ripening
+    wood = smooth(0.08, 0.3, fbm(x, z, 0.03, 17))  # patches of forest between the fields
+    return mixc(c, (0.48, 0.66, 0.42), wood * 0.75)
+
+
 def axis(lo, hi, inner, coarse, lo_in, hi_in):
     out, t = [], lo
     while t < hi - 1e-6:
@@ -378,15 +428,27 @@ def axis(lo, hi, inner, coarse, lo_in, hi_in):
 
 def terrain(b, bvh):
     fine = 2.2 if LITE else 1.6
-    xs = axis(-164, 164, fine, 10.25, -82, 82)
-    zs = axis(-144, 144, fine, 10.25, -62, 62)
+    coarse = 8.2 if LITE else 6.84
+    xs = axis(-164, 164, fine, coarse, -82, 82)
+    zs = axis(-144, 144, fine, coarse, -62, 62)
     heights = {(x, z): height(x, z) for x in xs for z in zs}
     colors = {(x, z): ground_color(x, z, bvh) for x in xs for z in zs}
     tile = M['grass'].tile
     for z0, z1 in zip(zs, zs[1:]):
         for x0, x1 in zip(xs, xs[1:]):
             q = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]
-            b.face('grass', [(x, heights[x, z], z) for x, z in q], uv=[(x / tile, z / tile) for x, z in q],
+            points = [(x, heights[x, z], z) for x, z in q]
+            cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+            if abs(cx) > 84 or abs(cz) > 64:
+                # Mapped by height, so the terrace lines follow the contours of the hill.
+                b.face('terrace', points, uv=[((x + z) / 11, y / TERRACE_STEP) for x, y, z in points],
+                       colors=[hill_color(x, z) for x, z in q], ao=False)
+                if abs(cx) < 92 and abs(cz) < 72:
+                    # The two meshes are quantised separately; a strip of grass underneath closes the hairline between them.
+                    b.face('grass', [(x, y - 0.12, z) for x, y, z in points], uv=[(x / tile, z / tile) for x, z in q],
+                           colors=[colors[p] for p in q], ao=False)
+                continue
+            b.face('grass', points, uv=[(x / tile, z / tile) for x, z in q],
                    colors=[colors[p] for p in q], ao=False)
 
 
@@ -1003,6 +1065,8 @@ def clear_of(x, z, margin, layout):
         return False
     if -15.5 - margin < x < 17 + margin and 12 - margin < z < 32.5 + margin:
         return False
+    if margin > 1 and 1.5 < x < 17.5 and -61 < z < -36:  # trees: Hill view looks north through here at the snow range
+        return False
     if terrace_at(x, z, margin + 0.5) or math.hypot(x + 9.5, z - 6.5) < 3.6 + margin:
         return False
     return True
@@ -1034,13 +1098,16 @@ def plan_vegetation(layout):
 
     def hills(r):
         while True:
-            x, z = r.uniform(-150, 150), r.uniform(-130, 130)
-            if abs(x) > 84 or abs(z) > 64:
+            x, z = r.uniform(-146, 146), r.uniform(-126, 126)
+            # In clumps, thickest where the ground colour says forest.
+            if z < -60 and abs(x) < 46:  # the saddle stays open: that is the view of the snow range
+                continue
+            if (abs(x) > 85 or abs(z) > 65) and r.random() < 0.18 + smooth(0.0, 0.25, fbm(x, z, 0.03, 17)):
                 return x, z
 
     scatter(['tree_a', 'tree_b'], 6 if LITE else 14, inside, 2.2, 4.5)
     scatter(['tree_a', 'tree_b', 'pine'], 7 if LITE else 18, rim, 1.8, 4.0, (0.9, 1.35))
-    scatter(['pine_far'], 12 if LITE else 22, hills, 0, 0, (1.0, 1.9))
+    scatter(['slope_tree'], 150 if LITE else 340, hills, 0, 0, (0.5, 1.05))
     scatter(['tree_b', 'pine'], 4 if LITE else 6, lambda r: (r.uniform(-42, 44), r.uniform(-59, -37)), 1.5, 3.2, (0.95, 1.4))
     scatter(['bush', 'bush_flower'], 9 if LITE else 18, inside, 0.6, 2.6, (0.75, 1.25))
     scatter(['rock'], 14 if LITE else 34, inside, 0.3, 2.0, (0.5, 1.5))
@@ -1088,12 +1155,33 @@ def shade_vegetation(b, plants):
     target['f'].extend(tuple(i + off for i in f) for f in part['f'])
 
 
+def slope_tree():
+    """A far-off tree: one twenty-sided crown, lit from above by its vertex colours. Never seen closer than the hills."""
+    mesh = bpy.data.meshes.new('PROTO_slope_tree')
+    bm = bmesh.new()
+    for base, radius, top in ((0.5, 2.1, 5.6), (2.9, 1.45, 8.2)):  # two skirts of a conifer
+        ring = [bm.verts.new((radius * (1 + 0.16 * math.sin(k * 2.3)) * math.cos(k * math.tau / 7),
+                              radius * (1 + 0.16 * math.sin(k * 2.3)) * math.sin(k * math.tau / 7), base)) for k in range(7)]
+        tip = bm.verts.new((0, 0, top))
+        for k in range(7):
+            bm.faces.new((ring[k], ring[(k + 1) % 7], tip))
+    bm.to_mesh(mesh)
+    bm.free()
+    colors = mesh.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+    for v, c in zip(mesh.vertices, colors.data):
+        c.color = (*mixc((0.035, 0.075, 0.025), (0.16, 0.27, 0.07), v.co.z / 8.2), 1)
+    mesh.materials.append(M['canopy'].data)
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    return mesh
+
+
 def plant(plants):
     meshes = {
+        'slope_tree': slope_tree(),
         'tree_a': prototype('CommonTree_3', 7.6, 0.28),
         'tree_b': prototype('CommonTree_5', 7.2, 0.45),
         'pine': prototype('Pine_1', 9.0, 0.5),
-        'pine_far': prototype('Pine_1', 9.5, drop_bark=True),
         'bush': prototype('Bush_Common', 1.25),
         'bush_flower': prototype('Bush_Common_Flowers', 1.2),
         'grass': prototype('Grass_Common_Short', 0.42),

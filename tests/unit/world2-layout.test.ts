@@ -35,7 +35,7 @@ describe('World 2 town layout', () => {
     const ids = new Set(layout.anchors.map((anchor) => anchor.id));
     for (const required of [
       'c1_trigger', 'c1_cam', 'c2_trigger', 'c2_cam', 'c3_trigger', 'c3_cam',
-      'c4_trigger', 'c4_cam', 'c5_trigger', 'c5_cam', 'b1', 'b2', 'b3', 'b4',
+      'c4_trigger', 'c4_cam', 'c5_trigger', 'c5_cam', 'b1', 'b2', 'b4',
       'seat_1', 'seat_2', 'seat_3', 'robot_wait_gate', 'robot_wait_bazaar',
       'robot_wait_chautara',
       // What Track P's chapters, boards and villagers look up.

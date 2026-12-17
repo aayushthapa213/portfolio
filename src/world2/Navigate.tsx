@@ -1,7 +1,7 @@
 /** Getting around the village: the Go to bar and list, the mini-map, and the first-visit hint. */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { BoardContent } from './contracts.ts';
-import { areaPlaces, boardPlaces, type Place } from './places.ts';
+import { areaPlaces, boardPlaces, type Place, labelShift } from './places.ts';
 import { ui, useUi, type Runtime } from './runtime.ts';
 import type { Session } from './session.ts';
 
@@ -140,6 +140,7 @@ export function GoList({ onPick, ...props }: GoProps & { onPick: () => void }) {
 export function MiniMap({ rt, session, wide }: { rt: Runtime; session: Session; wide: boolean }) {
   const open = useUi((s) => s.map);
   const arrow = useRef<SVGGElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   const places = useMemo(() => areaPlaces(rt.layout), [rt]);
   const [w, d] = rt.layout.size;
   useEffect(() => {
@@ -148,15 +149,32 @@ export function MiniMap({ rt, session, wide }: { rt: Runtime; session: Session; 
     const draw = () => {
       const v = rt.visitor;
       arrow.current?.setAttribute('transform', `translate(${v.x} ${v.z}) rotate(${(-v.yaw * 180) / Math.PI})`);
+      const box = field.current;
+      if (box) {
+        const fw = box.clientWidth, fh = box.clientHeight, k = fw / w;
+        const you = { x: (v.x + w / 2) * k, y: (v.z + d / 2) * k, r: 6.5 * k };
+        for (const dot of box.querySelectorAll<HTMLElement>('.w2-map-dot')) {
+          const label = dot.firstElementChild as HTMLElement | null;
+          if (!label) continue;
+          const applied = Number(label.dataset.shift ?? 0);
+          // The dot is centred on its point by a transform, so its box starts half a width before offsetLeft.
+          const left = dot.offsetLeft - dot.offsetWidth / 2 + label.offsetLeft - (dot.dataset.edge ? 0 : label.offsetWidth / 2);
+          const top = dot.offsetTop - dot.offsetHeight / 2 + label.offsetTop - applied;
+          const shift = Math.round(labelShift({ left, top, width: label.offsetWidth, height: label.offsetHeight }, dot.offsetTop, you, fh));
+          if (shift === applied) continue;
+          label.dataset.shift = String(shift);
+          label.style.marginTop = shift ? `${shift}px` : '';
+        }
+      }
       frame = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [rt, open]);
+  }, [rt, open, w, d]);
   if (!open) return null;
   return (
     <section className="w2-map" aria-label="Village map" data-bubble-avoid>
-      <div className="w2-map-field" style={{ aspectRatio: `${w} / ${d}` }}>
+      <div ref={field} className="w2-map-field" style={{ aspectRatio: `${w} / ${d}` }}>
         <svg viewBox={`${-w / 2} ${-d / 2} ${w} ${d}`} aria-hidden="true">
           {rt.layout.areas.map((area) => (
             <polygon key={area.id} className="w2-map-area" points={area.polygon.map((p) => p.join(',')).join(' ')} />
