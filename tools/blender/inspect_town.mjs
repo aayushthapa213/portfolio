@@ -44,5 +44,8 @@ const report = {
   missingScreens: expectedScreens.filter((name) => !screens.includes(name)),
   collider: (gltf.nodes ?? []).some((node) => node.name === 'COLLIDER_ground'),
 };
+const phone = file.includes('@1024');
+const budget = phone ? { bytes: 1.6e6, triangles: 110e3, draws: 70 } : { bytes: 3e6, triangles: 220e3, draws: 120 };
+report.overBudget = Object.keys(budget).filter((key) => report[key] > budget[key]);
 console.log(JSON.stringify(report, null, 2));
-if (report.missingScreens.length || !report.collider) process.exitCode = 1;
+if (report.missingScreens.length || !report.collider || report.overBudget.length) process.exitCode = 1;

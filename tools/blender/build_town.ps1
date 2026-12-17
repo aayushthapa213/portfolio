@@ -2,9 +2,9 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $lock = Join-Path $env:LOCALAPPDATA 'hermes\cache\scratch\blender.lock'
 $blender = 'C:\Users\Student\Tools\blender-4.5.17-windows-x64\blender.exe'
-$raw = Join-Path $PSScriptRoot 'out\town.raw.glb'
 $envOut = Join-Path $repo 'public\models\env'
 $acquired = $false
+$variants = @(@{ name = 'full'; file = 'town.glb' }, @{ name = 'lite'; file = 'town@1024.glb' })
 
 try {
   if (Test-Path -LiteralPath $lock) {
@@ -20,8 +20,10 @@ try {
   [System.IO.File]::WriteAllText((Join-Path $lock 'pid'), [string]$PID)
   $acquired = $true
 
-  & $blender -b -t 4 --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'env_town.py') -- --output $envOut --preview (Join-Path $PSScriptRoot 'town-top.png') --shots $PSScriptRoot --chapter-shots $PSScriptRoot
-  if ($LASTEXITCODE -ne 0) { throw "Blender exited with code $LASTEXITCODE" }
+  foreach ($v in $variants) {
+    & $blender -b -t 4 --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'env_town.py') -- --variant $v.name
+    if ($LASTEXITCODE -ne 0) { throw "Blender exited with code $LASTEXITCODE" }
+  }
 } finally {
   if ($acquired) {
     $pidFile = Join-Path $lock 'pid'
@@ -31,8 +33,11 @@ try {
 }
 
 $npx = Join-Path $env:ProgramFiles 'nodejs\npx.cmd'
-& $npx --yes @gltf-transform/cli@4.5.1 optimize $raw (Join-Path $envOut 'town.glb') --compress meshopt --texture-compress webp --simplify false --prune false --palette false --flatten false --join false --instance true --instance-min 2
-if ($LASTEXITCODE -ne 0) { throw "gltf-transform exited with code $LASTEXITCODE" }
-Copy-Item -LiteralPath (Join-Path $envOut 'town.glb') -Destination (Join-Path $envOut 'town@1024.glb') -Force
-node (Join-Path $PSScriptRoot 'inspect_town.mjs') (Join-Path $envOut 'town.glb')
-node (Join-Path $PSScriptRoot 'inspect_town.mjs') (Join-Path $envOut 'town@1024.glb')
+foreach ($v in $variants) {
+  $raw = Join-Path $PSScriptRoot "out\town.$($v.name).raw.glb"
+  $out = Join-Path $envOut $v.file
+  & $npx --yes '@gltf-transform/cli@4.5.1' optimize $raw $out --compress meshopt --texture-compress webp --simplify false --prune false --palette false --flatten false --join false --instance true --instance-min 2
+  if ($LASTEXITCODE -ne 0) { throw "gltf-transform exited with code $LASTEXITCODE" }
+  node (Join-Path $PSScriptRoot 'inspect_town.mjs') $out
+  if ($LASTEXITCODE -ne 0) { throw "$($v.file) failed inspection" }
+}
