@@ -10,6 +10,7 @@ import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useState, typ
 import { DoubleSide, HalfFloatType, WebGLRenderTarget, type Camera, type InstancedMesh, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
 import type { Tier } from '../contracts.ts';
 import { ui, useUi, type Runtime } from '../runtime.ts';
+import { dressSurfaces } from './surfaces.ts';
 
 export const townUrl = (tier: Tier) => `${import.meta.env.BASE_URL}models/env/town${tier === 1 ? '@1024' : ''}.glb`;
 
@@ -17,7 +18,7 @@ export const townUrl = (tier: Tier) => `${import.meta.env.BASE_URL}models/env/to
 const COMPILE_LIMIT_MS = 8000;
 
 /** Compiles what `object` needs to be drawn in `scene`, off the main thread where the browser can. */
-async function precompile(gl: WebGLRenderer, object: Object3D, camera: Camera, scene: Scene): Promise<void> {
+export async function precompile(gl: WebGLRenderer, object: Object3D, camera: Camera, scene: Scene): Promise<void> {
   if (typeof gl.compileAsync !== 'function') return;
   // A program depends on what it draws into: with the film look on, that is a half-float target, not the canvas.
   const target = ui.getState().effects?.composer ? new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }) : null;
@@ -47,6 +48,7 @@ function Model({ rt, url, onReady }: { rt: Runtime; url: string; onReady: () => 
   const vegetation = useUi((s) => s.effects?.vegetation ?? 1);
   useEffect(() => {
     let live = true;
+    dressSurfaces(scene);
     void precompile(gl, scene, camera, root).then(() => live && setCompiled(scene));
     return () => {
       live = false;

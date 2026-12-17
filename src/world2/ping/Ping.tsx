@@ -2,11 +2,10 @@
  * The Ping ground: the bamboo swing, the people waiting for a turn on it, and the ride. Loaded after the first view;
  * nothing here is needed to draw the village.
  */
+import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type Mesh, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Tier } from '../contracts.ts';
 import { ui, type Runtime } from '../runtime.ts';
 import type { Session } from '../session.ts';
@@ -65,17 +64,16 @@ interface Loaded {
   you: Person;
 }
 
-const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const BODIES: Body[] = ['baje', 'didi', 'youth'];
 const url = (path: string) => `${import.meta.env.BASE_URL}world2/${path}.glb`;
 
-async function load(tier: Tier): Promise<Loaded> {
-  const bodies: Body[] = ['baje', 'didi', 'youth'];
-  const gltf = loader();
-  const [model, ...people] = await Promise.all([
-    gltf.loadAsync(url(tier === 2 ? 'ping/ping' : 'ping/ping@lite')),
-    ...bodies.map((b) => gltf.loadAsync(url(tier === 2 ? `villagers/${b}@lite` : `ping/${b}@crowd`))),
-  ]);
-  const of = (b: Body) => people[bodies.indexOf(b)]!.scene;
+const urls = (tier: Tier) => [url(tier === 2 ? 'ping/ping' : 'ping/ping@lite'), ...BODIES.map((b) => url(tier === 2 ? `villagers/${b}@lite` : `ping/${b}@crowd`))];
+
+function build(files: { scene: Object3D }[], tier: Tier): Loaded {
+  const [file, ...people] = files;
+  // The loader keeps what it loaded for the next visit, and this takes the model apart.
+  const model = { scene: file!.scene.clone(true) };
+  const of = (b: Body) => people[BODIES.indexOf(b)]!.scene;
 
   const root = new Group();
   root.name = 'ping';
@@ -144,7 +142,7 @@ async function load(tier: Tier): Promise<Loaded> {
   const you = makePerson(of('youth'), { body: 'youth', size: 0.97, dye: { '#1d6a4c': '#d9cbb0', '#2f4466': '#3a3f4a' } });
   you.root.visible = false;
   root.add(you.root);
-  const tufts = makeTufts(tier === 2 ? 800 : 220);
+  const tufts = makeTufts(tier === 2);
   root.add(tufts.mesh);
   return { root, swing, leaves, tufts, time, members, you };
 }
@@ -179,21 +177,35 @@ function clearGround(scene: Scene, x: number, z: number, own: Object3D): void {
 
 const eye = new Vector3(), head = new Vector3(), look = new Vector3(), m4 = new Matrix4(), UP = new Vector3(0, 1, 0);
 
-export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; session: Session }) {
+type Props = { rt: Runtime; tier: Tier; session: Session };
+
+/** If the files never come, the Ping ground is simply an open field. */
+class OpenField extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+export default function Ping(props: Props) {
+  return (
+    <OpenField>
+      <Ground {...props} />
+    </OpenField>
+  );
+}
+
+function Ground({ rt, tier, session }: Props) {
+  const files = useGLTF(urls(tier), false, true);
   const anchor = useMemo(() => rt.layout.anchors.find((a) => a.id === 'ping'), [rt]);
   const scene = useThree((s) => s.scene);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const state = useRef<{ swing: Pendulum; queue: Queue; t: number; frame: number; sweep: number; waited: number; riding: boolean; blend: number }>(null);
 
   useEffect(() => {
-    if (!anchor) return;
-    let live = true;
-    // If the files never come, the Ping ground is simply an open field.
-    load(tier).then((l) => live && setLoaded(l), () => {});
-    return () => {
-      live = false;
-    };
-  }, [anchor, tier]);
+    if (anchor) setLoaded(build(files, tier));
+  }, [anchor, files, tier]);
 
   useEffect(() => {
     if (!loaded || !anchor) return;

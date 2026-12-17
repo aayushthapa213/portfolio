@@ -69,7 +69,7 @@ export function Companion({ rt }: { rt: Runtime }) {
     const active = job.current;
     // At the gate, before the visitor has gone anywhere, the companion stands beside the path and waves.
     const hello = greet.current;
-    const standing = !active && !ui.getState().chapter && rt.ground !== null && rt.robot.state === 'idle' && openingWeight(rt.layout.spawn, me) > 0.55;
+    const standing = !active && !ui.getState().chapter && rt.ground !== null && rt.robot.state === 'idle' && openingWeight(rt.opening.spawn, me) > 0.55;
     const wave = standing && !rt.reduced && now % WAVE_EVERY < 2.6;
     if (standing !== hello.on || wave !== hello.wave) {
       hello.on = standing;
@@ -93,7 +93,7 @@ export function Companion({ rt }: { rt: Runtime }) {
       const p = pointAlong(active.path, best + LEAD_AHEAD);
       v.target.set(p[0], p[1] + 1.45, p[2]);
     } else if (standing) {
-      const [x, z] = standingSpot(rt.layout.spawn, size.width < size.height);
+      const [x, z] = standingSpot(rt.opening.spawn, size.width < size.height);
       hello.ray.set(v.away.set(x, me.y + 6, z), v.fwd.set(0, -1, 0));
       hello.ground = hello.ray.intersectObject(rt.ground as Object3D, true)[0]?.point.y ?? me.y;
       v.target.set(x, hello.ground, z);

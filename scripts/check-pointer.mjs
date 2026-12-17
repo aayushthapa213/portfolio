@@ -139,7 +139,7 @@ async function checkViewport(port, vp) {
   if (reduced) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await send('Page.enable');
   await send('Page.navigate', { url });
-  await waitFor(() => evaluate(`!!document.querySelector('.landing-hero')`), 20000, `${vp.name}: landing`);
+  await waitFor(() => evaluate(`!!document.querySelector('.landing-hero') && !document.documentElement.classList.contains('boot')`), 30000, `${vp.name}: landing, with the loader gone`);
   // The bug only shows once the live robot's canvas is in the page: wait for it, and fail if it never comes.
   if (reduced) await waitFor(() => evaluate(`!!document.querySelector('.robot-still:not(.is-hidden)') && !document.querySelector('.robot-fly')`), 10000, `${vp.name}: robot still`);
   else await waitFor(() => evaluate(`!!document.querySelector('.robot-fly[data-ready="true"] canvas')`), 30000, `${vp.name}: robot canvas`);
@@ -176,7 +176,7 @@ async function checkViewport(port, vp) {
     if (!b) return null;
     const r = b.getBoundingClientRect(), w = document.querySelector('.landing-who').getBoundingClientRect();
     return {
-      above: !fly || (b.parentElement === fly.parentElement && +getComputedStyle(b).zIndex > +getComputedStyle(fly).zIndex),
+      above: !fly || (getComputedStyle(b.closest('.landing-grid')).zIndex === 'auto' && +getComputedStyle(b).zIndex > +getComputedStyle(fly).zIndex),
       inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
       clear: r.right <= w.left || r.left >= w.right || r.bottom <= w.top || r.top >= w.bottom,
     };
@@ -340,7 +340,7 @@ async function checkWorld2({ send, evaluate, vp }) {
   await send('Page.navigate', { url });
   const explore = await waitFor(() => evaluate(`(() => {
     const el = document.querySelector('.landing-explore');
-    if (!el) return null;
+    if (!el || document.documentElement.classList.contains('boot')) return null;
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const top = document.elementFromPoint(x, y);
@@ -348,7 +348,7 @@ async function checkWorld2({ send, evaluate, vp }) {
   })()`), 30000, `${vp.name}: Explore on top at its centre`);
   await sleep(1500);
   await press(explore.x, explore.y);
-  const inVillage = `!!window.__w2 && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false'`;
+  const inVillage = `!!window.__w2 && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false' && !document.querySelector('.veil-village')`;
   if (!report(await soon(inVillage, 60000), 'Explore opens the village, with no query string')) return failures;
   report(await evaluate(`location.search === '' && location.hash.startsWith('#journey')`), 'at #journey');
   await sleep(2500);
@@ -356,6 +356,8 @@ async function checkWorld2({ send, evaluate, vp }) {
   await shot('free-roam');
 
   if (!reduced) {
+    // On a portrait screen the camera steps in from the hero framing for 2.6 s; a tap during that lands on other ground.
+    if (vp.mobile) await sleep(2500);
     const before = await evaluate('window.__w2.visitor.z');
     await press(vp.width * 0.4, vp.height * (vp.mobile ? 0.66 : 0.8));
     report(await soon(`${before} - window.__w2.visitor.z > 0.8`, 8000), vp.mobile ? 'a tap on the ground walks there' : 'a click on the ground walks there');
@@ -437,7 +439,9 @@ async function checkWorld2({ send, evaluate, vp }) {
   })()`);
   await press(far.x, far.y);
   await tap('Let Aayush Jr. guide me');
-  report(await soon(`!${map} && window.__w2.walk.length > 0`, 4000), 'the second button starts a walk to the selected place');
+  // With reduced motion nobody is walked anywhere: the same button puts the visitor at the Gate at once.
+  if (reduced) report(await soon(`!${map} && window.__w2.walk.length === 0 && Math.hypot(window.__w2.visitor.x, window.__w2.visitor.z - 21) < 1`, 4000), 'with reduced motion the second button puts the visitor at the selected place, without a walk');
+  else report(await soon(`!${map} && window.__w2.walk.length > 0`, 4000), 'the second button starts a walk to the selected place');
   await evaluate('window.__w2.walk = []');
   await sleep(600);
 

@@ -6,6 +6,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, LinearFilter, ShaderMaterial, SRGBColorSpace, TextureLoader, type Group, type Texture } from 'three';
+import { arrivalStore } from '../../stores/arrivalStore.ts';
 import type { Runtime } from '../runtime.ts';
 
 /** Inside the sky dome, and inside the phone's far plane. */
@@ -119,7 +120,7 @@ export function Range({ rt, load }: { rt: Runtime; load: boolean }) {
         uniforms.map!.value = loaded;
       },
       undefined,
-      () => {},
+      () => arrivalStore.setState({ farViewReady: true }),
     );
     return () => {
       live = false;
@@ -140,7 +141,10 @@ export function Range({ rt, load }: { rt: Runtime; load: boolean }) {
       const u = part.material.uniforms;
       (u.horizon!.value as Color).lerp(target.horizon, k);
       (u.sun!.value as Color).lerp(target.sun, k);
-      if (u.map!.value) u.shown!.value = Math.min(1, (u.shown!.value as number) + delta / 0.9);
+      if (u.map!.value) {
+        u.shown!.value = Math.min(1, (u.shown!.value as number) + delta / (arrivalStore.getState().covered ? 0.05 : 0.9));
+        if (u.shown!.value === 1 && !arrivalStore.getState().farViewReady) arrivalStore.setState({ farViewReady: true });
+      }
     }
   });
   return (

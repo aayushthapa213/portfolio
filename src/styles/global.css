@@ -141,17 +141,17 @@
   }
 
   /*
-   * The landing (v7 sprint 1): one screen, the person is the hero. A warm, layered cave mouth fills it; the name is set
-   * very large; Aayush Jr. flies in, loops once around the name and settles big beside its speech bubble.
-   * Phone first (designed at 390x844): bubble and robot in the sky, the name and the calls to action in the thumb zone.
-   * From lg the name sits low on the left and the robot by the cave mouth on the right.
+   * The landing, after the owner's reference: one screen looking out of a warm cave mouth at the village and the range.
+   * The name is very large on the left, Aayush Jr. waves from the rocks on the right beside a frosted speech card.
+   * Phone first (designed at 390x844): name over the arch, robot and card under the opening, buttons in the thumb zone.
    */
   .landing {
     @apply relative;
-    /* The landing's display size is the name's: the page still draws only four sizes. */
-    --text-display: clamp(5rem, min(24vw, 18svh), 11rem);
+    --text-display: clamp(3.75rem, min(19vw, 10.5svh), 11rem);
     --hero-cream: #fff6e6;
     --hero-umber: 46 22 8;
+    --hero-amber: 255 190 105;
+    --hero-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, 'Roboto Mono', monospace;
   }
   .landing-hero {
     @apply relative isolate flex flex-col overflow-hidden;
@@ -159,7 +159,7 @@
     min-height: 100svh;
   }
 
-  /* The scene: far (valley through the mouth), haze, near (the rock frame), grade, dust. */
+  /* The scene: far (the village, placed so its gate and range sit in the mouth), haze, near (the cave), grade, dust. */
   .hero-scene {
     @apply pointer-events-none absolute inset-0 -z-10 overflow-hidden;
   }
@@ -167,178 +167,218 @@
     @apply absolute inset-0;
     will-change: transform;
   }
-  .hero-layer img {
-    @apply size-full object-cover;
-    object-position: 52% 40%;
+  .hero-layer picture,
+  .veil-village picture {
+    @apply absolute inset-0;
   }
-  .cave-view {
+  /* Centred and unfiltered: the loading veil draws the same village the same way, and then the live camera. */
+  .hero-view,
+  .hero-mouth {
     @apply size-full object-cover;
-    object-position: 52% 40%;
-    transform-origin: 52% 34%;
+    object-position: 50% 50%;
   }
   .hero-far {
-    transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -6px), 0) scale(1.05);
+    background: #a3b8c5;
   }
-  .hero-far .cave-view,
-  .hero-near img {
-    filter: sepia(0.22) saturate(1.3) brightness(1.14) contrast(1.04) hue-rotate(-6deg);
+  .hero-far .hero-view {
+    transform: translate3d(calc(var(--px, 0) * -6px), calc(7% + var(--py, 0) * -4px), 0) scale(1.15);
+    transition: transform 1100ms cubic-bezier(0.55, 0, 0.3, 1);
   }
-  .hero-far .cave-view {
-    animation: hero-breathe 22s ease-in-out infinite alternate;
-    transition:
-      transform 1100ms cubic-bezier(0.55, 0, 0.3, 1),
-      filter 1100ms ease;
-  }
-  /* Golden light and mist in the mouth, drifting on the wind. */
   .hero-haze {
     background:
-      radial-gradient(ellipse 34% 26% at 54% 30%, rgb(255 214 140 / 0.55), transparent 70%),
-      radial-gradient(ellipse 60% 18% at 40% 52%, rgb(255 230 190 / 0.28), transparent 70%);
-    mix-blend-mode: screen;
-    transform: translate3d(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -10px), 0);
+      radial-gradient(ellipse 75% 34% at 52% 40%, rgb(255 200 118 / 0.62), rgb(255 200 118 / 0.12) 70%, transparent),
+      linear-gradient(rgb(255 190 110 / 0.22), rgb(255 190 110 / 0.22));
+    mix-blend-mode: soft-light;
     animation: hero-mist 16s ease-in-out infinite alternate;
+    transition: opacity 700ms;
   }
-  /* The rock frame, nearest, moves most. The same render masked to everything but the mouth, so it lines up. */
   .hero-near {
-    transform: translate3d(calc(var(--px, 0) * -30px), calc(var(--py, 0) * -16px), 0) scale(1.1);
-    transform-origin: 52% 34%;
-    mask-image: radial-gradient(ellipse 27% 25% at 53% 31%, transparent 62%, #000 100%);
+    transform: translate3d(calc(var(--px, 0) * -16px), calc(var(--py, 0) * -9px), 0) scale(1.04);
+    transform-origin: 50% 40%;
     transition:
       transform 1100ms cubic-bezier(0.55, 0, 0.3, 1),
-      opacity 900ms ease;
+      opacity 800ms ease 300ms;
   }
   .hero-grade {
     @apply absolute inset-0;
     background:
-      radial-gradient(ellipse 70% 60% at 62% 26%, rgb(255 178 92 / 0.28), transparent 70%),
-      linear-gradient(to top, rgb(var(--hero-umber) / 0.86) 0%, rgb(var(--hero-umber) / 0.6) 30%, rgb(var(--hero-umber) / 0) 58%),
-      linear-gradient(to bottom, rgb(var(--hero-umber) / 0.35), rgb(var(--hero-umber) / 0) 18%);
+      linear-gradient(to top, rgb(var(--hero-umber) / 0.72) 0%, rgb(var(--hero-umber) / 0.3) 26%, rgb(var(--hero-umber) / 0) 42%),
+      linear-gradient(to bottom, rgb(var(--hero-umber) / 0.55), rgb(var(--hero-umber) / 0) 30%);
     transition: opacity 500ms;
   }
   .hero-dust {
     @apply absolute inset-0 size-full;
-  }
-  @keyframes hero-breathe {
-    from {
-      transform: scale(1);
-    }
-    to {
-      transform: scale(1.035) translate3d(-0.6%, -0.4%, 0);
-    }
+    transition: opacity 500ms;
   }
   @keyframes hero-mist {
     from {
-      translate: -2% 0;
-      opacity: 0.85;
+      opacity: 0.8;
     }
     to {
-      translate: 3% -1%;
       opacity: 1;
     }
   }
-  /* Explore: the view rushes into the mouth while the robot flies in ahead. */
-  .landing[data-leaving='true'] .hero-far .cave-view,
-  .veil-cave .cave-view {
-    transform: scale(1.22);
-    filter: none;
+  /* Enter: the rock sweeps past and the village settles to its true framing, ready to become the live view. */
+  .landing[data-leaving='true'] .hero-far .hero-view {
+    transform: none;
+    transition-duration: 550ms;
   }
   .landing[data-leaving='true'] .hero-near {
-    transform: scale(1.7);
+    transform: scale(2.9);
+    opacity: 0;
+    transition:
+      transform 1100ms cubic-bezier(0.6, 0, 0.85, 0.6),
+      opacity 450ms ease 620ms;
+  }
+  .landing[data-leaving='true'] :is(.landing-grid, .hero-grade, .hero-haze, .hero-dust) {
     opacity: 0;
   }
-  .landing[data-leaving='true'] :is(.landing-grid, .hero-grade, .hero-dust) {
+  .veil-cave .cave-view {
+    @apply size-full object-cover;
+    object-position: 52% 40%;
+    transform: scale(1.22);
+    transform-origin: 52% 34%;
+  }
+  .veil-village {
+    @apply absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 overflow-hidden bg-void;
+    transition-property: opacity;
+    transition-timing-function: ease;
+  }
+  .veil-village[data-arrival='fading'] {
     opacity: 0;
+    pointer-events: none;
   }
 
   .landing-grid {
-    @apply relative z-[2] flex flex-1 flex-col gap-3 px-5 pt-[4.25rem] pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-opacity duration-300;
-  }
-
-  /* The guide: the robot's dock (its size sets the robot's size) with the speech bubble beside it. */
-  .landing-guide {
-    @apply relative order-1 flex flex-1 items-start justify-end;
-  }
-  .robot-dock {
-    @apply relative shrink-0;
-    height: max(32svh, 13rem);
-    width: min(62%, 15rem);
-    margin-right: -5%;
-  }
-  .bubble-say {
-    @apply px-1 font-display font-semibold tracking-[-0.01em];
-    font-size: var(--text-heading);
-    line-height: var(--text-heading--line-height);
-  }
-  .bubble-foot {
-    @apply -mx-2 flex flex-wrap items-center gap-x-0.5;
-  }
-  .bubble-note {
-    @apply flex min-h-11 items-center px-2 text-small leading-tight text-stone;
-  }
-  .bubble-btn {
-    @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-small font-medium text-forest hover:bg-sage aria-pressed:bg-sage;
-  }
-  .bubble-btn-label {
-    @apply sr-only;
-  }
-  /* Phones: Skip is an icon, so the three controls share one row. */
-  @media (max-width: 639px) {
-    .bubble-skip-label {
-      @apply sr-only;
-    }
-    .bubble-btn {
-      @apply gap-1 px-1;
-    }
-    .bubble-foot {
-      @apply flex-nowrap;
-    }
-  }
-
-  /* The name, very large. */
-  .landing-who {
-    @apply order-2 flex flex-col;
+    @apply relative flex flex-1 flex-col px-5 pt-[4rem] pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-opacity duration-300;
     color: var(--hero-cream);
+  }
+  .landing-who {
+    @apply flex flex-col items-center text-center;
   }
   .landing-title {
     @apply font-display;
     font-size: var(--text-display);
-    line-height: 0.84;
-    letter-spacing: -0.035em;
-    font-weight: 650;
-    text-shadow: 0 4px 34px rgb(var(--hero-umber) / 0.5);
+    line-height: 0.86;
+    /* Set tighter than its descenders: room for the p before the subtitle, at every size. */
+    padding-bottom: 0.16em;
+    letter-spacing: -0.025em;
+    font-weight: 620;
+    text-shadow: 0 4px 34px rgb(var(--hero-umber) / 0.7);
     animation: rise-in 900ms 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
   .landing-title span {
     @apply block;
   }
   .landing-line {
-    @apply mt-3 max-w-[30rem] text-body text-balance;
+    @apply mt-3 max-w-[31rem] text-small text-balance;
+    font-family: var(--hero-mono);
     color: rgb(255 246 230 / 0.92);
-    text-shadow: 0 1px 14px rgb(var(--hero-umber) / 0.6);
+    text-shadow: 0 1px 12px rgb(var(--hero-umber) / 0.9);
     animation: rise-in 900ms 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
+
+  /* The guide: the speech card and, to its right, the robot's dock (its size sets the robot's size). */
+  .landing-guide {
+    @apply mt-auto flex items-end gap-1;
+  }
+  .landing-card {
+    @apply relative z-[4] flex min-w-0 flex-1 flex-col gap-1 rounded-2xl border px-3 pt-3 pb-1 backdrop-blur-md;
+    border-color: rgb(255 246 230 / 0.28);
+    background: rgb(92 58 32 / 0.58);
+    box-shadow: 0 18px 44px -18px rgb(var(--hero-umber) / 0.8);
+  }
+  .landing-card::after {
+    content: '';
+    @apply absolute top-1/2 -right-[7px] size-3 -translate-y-1/2 rotate-45 border-t border-r;
+    border-color: inherit;
+    background: rgb(92 58 32 / 0.58);
+  }
+  .landing-card-label {
+    @apply text-small;
+    color: rgb(255 246 230 / 0.78);
+  }
+  .landing-card-say {
+    @apply font-display font-semibold text-balance;
+    font-size: var(--text-heading);
+    line-height: 1.12;
+  }
+  .landing-card-foot {
+    @apply flex flex-col items-start;
+  }
+  .landing-audio {
+    @apply mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-2.5 text-left text-small font-medium transition-colors;
+    border-color: rgb(255 246 230 / 0.28);
+    background: rgb(255 246 230 / 0.12);
+  }
+  .landing-audio:hover,
+  .landing-audio[aria-pressed='true'] {
+    background: rgb(255 246 230 / 0.24);
+  }
+  .landing-card-note {
+    @apply flex min-h-11 items-center text-small leading-tight;
+    color: rgb(255 246 230 / 0.78);
+  }
+  .landing-card-links {
+    @apply flex flex-col items-start sm:flex-row sm:gap-3;
+  }
+  .landing-card-link {
+    @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center text-small;
+    color: rgb(255 246 230 / 0.82);
+  }
+  .landing-card-link:hover {
+    color: var(--hero-cream);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .robot-dock {
+    @apply relative shrink-0;
+    height: clamp(9rem, 24svh, 14rem);
+    width: 36%;
+    margin-right: -0.5rem;
+  }
+
   .landing-go {
-    @apply mt-5 flex flex-col gap-2.5;
+    @apply mt-3 flex flex-col items-center;
     animation: rise-in 900ms 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  .landing .landing-explore {
-    @apply min-h-15 gap-3 rounded-full border-0 px-8 text-body font-bold;
-    color: #2a1608;
-    background: linear-gradient(180deg, #ffd88a, #f1b452);
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.5) inset,
-      0 14px 34px -10px rgb(230 140 40 / 0.65);
+  .landing-buttons {
+    @apply flex w-full flex-col gap-2;
+  }
+  .landing-btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-3 rounded-full border px-7 text-small font-semibold uppercase tracking-[0.04em] backdrop-blur-md;
+    color: var(--hero-cream);
     transition:
       transform 200ms ease,
-      box-shadow 200ms ease;
+      box-shadow 200ms ease,
+      background-color 200ms ease;
   }
-  .landing .landing-explore:hover {
-    color: #2a1608;
-    background: linear-gradient(180deg, #ffe2a2, #f5bd60);
+  .landing-btn:hover {
+    color: var(--hero-cream);
     transform: translateY(-2px);
+  }
+  .landing-btn:active {
+    transform: translateY(0) scale(0.99);
+  }
+  .landing-explore {
+    border-color: rgb(var(--hero-amber) / 0.75);
+    background: rgb(138 84 32 / 0.62);
     box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.5) inset,
-      0 20px 40px -10px rgb(230 140 40 / 0.75);
+      0 0 26px -4px rgb(var(--hero-amber) / 0.6),
+      0 0 18px -8px rgb(var(--hero-amber) / 0.7) inset;
+  }
+  .landing-explore:hover {
+    background: rgb(160 98 36 / 0.74);
+    box-shadow:
+      0 0 34px -2px rgb(var(--hero-amber) / 0.75),
+      0 0 18px -6px rgb(var(--hero-amber) / 0.8) inset;
+  }
+  .landing-work {
+    border-color: rgb(255 246 230 / 0.34);
+    background: rgb(255 246 230 / 0.1);
+  }
+  .landing-work:hover {
+    background: rgb(255 246 230 / 0.2);
   }
   .landing-explore-arrow {
     @apply inline-block leading-none transition-transform duration-200;
@@ -346,25 +386,14 @@
   .landing-explore:hover .landing-explore-arrow {
     transform: translateX(4px);
   }
-  .landing .landing-explore:focus-visible,
-  .talk-chip:focus-visible,
-  .landing-bypass:focus-visible {
-    outline: 3px solid var(--hero-cream);
-    outline-offset: 3px;
-  }
-  .talk-chip {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-full border px-5 text-body font-medium backdrop-blur-md transition-colors;
-    color: var(--hero-cream);
-    border-color: rgb(255 246 230 / 0.45);
-    background: rgb(255 246 230 / 0.14);
-  }
-  .talk-chip:hover {
-    background: rgb(255 246 230 / 0.26);
-  }
-  .landing .landing-bypass {
-    @apply mt-1 inline-flex min-h-11 cursor-pointer items-center self-start text-small;
+  .landing-skip {
+    @apply inline-flex min-h-11 items-center px-2 text-small underline underline-offset-4;
     color: rgb(255 246 230 / 0.85);
     text-decoration-color: rgb(255 246 230 / 0.5);
+  }
+  .landing :is(a, button):focus-visible {
+    outline: 3px solid var(--hero-cream);
+    outline-offset: 2px;
   }
 
   /* The flight canvas fills the hero and never takes a click. */
@@ -376,70 +405,135 @@
     pointer-events: none !important;
   }
   .robot-still {
-    @apply absolute inset-0 size-full object-contain transition-opacity duration-500 ease-out;
+    @apply absolute inset-0 size-full object-contain object-bottom transition-opacity duration-500 ease-out;
   }
   .robot-still.is-hidden {
     opacity: 0;
   }
   .robot-loading {
-    @apply absolute top-16 left-1/2 z-[4] w-max max-w-[92%] -translate-x-1/2 rounded-full bg-paper/95 px-3 text-center text-small text-ink;
+    @apply absolute top-14 left-1/2 z-[4] w-max max-w-[92%] -translate-x-1/2 rounded-full bg-paper/95 px-3 text-center text-small text-deep-ink;
   }
   .robot-loading .link {
     @apply inline-flex min-h-11 items-center;
   }
-  .theme-paper .site-header > .wrap {
-    @apply mt-2 w-fit max-w-[calc(100%-1rem)] rounded-3xl bg-paper/92 px-4 lg:mr-6;
+
+  /* The landing's top bar: letter-spaced capitals straight on the rock. */
+  .landing-brand {
+    @apply flex min-h-14 items-center gap-2.5 text-small uppercase tracking-[0.12em];
+    color: #fff6e6;
   }
-  .theme-paper .site-header > .wrap > span:first-child {
-    display: none;
+  .site-header.absolute {
+    color: #fff6e6;
   }
-  @media (max-width: 1023px) and (max-height: 700px) {
+  .site-header.absolute > .wrap {
+    @apply max-w-none px-4 lg:px-7;
+  }
+  .site-header.absolute .nav-link,
+  .site-header.absolute .sound-slot button,
+  .site-header.absolute button[aria-controls='site-nav'] {
+    @apply uppercase tracking-[0.12em] no-underline;
+    font-size: var(--text-small);
+    color: #fff6e6;
+  }
+  .site-header.absolute .nav-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+  }
+  @media (max-width: 1023px) {
+    .site-header.absolute #site-nav ul {
+      @apply mx-0 rounded-2xl p-2;
+      background: rgb(58 36 20 / 0.92);
+    }
+    .landing-brand-rest {
+      display: none;
+    }
+  }
+  @media (max-width: 420px) {
+    .landing-brand span {
+      @apply sr-only;
+    }
+  }
+
+  @media (max-height: 740px) and (orientation: portrait) {
+    .landing {
+      --text-display: clamp(3rem, min(17vw, 9svh), 11rem);
+    }
+    .landing-line {
+      display: none;
+    }
     .robot-dock {
-      height: max(24svh, 9rem);
-    }
-    .landing-title {
-      --text-display: clamp(3.75rem, min(20vw, 15svh), 11rem);
+      height: 21svh;
     }
   }
-  @media (min-width: 640px) {
-    .landing-go {
-      @apply flex-row items-center gap-3;
+  /* Wide screens: the reference. Name and buttons on the left, card and robot on the right. */
+  @media (orientation: landscape) {
+    .hero-far .hero-view {
+      transform: translate3d(calc(var(--px, 0) * -6px), calc(-7.5% + var(--py, 0) * -4px), 0) scale(0.7);
     }
-    .talk-chip {
-      @apply self-auto;
-    }
-  }
-  @media (min-width: 1024px) {
     .hero-grade {
       background:
-        radial-gradient(ellipse 60% 60% at 62% 24%, rgb(255 178 92 / 0.3), transparent 70%),
-        linear-gradient(to right, rgb(var(--hero-umber) / 0.72) 0%, rgb(var(--hero-umber) / 0.42) 32%, rgb(var(--hero-umber) / 0) 56%),
-        linear-gradient(to top, rgb(var(--hero-umber) / 0.55) 0%, rgb(var(--hero-umber) / 0) 35%);
+        linear-gradient(to right, rgb(var(--hero-umber) / 0.62) 0%, rgb(var(--hero-umber) / 0.34) 30%, rgb(var(--hero-umber) / 0) 48%),
+        linear-gradient(to bottom, rgb(var(--hero-umber) / 0.45), rgb(var(--hero-umber) / 0) 16%);
+    }
+    .landing {
+      --text-display: clamp(3.5rem, min(10.2vw, 19svh), 11rem);
     }
     .landing-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-      grid-template-areas: 'who guide';
-      @apply gap-x-[3%] pt-24 pr-[4%] pb-[9svh] pl-[5.5%];
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto 1fr;
+      grid-template-areas: '. guide' 'who guide' 'go guide' '. guide';
+      @apply gap-x-[2%] pt-16 pr-[4%] pb-4 pl-[5.5%];
     }
     .landing-who {
       grid-area: who;
-      @apply self-end;
+      @apply items-start text-left;
     }
     .landing-line {
-      @apply mt-6;
+      @apply text-wrap;
+    }
+    .landing-line span {
+      @apply block;
     }
     .landing-go {
-      @apply mt-8;
+      grid-area: go;
+      @apply mt-6 items-start;
+    }
+    .landing-buttons {
+      @apply w-auto flex-row gap-3.5;
+    }
+    .landing-skip {
+      @apply mt-1 px-0;
     }
     .landing-guide {
       grid-area: guide;
-      @apply items-center self-stretch;
+      @apply mt-0 items-center justify-end gap-4 self-center;
+    }
+    .landing-card {
+      @apply max-w-[15rem] flex-none gap-2 px-4 pt-4 -translate-y-[6svh];
+    }
+    .landing-card-links {
+      @apply flex-col gap-0;
     }
     .robot-dock {
-      height: max(43svh, 18rem);
-      width: min(24vw, 22rem);
-      margin-right: 6%;
+      height: clamp(11rem, 46svh, 27rem);
+      width: min(20vw, 17rem);
+      margin-right: 0;
+      translate: 0 7svh;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .landing-line {
+      display: none;
+    }
+    .landing-card-say {
+      @apply hidden;
+    }
+    .landing-card {
+      @apply translate-y-0;
+    }
+    .robot-dock {
+      translate: none;
     }
   }
 

@@ -1,9 +1,8 @@
 /** Three villagers on the chautara ledge, and their everyday talk (captions only). */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGLTF } from '@react-three/drei';
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AnimationMixer, Group, Quaternion, Vector3, type AnimationAction, type AnimationClip, type Object3D, type SkinnedMesh } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Tier, WorldApi } from '../contracts.ts';
 import { isNarrating } from '../audio/index.ts';
@@ -66,23 +65,15 @@ function makePerson(scene: Object3D, clips: AnimationClip[], i: number): Person 
   return { root, mixer, idle, talk, talking: false, turn: 2 + i * 2.5, joints, yaw: 0, pitch: 0, clock: i * 2.3 };
 }
 
-const shared = new Map<Tier, Promise<Models>>();
-function loadVillagers(tier: Tier): Promise<Models> {
-  let models = shared.get(tier);
-  if (!models) {
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const load = (name: string) => loader.loadAsync(`${import.meta.env.BASE_URL}world2/villagers/${name}.glb`);
-    const suffix = tier === 2 ? '' : '@lite';
-    models = Promise.all([load('clips'), ...VILLAGERS.map((v) => load(v.model + suffix))]).then(
-      ([clips, ...people]) => ({ clips: clips!.animations, scenes: people.map((g) => g.scene) }),
-      (error: unknown) => {
-        shared.delete(tier);
-        throw error;
-      },
-    );
-    shared.set(tier, models);
+const urls = (tier: Tier) => ['clips', ...VILLAGERS.map((v) => v.model + (tier === 2 ? '' : '@lite'))].map((name) => `${import.meta.env.BASE_URL}world2/villagers/${name}.glb`);
+
+/** Without the models the chautara is simply empty; the robot's chapter still plays. */
+class Optional extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render() {
+    return this.state.failed ? null : this.props.children;
   }
-  return models;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -134,19 +125,20 @@ function useAmbientTalk(api: WorldApi) {
 }
 
 export function Chautara({ api }: { api: WorldApi }) {
-  const [models, setModels] = useState<Models | null>(null);
-  useEffect(() => {
-    let live = true;
-    // Without the models the chautara is simply empty; the robot's chapter still plays.
-    loadVillagers(api.tier).then((m) => live && setModels(m), () => {});
-    return () => {
-      live = false;
-    };
-  }, [api]);
   useAmbientTalk(api);
+  return (
+    <Optional>
+      <Suspense fallback={null}>
+        <Villagers api={api} />
+      </Suspense>
+    </Optional>
+  );
+}
 
+function Villagers({ api }: { api: WorldApi }) {
+  const loaded = useGLTF(urls(api.tier), false, true);
+  const models = useMemo<Models>(() => ({ clips: loaded[0]!.animations, scenes: loaded.slice(1).map((g) => g.scene) }), [loaded]);
   const people = useMemo(() => {
-    if (!models) return [];
     return VILLAGERS.flatMap((v, i) => {
       const anchor = api.anchor(v.anchor);
       return anchor ? [{ anchor, person: makePerson(models.scenes[i]!, models.clips, i) }] : [];

@@ -5,7 +5,7 @@ import type { PerspectiveCamera} from 'three';
 import { MathUtils, Matrix4, Quaternion, Raycaster, Vector3, type Object3D } from 'three';
 import { PITCH_LIMIT, TURN_SPEED, drive, nearestAngle } from '../controls.ts';
 import { cameraLift, slide, yawToward } from '../nav.ts';
-import { PULL_BACK, openingWeight } from '../gateView.ts';
+import { openingWeight } from '../gateView.ts';
 import { endWalk, ui, type Runtime } from '../runtime.ts';
 
 const EYE = 1.6;
@@ -138,7 +138,7 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
     b.pitch += (v.pitch - b.pitch) * k;
 
     const drift = !rt.reduced && b.still > 1 ? Math.sin(clock.elapsedTime * 1.26) * 0.006 : 0;
-    const back = PULL_BACK * openingWeight(rt.layout.spawn, v);
+    const back = rt.opening.pullBack * openingWeight(rt.opening.spawn, v);
     t.eyePos.set(v.x + Math.sin(b.yaw) * back, v.y + EYE + drift, v.z + Math.cos(b.yaw) * back);
     t.eyeQuat.setFromEuler(camera.rotation.set(b.pitch, b.yaw, 0, 'YXZ'));
 
@@ -146,7 +146,8 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
       b.shotId = rt.shotId;
       b.lift = 0;
       b.shotT = rt.reduced ? 1 : 0;
-      b.shotSeconds = rt.shot?.seconds ?? 1.2;
+      b.shotSeconds = rt.shot?.seconds ?? rt.releaseSeconds ?? 1.2;
+      if (!rt.shot) rt.releaseSeconds = undefined;
       t.fromPos.copy(camera.position);
       t.fromQuat.copy(camera.userData.lastQuat instanceof Quaternion ? camera.userData.lastQuat : t.eyeQuat);
     }
