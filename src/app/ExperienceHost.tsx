@@ -6,10 +6,12 @@ import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { chapterHash, closeWorld, replaceHash, type Route } from '../utils/nav.ts';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 
+// The cinematic village is opt-in until it is approved: ?world=2, or VITE_WORLD2=1 on a preview build.
+const isWorld2 = () => import.meta.env.VITE_WORLD2 === '1' || new URLSearchParams(location.search).get('world') === '2';
+
 // three, R3F, drei and gsap live behind this import and nowhere else.
 const ExperienceCanvas = lazy<React.ComponentType<{ caseStudyOpen: boolean; onExit: () => void }>>(() =>
-  // The cinematic village is opt-in until it is approved: ?world=2, or VITE_WORLD2=1 on a preview build.
-  import.meta.env.VITE_WORLD2 === '1' || new URLSearchParams(location.search).get('world') === '2'
+  isWorld2()
     ? import('../world2/World2.tsx')
     : import('../experience/ExperienceCanvas.tsx'),
 );
@@ -75,7 +77,7 @@ export function ExperienceHost({ route, open, covered }: Props) {
           {begun && <ExperienceCanvas caseStudyOpen={covered} onExit={closeWorld} />}
         </Suspense>
       </ErrorBoundary>
-      {!ready && <LoadingVeil onContinue={continueIn2d} />}
+      {!ready && <LoadingVeil onContinue={continueIn2d} plain={isWorld2()} />}
       <button
         type="button"
         className="btn hud-btn absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 min-w-20"

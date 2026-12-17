@@ -2,6 +2,7 @@
 import '../styles/world2.css';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useGLTF } from '@react-three/drei';
 import { AgXToneMapping, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3, type Camera, type Object3D } from 'three';
 import { onContextLost } from '../experience/contextLoss.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
@@ -18,10 +19,24 @@ import { Atmosphere } from './scene/Atmosphere.tsx';
 import { Companion } from './scene/Companion.tsx';
 import { Marker } from './scene/Marker.tsx';
 import { Player } from './scene/Player.tsx';
-import { Town } from './scene/Town.tsx';
+import { Town, townUrl } from './scene/Town.tsx';
 import { createSession, type Session } from './session.ts';
 
 const Post = lazy(() => import('./scene/Post.tsx'));
+
+/** After the first view: how long the robot has the connection to itself, then the boards and villagers, then the full town. */
+const CONTENT_AFTER_MS = 1200;
+const UPGRADE_AFTER_MS = 6000;
+
+function useAfter(start: boolean, ms: number): boolean {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!start) return;
+    const timer = window.setTimeout(() => setDone(true), ms);
+    return () => window.clearTimeout(timer);
+  }, [start, ms]);
+  return done;
+}
 
 /** The real-browser check supplies its own small village and chapters here, so it does not depend on other tracks. */
 interface Fixture {
@@ -104,7 +119,8 @@ function CameraHandle({ view }: { view: { camera: Camera | null } }) {
 function Visit({ layout }: { layout: LayoutFile }) {
   const quality = useExperience((s) => s.quality);
   const reduced = useExperience((s) => s.reducedMotion);
-  const tier: Tier = quality === 'high' ? 2 : 1;
+  // A phone always gets the light village: half the bytes, no film look, smaller boards.
+  const tier: Tier = quality === 'high' && !window.matchMedia?.('(pointer: coarse)').matches ? 2 : 1;
   const effects = useUi((s) => s.effects);
   const fixture = (window as TestWindow).__w2Fixture;
   const chapters = fixture?.chapters ?? CHAPTERS;
@@ -177,6 +193,9 @@ function Visit({ layout }: { layout: LayoutFile }) {
 
   const [townReady, setTownReady] = useState(false);
   const onTownReady = useCallback(() => setTownReady(true), []);
+  // Nothing that cannot be seen from the gate competes with the village for the first view.
+  const content = useAfter(townReady, CONTENT_AFTER_MS);
+  const upgrade = useAfter(townReady, UPGRADE_AFTER_MS);
   const view = useMemo(() => ({ camera: null as Camera | null }), []);
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -231,12 +250,12 @@ function Visit({ layout }: { layout: LayoutFile }) {
         <Marker rt={rt} />
         <Atmosphere rt={rt} tier={tier} />
         <Suspense fallback={null}>
-          <Town rt={rt} tier={tier} onReady={onTownReady} />
+          <Town rt={rt} tier={tier} upgrade={upgrade} onReady={onTownReady} />
         </Suspense>
         <Suspense fallback={null}>
-          <WorldContent api={session.api} />
+          {content && <WorldContent api={session.api} />}
         </Suspense>
-        <Suspense fallback={null}>{effects?.composer && townReady && <Post rt={rt} effects={effects} />}</Suspense>
+        <Suspense fallback={null}>{effects?.composer && <Post rt={rt} effects={effects} />}</Suspense>
         <Loop session={session} tier={tier} townReady={townReady} />
         <ContextLossGuard />
       </Canvas>
@@ -251,6 +270,8 @@ export default function World2(props: { caseStudyOpen: boolean; onExit: () => vo
   const [layout, setLayout] = useState<LayoutFile | null>(null);
   useEffect(() => {
     let live = true;
+    // The town is the long download: it starts now, beside the layout, not after it.
+    useGLTF.preload(townUrl(1), false, true);
     loadLayout().then(
       (l) => live && setLayout(l),
       () => live && experienceStore.getState().fail3d('load-failed'),

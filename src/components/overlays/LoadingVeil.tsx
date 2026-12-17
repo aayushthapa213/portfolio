@@ -4,10 +4,10 @@ import { useExperience } from '../../stores/experienceStore.ts';
 const SLOW_MS = 10_000;
 
 /** Covers the stage until the scene has drawn its first frame. If that takes too long, it offers a way out. */
-export function LoadingVeil({ onContinue }: { onContinue: () => void }) {
+export function LoadingVeil({ onContinue, plain = false }: { onContinue: () => void; plain?: boolean }) {
   const [slow, setSlow] = useState(false);
   // At the first stop the veil is the landing's last frame, so the flight into the cave has no cut to black.
-  const cave = useExperience((s) => s.journey.stop === 0);
+  const cave = useExperience((s) => s.journey.stop === 0) && !plain;
   useEffect(() => {
     const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
     return () => window.clearTimeout(timer);

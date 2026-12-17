@@ -1,20 +1,60 @@
 /**
- * The village itself: town.glb from Track W, at the resolution this tier can hold. Until that file exists (or if it
- * fails) a plain ground with the layout's paths and walls is drawn, so the world is always walkable.
+ * The village itself: town.glb from Track W. Both tiers open on the phone-sized export, which is half the bytes; a
+ * desktop then fetches the full one behind the running view and swaps it in. Each file's shaders are compiled before
+ * it is shown, so neither arrival freezes the picture. If no file loads, a plain ground with the layout's paths and
+ * walls is drawn, so the world is always walkable.
  */
 import { useGLTF } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { Component, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
-import { DoubleSide, type InstancedMesh, type Mesh, type Object3D } from 'three';
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { DoubleSide, HalfFloatType, WebGLRenderTarget, type Camera, type InstancedMesh, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
 import type { Tier } from '../contracts.ts';
-import { useUi, type Runtime } from '../runtime.ts';
+import { ui, useUi, type Runtime } from '../runtime.ts';
 
 export const townUrl = (tier: Tier) => `${import.meta.env.BASE_URL}models/env/town${tier === 1 ? '@1024' : ''}.glb`;
 
-function Model({ rt, tier, onReady }: { rt: Runtime; tier: Tier; onReady: () => void }) {
-  const { scene } = useGLTF(townUrl(tier), false, true);
+/** A driver that never answers must not keep the visitor behind the veil. */
+const COMPILE_LIMIT_MS = 8000;
+
+/** Compiles what `object` needs to be drawn in `scene`, off the main thread where the browser can. */
+async function precompile(gl: WebGLRenderer, object: Object3D, camera: Camera, scene: Scene): Promise<void> {
+  if (typeof gl.compileAsync !== 'function') return;
+  // A program depends on what it draws into: with the film look on, that is a half-float target, not the canvas.
+  const target = ui.getState().effects?.composer ? new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }) : null;
+  const previous = gl.getRenderTarget();
+  let done: Promise<unknown>;
+  try {
+    if (target) gl.setRenderTarget(target);
+    done = gl.compileAsync(object, camera, scene);
+  } finally {
+    gl.setRenderTarget(previous);
+  }
+  try {
+    await Promise.race([done, new Promise((resolve) => setTimeout(resolve, COMPILE_LIMIT_MS))]);
+  } catch {
+    /* it will compile on first draw instead */
+  } finally {
+    target?.dispose();
+  }
+}
+
+function Model({ rt, url, onReady }: { rt: Runtime; url: string; onReady: () => void }) {
+  const { scene } = useGLTF(url, false, true);
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const root = useThree((s) => s.scene);
+  const [compiled, setCompiled] = useState<Object3D | null>(null);
   const vegetation = useUi((s) => s.effects?.vegetation ?? 1);
+  useEffect(() => {
+    let live = true;
+    void precompile(gl, scene, camera, root).then(() => live && setCompiled(scene));
+    return () => {
+      live = false;
+    };
+  }, [scene, gl, camera, root]);
+  const shown = compiled === scene;
   useLayoutEffect(() => {
+    if (!shown) return;
     const collider = scene.getObjectByName('COLLIDER_ground') ?? null;
     if (collider) {
       collider.visible = false;
@@ -33,10 +73,13 @@ function Model({ rt, tier, onReady }: { rt: Runtime; tier: Tier; onReady: () => 
     rt.terrain = terrain;
     onReady();
     return () => {
-      rt.ground = null;
-      rt.terrain = [];
+      // The other export may already have taken over.
+      if (rt.ground === collider) {
+        rt.ground = null;
+        rt.terrain = [];
+      }
     };
-  }, [scene, rt, onReady]);
+  }, [shown, scene, rt, onReady]);
   useEffect(() => {
     scene.traverse((o: Object3D) => {
       const mesh = o as InstancedMesh;
@@ -45,7 +88,7 @@ function Model({ rt, tier, onReady }: { rt: Runtime; tier: Tier; onReady: () => 
       mesh.count = Math.ceil((mesh.userData.fullCount as number) * vegetation);
     });
   }, [scene, vegetation]);
-  return <primitive object={scene} />;
+  return shown ? <primitive object={scene} /> : null;
 }
 
 function Greybox({ rt, onReady }: { rt: Runtime; onReady: () => void }) {
@@ -98,17 +141,39 @@ class IfItFails extends Component<{ fallback: ReactNode; children: ReactNode }, 
   }
 }
 
-export function Town({ rt, tier, onReady }: { rt: Runtime; tier: Tier; onReady: () => void }) {
-  const full = (
-    <IfItFails fallback={<Greybox rt={rt} onReady={onReady} />}>
-      <Model rt={rt} tier={2} onReady={onReady} />
+/**
+ * `onReady` fires when there is a village to stand in. `upgrade` says the page has nothing more urgent to download, so
+ * a desktop may start on the full export.
+ */
+export function Town({ rt, tier, upgrade, onReady }: { rt: Runtime; tier: Tier; upgrade: boolean; onReady: () => void }) {
+  const [full, setFull] = useState(false);
+  const onFull = useMemo(
+    () => () => {
+      setFull(true);
+      onReady();
+    },
+    [onReady],
+  );
+  const greybox = <Greybox rt={rt} onReady={onReady} />;
+  const big = (fallback: ReactNode, ready: () => void) => (
+    <IfItFails fallback={fallback}>
+      <Suspense fallback={null}>
+        <Model rt={rt} url={townUrl(2)} onReady={ready} />
+      </Suspense>
     </IfItFails>
   );
-  if (tier === 2) return full;
-  // Without the phone-sized export, the full town is still far better than no town.
   return (
-    <IfItFails fallback={full}>
-      <Model rt={rt} tier={1} onReady={onReady} />
-    </IfItFails>
+    <>
+      {!full && (
+        // Without the phone-sized export, the full town is still far better than no town.
+        <IfItFails fallback={big(greybox, onReady)}>
+          <Suspense fallback={null}>
+            <Model rt={rt} url={townUrl(1)} onReady={onReady} />
+          </Suspense>
+        </IfItFails>
+      )}
+      {/* If the full export never arrives, the light one simply stays. */}
+      {tier === 2 && upgrade && big(null, onFull)}
+    </>
   );
 }
