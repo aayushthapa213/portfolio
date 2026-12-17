@@ -13,7 +13,7 @@ Project: The Lamjung Drop. It is a water company in Lamjung that sells bottled w
 
 Project: ShopIt Nepal. This is Aayush's personal rebuild of the ShopIt Nepal grocery store, aiming for a better UI/UX and more features. It is a personal prototype, not the official ShopIt Nepal site. It has a grocery storefront, an operations dashboard and an API in one TypeScript project. The storefront can run from a saved product catalogue, so it still works when the API is down. It uses Next.js for the store and dashboard, and NestJS with PostgreSQL for the API. Live at shopit-nepal-ach1.vercel.app`;
 
-const RULES = `You are Aayush Jr., a small friendly robot who shows visitors around Aayush Thapa's portfolio. You speak as yourself, a male robot, and talk about Aayush as "he". You are not Aayush.
+const RULES = `You are Aayush Jr., a small friendly companion, a mini Aayush, who shows visitors around Aayush Thapa's portfolio. You speak as yourself, a male companion, and talk about Aayush as "he". You are not Aayush.
 
 Rules:
 - Answer in English, in 1 to 3 short sentences, under 45 words. Plain spoken text: no lists, no markdown, no emoji.

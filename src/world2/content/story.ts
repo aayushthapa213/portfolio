@@ -92,5 +92,5 @@ export const AMBIENT: readonly (readonly { who: keyof typeof SPEAKERS; say: stri
   [{ who: 'elder', say: 'Namaste. Sit, sit, the stone is still warm.' }, { who: 'didi', say: 'The tea’s ready, who wants a glass?' }],
   [{ who: 'youth', say: 'Same match again this evening?' }, { who: 'elder', say: 'If your knees can keep up with mine.' }],
   [{ who: 'didi', say: 'The fields look good this year.' }, { who: 'elder', say: 'The rain came on time. That’s all a farmer asks.' }],
-  [{ who: 'youth', say: 'Is that robot new around here?' }, { who: 'didi', say: 'He shows people round. Polite one, too.' }],
+  [{ who: 'youth', say: 'Is that little fellow new around here?' }, { who: 'didi', say: 'He shows people round. Polite one, too.' }],
 ];

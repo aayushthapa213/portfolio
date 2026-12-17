@@ -9,7 +9,7 @@ export const isGoPlace = (id: unknown): id is GoPlace => (GO_PLACES as readonly 
 
 /** describeLandmark(id): approved descriptions only. Keys are the semantic place ids from src/data/places.ts. */
 export const LANDMARKS: Record<string, string> = {
-  intro: 'This is the cave mouth, where the walk through Aayush’s world begins.',
+  intro: 'This is the village gate, where the walk through Aayush’s world begins.',
   story: 'This part is about how he started: video editing first, then software, web development and AI-powered apps.',
   skills: 'This is his workshop. He builds full-stack web apps with React, Next.js and Node.',
   projects: 'This is the projects museum. The Lamjung Drop and ShopIt Nepal are the two I can tell you about.',
@@ -35,14 +35,14 @@ const GO: Record<GoPlace, { reply: string; words: RegExp }> = {
   story: { reply: 'Sure, let’s go to where his story starts.', words: /\b(story|editing studio|studio|valley)\b/ },
   contact: { reply: 'Sure, to the meeting spot. You can reach him from there.', words: /\b(contact|meeting (spot|place)|pavilion)\b/ },
   horizon: { reply: 'Sure, down to the river bend.', words: /\b(river( bend)?)\b/ },
-  intro: { reply: 'Sure, back to the cave mouth.', words: /\b(start|beginning|entrance|cave|intro)\b/ },
+  intro: { reply: 'Sure, back to the village gate.', words: /\b(start|beginning|entrance|gate|cave|intro)\b/ },
 };
 
 export const TIRED = 'I’m a bit tired of talking for now. I can still walk you around: try “show me the projects” or “take me to the workshop”.';
 export const UNKNOWN = 'I don’t know that yet.';
 export const PRIVATE = 'That’s personal, so I’ll leave it to Aayush. Ask me about his work instead.';
 const HELLO = 'Hi, I’m Aayush Jr. Ask me about Aayush’s work, or say “show me the projects”.';
-const WHO_ROBOT = 'I’m Aayush Jr., a little robot who shows people around Aayush’s work.';
+const WHO_ROBOT = 'I’m Aayush Jr., a mini Aayush who shows people around Aayush’s work.';
 
 const clipId = (kind: string, id: string) => `${kind}-${id.replace(':', '-')}`;
 
