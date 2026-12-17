@@ -1,13 +1,13 @@
 /**
  * The live robot on the hero. Lazy chunk: three, R3F and drei are never part of the initial graph.
- * The canvas covers the whole hero (it never takes a click). The robot enters from off-screen, loops once around the
- * name, then settles big in the dock beside its speech card and waves. On Explore it turns
- * away and flies through the village gate, shrinking into the depth.
+ * The canvas covers the whole hero (it never takes a click). Aayush Jr. is there on the rocks, in the dock beside its
+ * speech card, when the loader lifts, and waves. On Enter it turns away and goes on through the village gate ahead of
+ * the visitor, shrinking into the depth.
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { MathUtils, type Group } from 'three';
-import { attitude, bob, orbit, Plan, stepBody, thrustFor, type Body, type Waypoint } from '../robot/flight.ts';
+import { attitude, orbit, Plan, stepBody, thrustFor, type Body, type Waypoint } from '../robot/flight.ts';
 import { RobotModel } from '../robot/RobotModel.tsx';
 import { activeRobot } from '../robot/adapters.ts';
 import { experienceStore } from '../../stores/experienceStore.ts';
@@ -102,11 +102,10 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
 
   useEffect(() => {
     const l = (layout.current = readLayout(host, zone, dock));
-    // In from beyond the right edge, level with the first roam.
-    body.x = 1.6;
-    body.y = l.roam.points[0]!.y;
-    size.current = l.roam.h;
-    plan.current = new Plan([...l.roam.points, { x: l.dock.x, y: l.dock.y, hold: 0 }]);
+    body.x = l.dock.x;
+    body.y = l.dock.y;
+    size.current = l.dock.h;
+    plan.current = new Plan([{ x: l.dock.x, y: l.dock.y, hold: 0 }]);
     // After a resize the plan keeps going; only the dock and the gate move.
     const ro = new ResizeObserver(() => void (layout.current = readLayout(host, zone, dock)));
     for (const el of [host, zone, dock]) ro.observe(el);
@@ -119,7 +118,7 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
     const l = layout.current;
     if (!l || !plan.current) return;
     const leaving = animate && landingStore.getState().leaving;
-    let wobble = animate ? bob(t) : 0;
+    let wobble = 0;
     let h: number;
     let turnAway = 0;
     let z = 0;
@@ -129,7 +128,7 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
       from.t = Math.min(1, from.t + dt / DIVE_S);
       turnAway = Math.PI * MathUtils.smootherstep(from.t, 0, 0.32);
       const u = MathUtils.smootherstep(from.t, 0.16, 1);
-      const lift = Math.sin(Math.PI * u) * 0.22;
+      const lift = 0;
       body.x = MathUtils.lerp(from.x, l.gate.x, u);
       body.y = MathUtils.lerp(from.y, l.gate.y, u) + lift;
       body.vx = body.vy = 0;

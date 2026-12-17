@@ -139,7 +139,7 @@ async function checkViewport(port, vp) {
   if (reduced) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await send('Page.enable');
   await send('Page.navigate', { url });
-  await waitFor(() => evaluate(`!!document.querySelector('.landing-hero')`), 20000, `${vp.name}: landing`);
+  await waitFor(() => evaluate(`!!document.querySelector('.landing-hero') && !document.documentElement.classList.contains('boot')`), 30000, `${vp.name}: landing, with the loader gone`);
   // The bug only shows once the live robot's canvas is in the page: wait for it, and fail if it never comes.
   if (reduced) await waitFor(() => evaluate(`!!document.querySelector('.robot-still:not(.is-hidden)') && !document.querySelector('.robot-fly')`), 10000, `${vp.name}: robot still`);
   else await waitFor(() => evaluate(`!!document.querySelector('.robot-fly[data-ready="true"] canvas')`), 30000, `${vp.name}: robot canvas`);
@@ -337,7 +337,7 @@ async function checkWorld2({ send, evaluate, vp }) {
   await send('Page.navigate', { url });
   const explore = await waitFor(() => evaluate(`(() => {
     const el = document.querySelector('.landing-explore');
-    if (!el) return null;
+    if (!el || document.documentElement.classList.contains('boot')) return null;
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const top = document.elementFromPoint(x, y);

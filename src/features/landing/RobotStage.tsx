@@ -18,7 +18,7 @@ export function RobotDock({ ref }: { ref: React.Ref<HTMLDivElement> }) {
       <img
         className={`robot-still ${live && !failed ? 'is-hidden' : ''}`}
         src={STILL}
-        alt="Aayush Jr., a small stand-in robot waving"
+        alt="Aayush Jr., waving"
         width={460}
         height={540}
       />
@@ -61,7 +61,7 @@ export function RobotFlight({ Live, zone, dock }: { Live: React.ComponentType<Li
       </div>
       {!ready && (
         <p className="robot-loading" role="status">
-          Loading the robot.{' '}
+          Loading Aayush Jr.{' '}
           <button type="button" className="link" onClick={fail}>
             Continue without 3D
           </button>
