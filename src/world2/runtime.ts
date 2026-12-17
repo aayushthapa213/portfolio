@@ -136,7 +136,8 @@ export function createRuntime(layout: LayoutFile, reduced: boolean): Runtime {
     walk: [],
     marker: null,
     steerView: false,
-    snap: false,
+    // The layout's spawn height is nominal; the ground there may be higher than a step.
+    snap: true,
     walkDone: null,
     shot: null,
     shotId: 0,

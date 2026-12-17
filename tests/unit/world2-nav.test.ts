@@ -5,6 +5,7 @@ import { DRAG_THRESHOLD, PITCH_LIMIT, RUN_SPEED, WALK_SPEED, dragLook, drive, is
 import { clearWalk, planWalk, slide } from '../../src/world2/nav.ts';
 import { areaPlaces, boardPlaces, facing } from '../../src/world2/places.ts';
 import { BOARDS } from '../../src/world2/content/story.ts';
+import { createRuntime } from '../../src/world2/runtime.ts';
 import { areaAt } from '../../src/world2/nav.ts';
 
 const town = JSON.parse(readFileSync('public/models/env/town.layout.json', 'utf8')) as LayoutFile;
@@ -131,5 +132,11 @@ describe('quick travel', () => {
       const front = (p.stand[0] - a.position[0]) * Math.sin(a.yaw) + (p.stand[2] - a.position[2]) * Math.cos(a.yaw);
       expect(front).toBeGreaterThan(3);
     }
+  });
+});
+
+describe('spawn', () => {
+  it('is set down on the ground before the first step: the layout height is below the slope at the gate', () => {
+    expect(createRuntime(town, false).snap).toBe(true);
   });
 });
