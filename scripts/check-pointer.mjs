@@ -265,7 +265,10 @@ const WORLD2_FIXTURE = {
       { id: 'gate', label: 'Village gate', polygon: [[-12, 12], [12, 12], [12, 30], [-12, 30]] },
       { id: 'bazaar', label: 'Bazaar square', polygon: [[-12, -30], [12, -30], [12, 12], [-12, 12]] },
     ],
-    anchors: [{ id: 'trigger_c1', kind: 'trigger', position: [0, 0, 0], yaw: 0, radius: 4 }],
+    anchors: [
+      { id: 'trigger_c1', kind: 'trigger', position: [0, 0, 0], yaw: 0, radius: 4 },
+      { id: 'ping', kind: 'landmark', position: [0, 0, -48], yaw: 0 },
+    ],
     paths: [{ id: 'main', points: [[0, 0, 26], [0, 0, 14], [0, 0, 0]] }],
   },
   chapters: [
@@ -472,6 +475,45 @@ async function checkWorld2({ send, evaluate, vp }) {
   report(await soon(letterbox(true), 40000), 'Guide me leads the visitor to chapter 1 and plays it');
   await tap('Skip');
   report(await soon(`document.querySelector('.w2-note')?.textContent.includes('whole story')`, 8000), 'and says when the story is over');
+
+  // The ping: Ride appears on walking up, Pump works when held by a real finger or mouse, Get off puts the visitor down.
+  report(await evaluate(`!document.querySelector('.w2-ping')`), 'no ping controls away from the ping');
+  await evaluate('Object.assign(window.__w2.visitor, { x: 5, z: -46, yaw: 1.2 })');
+  if (report(await soon(`!!document.querySelector('.w2-ping-ride')`, 20000), 'walking up to the ping offers a ride')) {
+    await sleep(600);
+    await tap('Ride the ping');
+    if (report(await soon('window.__w2.riding === true', 3000), 'and Ride the ping gets on')) {
+      await sleep(900);
+      await shot('ping-riding');
+      const p = await evaluate(`(() => {
+        const el = document.querySelector('.w2-ping-pump');
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return { x, y, w: r.width, h: r.height, ok: top === el };
+      })()`);
+      if (report(p.ok && p.w >= 43.5 && p.h >= 43.5, '"Pump" is on top at its centre and at least 44 px')) {
+        if (vp.mobile) await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
+        else {
+          await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
+          await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', buttons: 1, clickCount: 1 });
+        }
+        report(await soon(`parseInt(document.querySelector('.w2-ping-height')?.textContent.replace(/\\D/g, '') || '0') >= 8`, 25000), 'holding Pump makes the swing go');
+        if (vp.mobile) await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        else await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 });
+        await sleep(300);
+      }
+      await tap('Get off');
+      report(await soon('window.__w2.riding === false && Math.hypot(window.__w2.visitor.x - 3.3, window.__w2.visitor.z + 47.4) < 0.6', 4000), 'Get off stands the visitor beside the ping');
+      report(await soon(`!!document.querySelector('.w2-ping-ride')`, 4000), 'and the ping is theirs to ride again');
+      if (!vp.mobile) {
+        await key('e', 'KeyE', 69);
+        report(await soon('window.__w2.riding === true', 3000), 'E gets on');
+        await key('Escape', 'Escape', 27);
+        report(await soon(`window.__w2.riding === false && !!document.querySelector('[data-stage]')`, 3000), 'Esc gets off and does not leave the village');
+      }
+    }
+  }
 
   await tap('Exit world');
   report(await soon(`!document.querySelector('[data-stage]') && !window.__w2`), 'Exit world leaves and cleans up');
