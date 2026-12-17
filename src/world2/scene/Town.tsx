@@ -147,6 +147,8 @@ class IfItFails extends Component<{ fallback: ReactNode; children: ReactNode }, 
  */
 export function Town({ rt, tier, upgrade, onReady }: { rt: Runtime; tier: Tier; upgrade: boolean; onReady: () => void }) {
   const [full, setFull] = useState(false);
+  // Dropping to the light tier after the swap brings the light town back.
+  if (full && tier !== 2) setFull(false);
   const onFull = useMemo(
     () => () => {
       setFull(true);
