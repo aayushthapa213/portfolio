@@ -1,74 +1,26 @@
 /** Three villagers on the chautara ledge, and their everyday talk (captions only). */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AnimationMixer, BufferAttribute, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, Vector3,
-  type AnimationAction, type Object3D, type SkinnedMesh,
-} from 'three';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { AnimationMixer, Group, Quaternion, Vector3, type AnimationAction, type AnimationClip, type Object3D, type SkinnedMesh } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import type { WorldApi } from '../contracts.ts';
+import type { Tier, WorldApi } from '../contracts.ts';
 import { isNarrating } from '../audio/index.ts';
 import { isContentPaused } from './control.ts';
+import { headTurn, nodAngle } from './gaze.ts';
 import { AMBIENT, SPEAKERS, readingMs } from './story.ts';
 
-interface Look {
-  anchor: string;
-  skin: string;
-  top: string;
-  sleeves: string;
-  bottom: string;
-  feet: string;
-  head: { kind: 'topi' | 'hair'; color: string };
-}
-
-const VILLAGERS: Look[] = [
-  // daura suruwal and topi
-  { anchor: 'villager_elder', skin: '#a9714d', top: '#e9ddc6', sleeves: '#e9ddc6', bottom: '#d9c9a8', feet: '#4a3222', head: { kind: 'topi', color: '#8f3426' } },
-  // kurta
-  { anchor: 'villager_didi', skin: '#b47a55', top: '#a8432c', sleeves: '#a8432c', bottom: '#2f5a48', feet: '#5b3a26', head: { kind: 'hair', color: '#1e140e' } },
-  // football shirt
-  { anchor: 'villager_youth', skin: '#9f6845', top: '#1f5a45', sleeves: '#9f6845', bottom: '#3d4a5c', feet: '#e8e0d0', head: { kind: 'hair', color: '#17100b' } },
+/** Who sits where. The models are built by tools/blender/villagers.py; all three share the clips in clips.glb. */
+const VILLAGERS = [
+  { anchor: 'villager_elder', model: 'baje' },
+  { anchor: 'villager_didi', model: 'didi' },
+  { anchor: 'villager_youth', model: 'youth' },
 ];
 
-function colourFor(bone: string, look: Look): string {
-  if (/^(Head|neck|hand|index|middle|pinky|ring|thumb)/.test(bone)) return look.skin;
-  if (/^lowerarm/.test(bone)) return look.sleeves;
-  if (/^(foot|ball)/.test(bone)) return look.feet;
-  if (/^(pelvis|thigh|calf)/.test(bone)) return look.bottom;
-  return look.top;
-}
-
-/** Clothes without textures: every vertex takes the colour of the body part whose bone moves it most. */
-function dress(mesh: SkinnedMesh, look: Look, material: MeshStandardMaterial) {
-  const geometry = mesh.geometry.clone();
-  const index = geometry.getAttribute('skinIndex');
-  const weight = geometry.getAttribute('skinWeight');
-  const colours = new Float32Array(index.count * 3);
-  const c = new Color();
-  for (let v = 0; v < index.count; v++) {
-    let best = 0;
-    for (let k = 1; k < 4; k++) if (weight.getComponent(v, k) > weight.getComponent(v, best)) best = k;
-    c.set(colourFor(mesh.skeleton.bones[index.getComponent(v, best)]?.name ?? '', look)).toArray(colours, v * 3);
-  }
-  geometry.setAttribute('color', new BufferAttribute(colours, 3));
-  mesh.geometry = geometry;
-  mesh.material = material;
-  mesh.frustumCulled = false;
-}
-
-function headwear(look: Look): Mesh {
-  const material = new MeshStandardMaterial({ color: look.head.color, roughness: 0.95 });
-  if (look.head.kind === 'topi') {
-    const topi = new Mesh(new CylinderGeometry(0.088, 0.104, 0.1, 20), material);
-    topi.position.set(0, 0.185, 0.005);
-    topi.rotation.x = -0.12;
-    return topi;
-  }
-  const hair = new Mesh(new SphereGeometry(0.108, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.46), material);
-  hair.position.set(0, 0.155, -0.005);
-  hair.rotation.x = -0.25;
-  return hair;
+interface Models {
+  scenes: Object3D[];
+  clips: AnimationClip[];
 }
 
 interface Person {
@@ -79,34 +31,31 @@ interface Person {
   talking: boolean;
   /** Seconds until this person next changes between listening and talking. */
   turn: number;
-  owned: { dispose(): void }[];
+  /** Neck and head, with the pose the clip gave them: the look and the nod are laid on top of it each frame. */
+  joints: { bone: Object3D; share: number; posed: Quaternion }[];
+  yaw: number;
+  pitch: number;
+  clock: number;
 }
 
-function makePerson(gltf: GLTF, look: Look, i: number): Person {
-  const body = clone(gltf.scene);
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-  const owned: { dispose(): void }[] = [material];
-  let head: Object3D | undefined;
+function makePerson(scene: Object3D, clips: AnimationClip[], i: number): Person {
+  const body = clone(scene);
   let pelvis: Object3D | undefined;
+  const joints: Person['joints'] = [];
   body.traverse((o) => {
-    if ((o as SkinnedMesh).isSkinnedMesh) {
-      dress(o as SkinnedMesh, look, material);
-      owned.push((o as SkinnedMesh).geometry);
-    }
-    if (o.name === 'Head') head = o;
+    if ((o as SkinnedMesh).isSkinnedMesh) o.frustumCulled = false;
     if (o.name === 'pelvis') pelvis = o;
+    if (o.name === 'neck_01' || o.name === 'Head') joints.push({ bone: o, share: o.name === 'Head' ? 0.65 : 0.35, posed: new Quaternion() });
   });
-  const hat = headwear(look);
-  owned.push(hat.geometry, hat.material as MeshStandardMaterial);
-  head?.add(hat);
 
   const mixer = new AnimationMixer(body);
-  const clip = (name: string) => mixer.clipAction(gltf.animations.find((a) => a.name === name)!);
+  const clip = (name: string) => mixer.clipAction(clips.find((a) => a.name === name)!);
   const idle = clip('Sitting_Idle_Loop').play();
   const talk = clip('Sitting_Talking_Loop').play();
   talk.setEffectiveWeight(0);
   // Out of step with each other, so they never move as one.
   mixer.update(i * 1.37);
+  for (const j of joints) j.posed.copy(j.bone.quaternion);
 
   // The anchor is where the hips touch the ledge: shift the body so its pelvis sits just above it.
   body.updateMatrixWorld(true);
@@ -114,16 +63,44 @@ function makePerson(gltf: GLTF, look: Look, i: number): Person {
   body.position.set(-hip.x, 0.1 - hip.y, -hip.z);
   const root = new Group();
   root.add(body);
-  return { root, mixer, idle, talk, talking: false, turn: 2 + i * 2.5, owned };
+  return { root, mixer, idle, talk, talking: false, turn: 2 + i * 2.5, joints, yaw: 0, pitch: 0, clock: i * 2.3 };
 }
 
-let shared: Promise<GLTF> | null = null;
-function loadVillager(): Promise<GLTF> {
-  shared ??= new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}world2/villagers/villager.glb`).catch((error: unknown) => {
-    shared = null;
-    throw error;
-  });
-  return shared;
+const shared = new Map<Tier, Promise<Models>>();
+function loadVillagers(tier: Tier): Promise<Models> {
+  let models = shared.get(tier);
+  if (!models) {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const load = (name: string) => loader.loadAsync(`${import.meta.env.BASE_URL}world2/villagers/${name}.glb`);
+    const suffix = tier === 2 ? '' : '@lite';
+    models = Promise.all([load('clips'), ...VILLAGERS.map((v) => load(v.model + suffix))]).then(
+      ([clips, ...people]) => ({ clips: clips!.animations, scenes: people.map((g) => g.scene) }),
+      (error: unknown) => {
+        shared.delete(tier);
+        throw error;
+      },
+    );
+    shared.set(tier, models);
+  }
+  return models;
+}
+
+const UP = new Vector3(0, 1, 0);
+const axis = new Vector3();
+const frame = new Quaternion();
+const offset = new Quaternion();
+const extra = new Quaternion();
+const eye = new Vector3();
+
+/** Turns a joint by a yaw about the world's up and a pitch about the sitter's own left-right axis, on top of its pose. */
+function aim(bone: Object3D, root: Object3D, yaw: number, pitch: number) {
+  root.getWorldQuaternion(frame);
+  axis.set(1, 0, 0).applyQuaternion(frame);
+  offset.setFromAxisAngle(UP, yaw).multiply(extra.setFromAxisAngle(axis, pitch));
+  bone.parent!.getWorldQuaternion(frame);
+  offset.premultiply(extra.copy(frame).invert()).multiply(frame);
+  bone.quaternion.premultiply(offset);
+  bone.updateMatrixWorld(true);
 }
 
 function useAmbientTalk(api: WorldApi) {
@@ -157,43 +134,42 @@ function useAmbientTalk(api: WorldApi) {
 }
 
 export function Chautara({ api }: { api: WorldApi }) {
-  const [gltf, setGltf] = useState<GLTF | null>(null);
+  const [models, setModels] = useState<Models | null>(null);
   useEffect(() => {
     let live = true;
-    // Without the model the chautara is simply empty; the robot's chapter still plays.
-    loadVillager().then((g) => live && setGltf(g), () => {});
+    // Without the models the chautara is simply empty; the robot's chapter still plays.
+    loadVillagers(api.tier).then((m) => live && setModels(m), () => {});
     return () => {
       live = false;
     };
-  }, []);
+  }, [api]);
   useAmbientTalk(api);
 
   const people = useMemo(() => {
-    if (!gltf) return [];
-    return VILLAGERS.slice(0, api.tier === 2 ? 3 : 2).flatMap((look, i) => {
-      const anchor = api.anchor(look.anchor);
-      return anchor ? [{ anchor, person: makePerson(gltf, look, i) }] : [];
+    if (!models) return [];
+    return VILLAGERS.flatMap((v, i) => {
+      const anchor = api.anchor(v.anchor);
+      return anchor ? [{ anchor, person: makePerson(models.scenes[i]!, models.clips, i) }] : [];
     });
-  }, [gltf, api]);
+  }, [models, api]);
   useEffect(
     () => () => {
-      for (const { person } of people) {
-        person.mixer.stopAllAction();
-        person.owned.forEach((o) => o.dispose());
-      }
+      for (const { person } of people) person.mixer.stopAllAction();
     },
     [people],
   );
 
   const settled = useRef(false);
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     if (api.reduced) {
       if (!settled.current) people.forEach(({ person }) => person.mixer.update(0));
       settled.current = people.length > 0;
       return;
     }
     const dt = Math.min(delta, 0.05);
-    for (const { person } of people) {
+    camera.getWorldPosition(eye);
+    for (const { anchor, person } of people) {
+      person.clock += dt;
       person.turn -= dt;
       if (person.turn <= 0) {
         person.talking = !person.talking;
@@ -204,7 +180,18 @@ export function Chautara({ api }: { api: WorldApi }) {
       const nextWeight = w + (target - w) * (1 - Math.exp(-4 * dt));
       person.talk.setEffectiveWeight(nextWeight);
       person.idle.setEffectiveWeight(1 - nextWeight);
+      // The mixer only writes a joint when its value changes, so hand it back the pose without last frame's look.
+      for (const j of person.joints) j.bone.quaternion.copy(j.posed);
       person.mixer.update(dt);
+      for (const j of person.joints) j.posed.copy(j.bone.quaternion);
+
+      const look = headTurn(eye.x - anchor.position[0], eye.y - (anchor.position[1] + 0.75), eye.z - anchor.position[2], anchor.yaw);
+      const ease = 1 - Math.exp(-3.5 * dt);
+      person.yaw += (look.yaw - person.yaw) * ease;
+      person.pitch += (look.pitch - person.pitch) * ease;
+      const nod = nodAngle(person.clock) * (1 - nextWeight);
+      person.root.updateWorldMatrix(true, true);
+      for (const j of person.joints) aim(j.bone, person.root, person.yaw * j.share, (person.pitch + nod) * j.share);
     }
   });
 
