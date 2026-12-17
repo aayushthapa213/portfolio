@@ -1,6 +1,7 @@
 ﻿import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { LayoutFile } from '../../src/world2/contracts.ts';
+import { slide } from '../../src/world2/nav.ts';
 
 const layout = JSON.parse(readFileSync('public/models/env/town.layout.json', 'utf8')) as LayoutFile;
 
@@ -17,6 +18,17 @@ describe('World 2 town layout', () => {
     expect(layout.walls.some(([x1, z1, x2, z2]) => x1 === 63 && x2 === 63 && z1 < -3 && z2 > -3)).toBe(false);
     expect(layout.paths.length).toBeGreaterThanOrEqual(4);
     for (const path of layout.paths) expect(path.points.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('lets the visitor walk every guide path without a wall in the way', () => {
+    for (const path of layout.paths) {
+      for (let i = 1; i < path.points.length; i++) {
+        const [ax, , az] = path.points[i - 1]!;
+        const [bx, , bz] = path.points[i]!;
+        const [x, z] = slide([ax, az], [bx, bz], layout.walls);
+        expect(Math.hypot(x - bx, z - bz), `${path.id} leg ${i}`).toBeLessThan(0.4);
+      }
+    }
   });
 
   it('provides every runtime anchor and keeps positions finite', () => {

@@ -469,12 +469,135 @@ def collider():
 
 # ----------------------------------------------------------------- buildings
 
+class Within:
+    """A frame inside another frame, for dressing the side walls of a house."""
+
+    def __init__(self, outer, inner):
+        self.outer, self.inner = outer, inner
+
+    def __call__(self, p):
+        return self.outer(self.inner(p))
+
+
+WOOD = (0.62, 0.43, 0.28)
+CARVED = (0.42, 0.27, 0.17)
+DARK = (0.035, 0.026, 0.02)
+SHUTTERS = [(0.10, 0.22, 0.27), (0.13, 0.25, 0.14), (0.33, 0.11, 0.06), (0.09, 0.16, 0.30)]
+
+
+def trim(b, f, x, y, z, sx, sy, sz, color=CARVED, mat='timber'):
+    b.box(mat, (x, y, z), (sx, sy, sz), f, color=color, skip=('back', 'bottom') if sy > 0.5 else ('back',))
+
+
+def window(b, f, x, y, z, w, h, paint=None):
+    """A Nepali window on a wall whose outer face is at z: deep frame, lattice, carved lintel that oversails."""
+    b.face('paint', [(x - w / 2, y, z + 0.02), (x + w / 2, y, z + 0.02), (x + w / 2, y + h, z + 0.02), (x - w / 2, y + h, z + 0.02)], f, color=DARK, ao=False)
+    for dx in (-1, 1):
+        trim(b, f, x + dx * (w / 2 + 0.06), y, z + 0.07, 0.12, h, 0.14)
+    trim(b, f, x, y - 0.12, z + 0.11, w + 0.42, 0.12, 0.22)
+    trim(b, f, x, y + h, z + 0.09, w + 0.55, 0.14, 0.18)
+    if LITE:
+        return
+    trim(b, f, x, y + h + 0.14, z + 0.13, w + 0.85, 0.11, 0.26, WOOD)
+    for k in (1, 2):
+        trim(b, f, x - w / 2 + w * k / 3, y, z + 0.045, 0.05, h, 0.05)
+        trim(b, f, x, y + h * k / 3 - 0.025, z + 0.045, w, 0.05, 0.05)
+    if paint:
+        for dx in (-1, 1):
+            trim(b, f, x + dx * (w * 0.75 + 0.16), y, z + 0.04, w / 2, h, 0.06, paint, 'paint')
+
+
+def door(b, f, x, z, w=1.15, h=2.15, y=0.45):
+    b.box('stone', (x, 0, z + 0.45), (w + 0.7, 0.24, 0.9), f, skip=('back', 'bottom'))
+    b.box('stone', (x, 0, z + 0.25), (w + 0.5, y, 0.5), f, skip=('back', 'bottom'))
+    for dx in (-1, 1):
+        trim(b, f, x + dx * (w / 4), y, z + 0.035, w / 2 - 0.02, h, 0.07, WOOD)
+        trim(b, f, x + dx * (w / 2 + 0.08), y, z + 0.09, 0.16, h, 0.18)
+    trim(b, f, x, y + h, z + 0.11, w + 0.62, 0.17, 0.22)
+    trim(b, f, x, y + h + 0.17, z + 0.15, w + 1.0, 0.12, 0.30, WOOD)
+
+
+def balcony(b, f, w, z, y=2.95):
+    deep = 1.05
+    trim(b, f, 0, y, z + deep / 2, w, 0.12, deep, WOOD)
+    trim(b, f, 0, y + 1.0, z + deep - 0.05, w, 0.09, 0.12)
+    if LITE:
+        trim(b, f, 0, y + 0.12, z + deep - 0.05, w, 0.88, 0.05, WOOD)
+    else:
+        n = int(w / 0.27)
+        for i in range(n + 1):
+            trim(b, f, -w / 2 + 0.06 + i * (w - 0.12) / n, y + 0.12, z + deep - 0.05, 0.075, 0.88, 0.06, WOOD)
+    posts = max(2, round(w / 2.6))
+    for i in range(posts + 1):
+        x = -w / 2 + 0.09 + i * (w - 0.18) / posts
+        trim(b, f, x, y + 0.12, z + deep - 0.1, 0.15, 2.45, 0.15)
+        b.tube('timber', [(x, y - 0.85, z + 0.02), (x, y, z + deep - 0.2)], [0.07, 0.07], 4, f, color=CARVED, cap=False)
+
+
+def shopfront(b, f, w, z, seed):
+    ow = w - 1.5
+    b.face('paint', [(-ow / 2, 0.5, z + 0.02), (ow / 2, 0.5, z + 0.02), (ow / 2, 2.6, z + 0.02), (-ow / 2, 2.6, z + 0.02)], f, color=DARK, ao=False)
+    trim(b, f, 0, 2.6, z + 0.1, ow + 0.5, 0.18, 0.2)
+    b.box('timber', (0, 0.45, z + 0.3), (ow * 0.72, 0.85, 0.6), f, color=WOOD)
+    rng = random.Random(seed)
+    goods = [(0.55, 0.12, 0.05), (0.72, 0.42, 0.06), (0.18, 0.34, 0.12), (0.75, 0.66, 0.48), (0.10, 0.22, 0.42)]
+    for shelf in (1.65, 2.1):
+        trim(b, f, 0, shelf, z + 0.14, ow * 0.9, 0.05, 0.25, WOOD)
+        for i in range(4 if LITE else 9):
+            gw = rng.uniform(0.18, 0.34)
+            trim(b, f, -ow * 0.4 + i * ow * (0.2 if LITE else 0.1), shelf + 0.05, z + 0.14, gw, rng.uniform(0.18, 0.34), 0.2, rng.choice(goods), 'paint')
+    paint = SHUTTERS[seed % 4]
+    for dx in (-1, 1):
+        for k in range(2):
+            trim(b, f, dx * (ow / 2 + 0.2 + k * 0.28), 0.5, z + 0.05 + k * 0.03, 0.26, 2.1, 0.07, paint, 'paint')
+        x = dx * (w / 2 - 0.15)
+        trim(b, f, x, 0, z + 1.75, 0.12, 2.55, 0.12)
+    y0, y1, reach = 2.55, 3.05, 1.95
+    hw = w / 2 + 0.2
+    b.face('tin', [(-hw, y0, z + reach), (hw, y0, z + reach), (hw, y1, z), (-hw, y1, z)], f, ao=False)
+    b.face('timber', [(-hw, y1 - 0.06, z), (hw, y1 - 0.06, z), (hw, y0 - 0.06, z + reach), (-hw, y0 - 0.06, z + reach)], f, color=CARVED, ao=False)
+    trim(b, f, 0, 3.15, z + 0.06, w * 0.55, 0.55, 0.08, paint, 'paint')
+
+
 def house(b, x, z, yaw_deg, w, d, kind='home', seed=0):
     f = Frame(x, ridge(x, z), z, math.radians(yaw_deg))
+    lower = 'plaster' if seed % 4 == 1 else 'brick'
+    washes = [(1.0, 0.93, 0.8), (1.08, 0.84, 0.58), (0.98, 0.72, 0.58), (1.05, 0.98, 0.9)]
+    upper = washes[seed % 4]
     b.box('stone', (0, -0.3, 0), (w + 0.4, 0.75, d + 0.4), f)
-    b.box('brick', (0, 0.45, 0), (w, 2.45, d), f, skip=('bottom', 'top'))
-    b.box('plaster', (0, 2.9, 0), (w, 2.5, d), f, color=(1.0, 0.93, 0.8), skip=('bottom',))
-    roof(b, f, w, d, 5.4, 'slate' if seed % 3 else 'tin')
+    b.box(lower, (0, 0.45, 0), (w, 2.45, d), f, color=(1.05, 0.55, 0.36) if lower == 'plaster' else (1.1, 0.98, 0.9), skip=('bottom', 'top'))
+    b.box('plaster', (0, 2.9, 0), (w, 2.5, d), f, color=upper, skip=('bottom',))
+    b.box('timber', (0, 2.82, 0), (w + 0.16, 0.16, d + 0.16), f, color=CARVED, ao=False)
+    front = d / 2
+    paint = SHUTTERS[seed % 4]
+    bays = 3 if w > 7.6 else 2
+    xs = [(-w / 2 + w * (i + 0.5) / bays) for i in range(bays)]
+    if kind == 'shop':
+        shopfront(b, f, w, front, seed)
+        for wx in xs:
+            window(b, f, wx, 3.95, front, 0.95, 0.95, paint)
+    else:
+        if kind == 'workshop':
+            door(b, f, 0, front, 2.6, 2.3)
+            for wx in (-w * 0.36, w * 0.36):
+                window(b, f, wx, 1.25, front, 1.3, 1.1)
+        else:
+            door(b, f, 0, front)
+            for wx in (-w * 0.32, w * 0.32):
+                window(b, f, wx, 1.3, front, 1.0, 1.1, paint)
+        balcony(b, f, w - 0.3, front)
+        for wx in xs:
+            window(b, f, wx, 3.55, front, 0.95, 1.15)
+    for side in (1, -1):
+        g = Within(f, Frame(side * w / 2, 0, 0, side * math.pi / 2))
+        window(b, g, 0, 3.7, 0, 0.85, 0.95, None if LITE else paint)
+        if not LITE:
+            window(b, g, -d * 0.2 * side, 1.35, 0, 0.8, 0.9)
+    if not LITE:
+        g = Within(f, Frame(0, 0, -d / 2, math.pi))
+        for wx in (-w * 0.25, w * 0.25):
+            window(b, g, wx, 3.7, 0, 0.85, 0.95)
+    roof(b, f, w, d, 5.4, 'tin' if kind == 'workshop' or seed % 3 == 0 else 'slate')
 
 
 def roof(b, f, w, d, top, mat):
@@ -507,6 +630,36 @@ HOUSES = [
     (47, -15.5, -15, 7, 6, 'home'), (45, 9.5, 195, 7, 6, 'home'),
     (-16.5, -47, 35, 7, 6, 'home'), (19.5, -48, -35, 7, 6, 'home'),
 ]
+
+
+BOUNDARY_WALLS = [
+    [-80, -60, 80, -60], [80, -60, 80, 60], [80, 60, -80, 60], [-80, 60, -80, -60],
+    [-80, 39, -62, 39], [7, 39, 80, 39], [-80, -39, -62, -39], [9, -39, 80, -39],
+    [63, -60, 63, -6], [63, 1, 63, 60], [75, -60, 75, -6], [75, 1, 75, 60],
+    [-42, 39, -3, 39], [-42, -39, -2, -39],
+]
+
+
+def write_walls(layout):
+    """Boundary walls plus one outline per house, per board and round the chautara. Rewritten on every full build."""
+    walls = [list(w) for w in BOUNDARY_WALLS]
+
+    def loop(points):
+        for p, q in zip(points, points[1:] + points[:1]):
+            walls.append([round(p[0], 2), round(p[1], 2), round(q[0], 2), round(q[1], 2)])
+
+    for x, z, yaw, w, d, _ in HOUSES:
+        f = Frame(x, 0, z, math.radians(yaw))
+        loop([(f((sx * (w / 2 + 0.2), 0, sz * (d / 2 + 0.2)))[0], f((sx * (w / 2 + 0.2), 0, sz * (d / 2 + 0.2)))[2])
+              for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    loop([(8 + 5.75 * math.cos(k * math.pi / 6), -4 + 5.75 * math.sin(k * math.pi / 6)) for k in range(12)])
+    for anchor in layout['anchors']:
+        if anchor['kind'] == 'board' and '_' not in anchor['id']:
+            f = Frame(anchor['position'][0], 0, anchor['position'][2], anchor['yaw'])
+            a, c = f((-2.25, 0, -0.16)), f((2.25, 0, -0.16))
+            walls.append([round(a[0], 2), round(a[2], 2), round(c[0], 2), round(c[2], 2)])
+    layout['walls'] = walls
+    LAYOUT.write_text(json.dumps(layout, indent=2) + '\n', encoding='utf-8', newline='\n')
 
 
 def buildings(b):
@@ -748,6 +901,8 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials()
     layout = json.loads(LAYOUT.read_text(encoding='utf-8-sig'))
+    if not LITE:
+        write_walls(layout)
 
     sys.path.insert(0, str(HERE))
     import env_chautara
