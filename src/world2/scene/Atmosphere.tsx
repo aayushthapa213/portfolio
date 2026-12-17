@@ -5,6 +5,7 @@ import { BackSide, Color, Fog, PMREMGenerator, Scene, ShaderMaterial, SphereGeom
 import type { Tier } from '../contracts.ts';
 import { blendLook, type Look } from '../look.ts';
 import type { Runtime } from '../runtime.ts';
+import { precompile } from './Town.tsx';
 
 const WHITE = new Color('#ffffff');
 /** The middle of the gate set: what the shadow map covers. */
@@ -52,9 +53,10 @@ function skyMaterial() {
   });
 }
 
-export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
+export function Atmosphere({ rt, tier, shadows }: { rt: Runtime; tier: Tier; shadows: boolean }) {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
   const dome = useRef<Group>(null);
   const sun = useRef<DirectionalLight>(null);
   const material = useMemo(skyMaterial, []);
@@ -109,14 +111,18 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
   }, [scene, gl, fog, material]);
   useEffect(() => () => material.dispose(), [material]);
 
-  // Desktop only, and drawn once: nothing that casts here moves. It is drawn again when something new has arrived.
+  // Desktop only, after the first view, and drawn once: nothing that casts here moves. It is drawn again when something new has arrived.
   const casters = useRef(0);
   useEffect(() => {
-    if (tier !== 2) return;
-    gl.shadowMap.enabled = true;
-    gl.shadowMap.autoUpdate = false;
-    sun.current?.shadow.camera.updateProjectionMatrix();
-    const timer = window.setInterval(() => {
+    const light = sun.current;
+    if (!shadows || !light) return;
+    let timer = 0;
+    let live = true;
+    const set = (on: boolean) => {
+      gl.shadowMap.enabled = light.castShadow = on;
+      gl.shadowMap.needsUpdate = on;
+    };
+    const mark = () => {
       let n = 0;
       scene.traverse((o) => {
         const mesh = o as Mesh;
@@ -128,12 +134,25 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
       });
       if (n !== casters.current) gl.shadowMap.needsUpdate = true;
       casters.current = n;
-    }, 500);
-    return () => {
-      window.clearInterval(timer);
-      gl.shadowMap.enabled = false;
     };
-  }, [tier, gl, scene, material]);
+    gl.shadowMap.autoUpdate = false;
+    light.shadow.camera.updateProjectionMatrix();
+    mark();
+    // The shadowed shaders compile in the background: on only while they are queued, and again once they are ready.
+    set(true);
+    const ready = precompile(gl, scene, camera, scene);
+    set(false);
+    void ready.then(() => {
+      if (!live) return;
+      set(true);
+      timer = window.setInterval(mark, 500);
+    });
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      set(false);
+    };
+  }, [shadows, gl, scene, camera, material]);
 
   useFrame(({ camera }, delta) => {
     dome.current?.position.copy(camera.position);
@@ -159,7 +178,6 @@ export function Atmosphere({ rt, tier }: { rt: Runtime; tier: Tier }) {
       <directionalLight
         ref={sun}
         intensity={5.6}
-        castShadow={tier === 2}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-34}
         shadow-camera-right={34}

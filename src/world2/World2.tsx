@@ -250,7 +250,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
         <Player rt={rt} onTakeOver={takeOver} />
         <Companion rt={rt} />
         <Marker rt={rt} />
-        <Atmosphere rt={rt} tier={tier} />
+        <Atmosphere rt={rt} tier={tier} shadows={tier === 2 && content} />
         <Range rt={rt} load={content} />
         <Suspense fallback={null}>
           <Town rt={rt} tier={tier} upgrade={upgrade} onReady={onTownReady} />

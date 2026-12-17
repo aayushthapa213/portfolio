@@ -18,7 +18,7 @@ export const townUrl = (tier: Tier) => `${import.meta.env.BASE_URL}models/env/to
 const COMPILE_LIMIT_MS = 8000;
 
 /** Compiles what `object` needs to be drawn in `scene`, off the main thread where the browser can. */
-async function precompile(gl: WebGLRenderer, object: Object3D, camera: Camera, scene: Scene): Promise<void> {
+export async function precompile(gl: WebGLRenderer, object: Object3D, camera: Camera, scene: Scene): Promise<void> {
   if (typeof gl.compileAsync !== 'function') return;
   // A program depends on what it draws into: with the film look on, that is a half-float target, not the canvas.
   const target = ui.getState().effects?.composer ? new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }) : null;
