@@ -15,12 +15,13 @@ describe('scene registry', () => {
     ]);
   });
 
+  // The first import transforms a whole scene (three, drei): a second when idle, well over five on a loaded machine.
   it('loads a scene only when asked, then hands it out at once', async () => {
     expect(loadedScene('gallery')).toBeUndefined();
     await loadScene('gallery');
     expect(loadedScene('gallery')).toBeTypeOf('function');
     expect(loadedScene('valley')).toBeUndefined();
-  });
+  }, 30_000);
 
   it('names the scene behind, and the one ahead only from the last stop before it', () => {
     const at = Object.fromEntries(STOPS.map((s, i) => [s.id, neighbourScenes(i)]));
