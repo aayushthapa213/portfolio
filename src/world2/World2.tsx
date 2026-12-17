@@ -1,4 +1,4 @@
-/** World 2, the cinematic story village. Loaded lazily behind `?world=2`; the first world is untouched. */
+/** World 2, the cinematic story village: the site’s world. Loaded lazily; the first world is behind `?world=1`. */
 import '../styles/world2.css';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';

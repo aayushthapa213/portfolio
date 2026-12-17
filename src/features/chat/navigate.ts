@@ -1,12 +1,12 @@
 /** Carries out the chat's goTo(placeId): opens the world if needed and takes the visitor to the place in it. */
-import { CHAT_PLACE_TO_WORLD } from '../../data/worldBridge.ts';
+import { worldPlaceFor } from '../../data/worldBridge.ts';
 import { experienceStore } from '../../stores/experienceStore.ts';
 import { roamStore } from '../../stores/roamStore.ts';
 import type { GoPlace } from './intents.ts';
 
 export function goToPlace(place: GoPlace): void {
   const s = experienceStore.getState();
-  const world = CHAT_PLACE_TO_WORLD[place];
+  const world = worldPlaceFor(place);
   if (world && (s.mode === '3d' || s.canRender3d)) roamStore.getState().goTo(world);
   // Opens the world from a page (or the text chapter where 3D is not available). Inside it, there is nothing to open.
   if (s.mode !== '3d') s.goToStop(place);

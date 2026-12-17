@@ -6,8 +6,9 @@
  * document.elementFromPoint at the control's centre and fails unless the control (or something inside it) is on top.
  * It also clicks "Skip intro" with a real mouse event (Input.dispatchMouseEvent) and checks that the click landed.
  * element.click() is never used: it bypasses hit testing, which is how the dead-button bug slipped through.
- * It then presses Explore (touch on the phone viewport, mouse on desktop) and checks the world: the fading hint, the
- * single exit, the Places list, the joystick on a phone, the place in the address bar, and a fresh #journey/<place> link.
+ * It then presses Explore (touch on the phone viewport, mouse on desktop), with no query string, and checks the village:
+ * hint, map, Go to, a chapter, Guide me, the single exit and a fresh #journey/<place> link. The first world gets one
+ * smoke test, on ?world=1.
  *
  * Usage: npm run build && npm run check:pointer [-- --shots <dir>] [--reduced]
  * --reduced emulates prefers-reduced-motion: the robot is the 2D still, so no canvas is waited for.
@@ -215,122 +216,41 @@ async function checkViewport(port, vp) {
     failures++;
   }
 
-  if (!reduced) failures += await checkWorld({ send, evaluate, vp });
   failures += await checkWorld2({ send, evaluate, vp });
+  if (!reduced && !vp.mobile) failures += await checkOldWorld({ send, evaluate, vp });
 
   ws.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`).catch(() => {});
   return failures;
 }
 
-async function checkWorld({ send, evaluate, vp }) {
+/** The first world is kept for comparison only: it must still open and still let the visitor out. */
+async function checkOldWorld({ send, evaluate, vp }) {
   let failures = 0;
   const report = (ok, what) => {
-    console.log(`  ${vp.name}  ${ok ? 'ok  ' : 'FAIL'}  ${what}`);
+    console.log(`  ${vp.name}  ${ok ? 'ok  ' : 'FAIL'}  world1: ${what}`);
     if (!ok) failures++;
     return ok;
   };
-  const soon = async (expression, ms = 8000) => {
-    const end = Date.now() + ms;
-    for (;;) {
-      if (await evaluate(expression)) return true;
-      if (Date.now() > end) return false;
-      await sleep(150);
-    }
-  };
-  const probe = (finder) =>
-    evaluate(`(() => {
-      const el = ${finder};
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      const top = document.elementFromPoint(x, y);
-      return { x, y, left: r.left, right: r.right, ok: !!top && (top === el || el.contains(top)), blocker: top ? top.tagName.toLowerCase() + '.' + top.className : 'nothing' };
-    })()`);
-  const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  const press = async (x, y) => {
-    if (vp.mobile) {
-      await touch('touchStart', x, y);
-      await sleep(60);
-      await touch('touchEnd');
-    } else {
-      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
-        await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
-    }
-    await sleep(400);
-  };
-  const tap = async (what, finder) => {
-    const p = await probe(finder);
-    if (!report(p?.ok, `${what} is on top at its centre${p?.ok ? '' : ` (${p ? 'covered by ' + p.blocker : 'not found'})`}`)) return false;
-    await press(p.x, p.y);
-    return true;
-  };
-  const q = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
-  const button = (text) => `[...document.querySelectorAll('[data-stage] button')].find(b => b.textContent.trim() === ${JSON.stringify(text)})`;
-  const inWorld = `location.hash.startsWith('#journey') && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false' && !!window.__roamCamera`;
-  const shot = async (name) => {
-    if (!shots) return;
-    const { data } = await send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(shots, `${name}-${vp.name}.png`), Buffer.from(data, 'base64'));
-  };
-
-  if (!(await tap('Explore', q('.landing-explore')))) return failures;
-  await waitFor(() => evaluate(inWorld), 60000, `${vp.name}: the world after pressing Explore`);
-  report(true, 'Explore enters the world');
-
-  const hint = vp.mobile ? 'Drag to look, joystick to walk' : 'Walk with me.';
-  report(await evaluate(`document.querySelector('[data-world-hint]')?.textContent.startsWith(${JSON.stringify(hint)})`), `the hint reads "${hint}"`);
-  report(await soon(`getComputedStyle(document.querySelector('[data-world-hint]')).opacity === '0'`, 9000), 'the hint fades out');
-  await sleep(800);
-  await shot('world');
-
-  report((await evaluate(`[...document.querySelectorAll('[data-stage] button')].filter(b => /^Exit/.test(b.textContent.trim())).map(b => b.textContent.trim()).join('|')`)) === 'Exit world', 'there is exactly one exit, "Exit world"');
-  const chat = await probe(q('.aj-launch-world'));
-  report(chat?.ok, 'Talk to me is on top at its centre in the world');
-
-  if (vp.mobile) {
-    const stick = await probe(q('[aria-label="Left thumb movement joystick"]'));
-    report(stick?.ok, `joystick is on top at its centre${stick?.ok ? '' : ` (${stick ? 'covered by ' + stick.blocker : 'not found'})`}`);
-    const places = await probe(button('Places'));
-    report(!!places && !!stick && places.left > stick.right && places.x > vp.width / 2, 'Places is bottom right, clear of the joystick');
-    if (stick) {
-      const before = await evaluate('window.__roamCamera.z');
-      await touch('touchStart', stick.x, stick.y);
-      for (let i = 1; i <= 12; i++) {
-        await touch('touchMove', stick.x, stick.y - i * 3);
-        await sleep(100);
-      }
-      const after = await evaluate('window.__roamCamera.z');
-      await touch('touchEnd');
-      report(before - after > 0.3, `dragging the joystick up walks forward (z ${before.toFixed(2)} -> ${after.toFixed(2)})`);
-    }
-  }
-
-  report(await evaluate(`!document.querySelector('#world-places')`), 'the places list starts closed');
-  await tap('Places', button('Places'));
-  report(await soon(`!!document.querySelector('#world-places')`), 'Places opens the list');
-  await shot('world-places');
-  await press(vp.width * 0.5, vp.height * 0.3);
-  report(await soon(`!document.querySelector('#world-places')`), 'a press outside closes the list');
-  await tap('Places', button('Places'));
-  await tap('Skills Workshop', `[...document.querySelectorAll('#world-places button')].find(b => b.textContent === 'Skills Workshop')`);
-  report(await soon(`!document.querySelector('#world-places')`), 'the list closes after a pick');
-  report(await soon(`location.hash === '#journey/skills'`, 30000), 'entering the workshop puts #journey/skills in the address');
-  await tap('Leave Skills Workshop', button('Leave Skills Workshop'));
-
-  await sleep(1500);
-  await evaluate('window.__roamCamera.set(9, 1.6, -12.4)');
-  report(await soon(`location.hash === '#journey/contact'`), 'moving to the pavilion puts #journey/contact in the address');
-  report(await evaluate('history.state?.faWorld === true'), 'the history entry is still the one Explore made');
-  await tap('Exit world', button('Exit world'));
-  report(await soon(`location.hash === '' && !document.querySelector('[data-stage]')`), 'Exit world goes back to the landing');
-
   await send('Page.navigate', { url: 'about:blank' });
   await sleep(500);
-  await send('Page.navigate', { url: url + '#journey/projects' });
-  await waitFor(() => evaluate(inWorld), 60000, `${vp.name}: the world from a deep link`);
-  report(await soon('Math.hypot(window.__roamCamera.x - 8, window.__roamCamera.z - 6.6) < 0.6', 15000), 'a fresh #journey/projects link puts the player at the museum');
-  report(await evaluate(`location.hash === '#journey/projects'`), 'and the address stays #journey/projects');
+  await send('Page.navigate', { url: url + '?world=1#journey' });
+  await waitFor(() => evaluate(`document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false' && !!window.__roamCamera`), 60000, `${vp.name}: the first world on ?world=1`);
+  report(true, '?world=1 opens the first world');
+  report(await evaluate('!window.__w2'), 'and the village is not mounted');
+  const p = await evaluate(`(() => {
+    const el = [...document.querySelectorAll('[data-stage] button')].find((b) => b.textContent.trim() === 'Exit world');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return { x, y, ok: !!top && (top === el || el.contains(top)) };
+  })()`);
+  if (!report(p?.ok, '"Exit world" is on top at its centre')) return failures;
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+    await send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+  await sleep(800);
+  report(await evaluate(`!document.querySelector('[data-stage]')`), 'Exit world leaves it');
   return failures;
 }
 
@@ -414,9 +334,20 @@ async function checkWorld2({ send, evaluate, vp }) {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__w2Fixture = ${JSON.stringify(WORLD2_FIXTURE)}` });
   await send('Page.navigate', { url: 'about:blank' });
   await sleep(500);
-  await send('Page.navigate', { url: url + '?world=2#journey' });
-  const up = await soon(`!!window.__w2 && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false'`, 60000);
-  if (!report(up, '?world=2 opens the village')) return failures;
+  await send('Page.navigate', { url });
+  const explore = await waitFor(() => evaluate(`(() => {
+    const el = document.querySelector('.landing-explore');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return !!top && (top === el || el.contains(top)) ? { x, y } : null;
+  })()`), 30000, `${vp.name}: Explore on top at its centre`);
+  await sleep(1500);
+  await press(explore.x, explore.y);
+  const inVillage = `!!window.__w2 && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false'`;
+  if (!report(await soon(inVillage, 60000), 'Explore opens the village, with no query string')) return failures;
+  report(await evaluate(`location.search === '' && location.hash.startsWith('#journey')`), 'at #journey');
   await sleep(2500);
   report(await evaluate(`!window.__roamCamera`), 'the first world is not mounted');
   await shot('free-roam');
@@ -544,6 +475,13 @@ async function checkWorld2({ send, evaluate, vp }) {
 
   await tap('Exit world');
   report(await soon(`!document.querySelector('[data-stage]') && !window.__w2`), 'Exit world leaves and cleans up');
+
+  await send('Page.navigate', { url: 'about:blank' });
+  await sleep(500);
+  await send('Page.navigate', { url: url + '#journey/projects' });
+  if (!report(await soon(inVillage, 60000), 'a fresh #journey/projects link opens the village')) return failures;
+  report(await soon(`Math.hypot(window.__w2.visitor.x, window.__w2.visitor.z + 9) < 1`, 15000), 'and puts the visitor in the Bazaar');
+  report(await evaluate(`location.hash === '#journey/projects'`), 'and the address stays #journey/projects');
   return failures;
 }
 

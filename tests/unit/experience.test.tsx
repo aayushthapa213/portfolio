@@ -54,7 +54,8 @@ const capable = () =>
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {});
-  history.replaceState(null, '', '/');
+  // These tests drive the first world's controls, which live behind ?world=1.
+  history.replaceState(null, '', '/?world=1');
   sessionStorage.clear();
   uiStore.setState({ menuOpen: false });
   experienceStore.setState({ chapter: 'prologue', sceneReady: false });

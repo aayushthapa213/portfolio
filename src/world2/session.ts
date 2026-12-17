@@ -2,6 +2,7 @@
  * One visit to world2: wires the Director to the runtime (camera shots, robot jobs, walking, words, sound) and builds
  * the WorldApi that Track P's content calls. No React and no three.js, so the HUD and the canvas share it.
  */
+import { areaFor, PLACE_TABLE } from '../data/worldBridge.ts';
 import { bubbleStore } from '../features/bubble/bubbleStore.ts';
 import { captionStore } from '../stores/captionStore.ts';
 import { setWorldPlace } from '../utils/nav.ts';
@@ -14,16 +15,9 @@ import { areaAt, pathLength, planWalk, pointAlong, route } from './nav.ts';
 import { areaPlaces, facing, type Place } from './places.ts';
 import { anchorOf, endWalk, guideProgress, markSeen, ui, type Card, type Runtime, type Shot } from './runtime.ts';
 
-/** The site's place ids (deep links, "take me to X" from the chat) and the village areas that answer to them. */
-const PLACE_TO_AREA: Record<string, AreaId> = {
-  intro: 'gate',
-  story: 'studio_lane',
-  skills: 'workshop_yard',
-  projects: 'bazaar',
-  horizon: 'river_ghat',
-  contact: 'hill_view',
-};
-const AREA_TO_PLACE: Partial<Record<AreaId, string>> = Object.fromEntries(Object.entries(PLACE_TO_AREA).map(([place, area]) => [area, place]));
+/** The place id an area writes into the address bar: the first row of the table that leads there. */
+const AREA_TO_PLACE: Partial<Record<AreaId, string>> = {};
+for (const [place, { area }] of Object.entries(PLACE_TABLE)) AREA_TO_PLACE[area] ??= place;
 
 const chatOpen = () => document.querySelector('.aj-talk') !== null;
 const FADE_MS = 350;
@@ -305,8 +299,8 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     openBoard,
     /** A deep link or "take me to X": put the visitor there with a cut. */
     goToPlace(placeId: string) {
-      const id = PLACE_TO_AREA[placeId];
-      const to = areaPlaces(rt.layout).find((p) => p.area === id);
+      const id = areaFor(placeId);
+      const to = id && areaPlaces(rt.layout).find((p) => p.area === id);
       if (to) void quickTravel(to);
     },
     async replay(chapter: Chapter) {
