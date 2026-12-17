@@ -343,7 +343,7 @@ const WORLD2_FIXTURE = {
     walls: [[-12, 4, -4, 4], [4, 4, 12, 4], [-12, 4, -12, 30], [12, 4, 12, 30], [-12, 30, 12, 30]],
     areas: [
       { id: 'gate', label: 'Village gate', polygon: [[-12, 12], [12, 12], [12, 30], [-12, 30]] },
-      { id: 'bazaar', label: 'Bazaar square', polygon: [[-12, -20], [12, -20], [12, 12], [-12, 12]] },
+      { id: 'bazaar', label: 'Bazaar square', polygon: [[-12, -30], [12, -30], [12, 12], [-12, 12]] },
     ],
     anchors: [{ id: 'trigger_c1', kind: 'trigger', position: [0, 0, 0], yaw: 0, radius: 4 }],
     paths: [{ id: 'main', points: [[0, 0, 26], [0, 0, 14], [0, 0, 0]] }],
@@ -410,6 +410,7 @@ async function checkWorld2({ send, evaluate, vp }) {
   };
   const letterbox = (on) => `document.querySelector('.w2-hud')?.dataset.letterbox === '${on}'`;
 
+  await evaluate("localStorage.removeItem('fa:world2:hint')"); // each viewport is a first visit
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__w2Fixture = ${JSON.stringify(WORLD2_FIXTURE)}` });
   await send('Page.navigate', { url: 'about:blank' });
   await sleep(500);
@@ -427,10 +428,89 @@ async function checkWorld2({ send, evaluate, vp }) {
     await sleep(3500);
   }
 
-  await tap('Nearby');
-  report(await soon(`document.querySelectorAll('#w2-list button').length === 2`), 'Nearby lists the two areas');
-  await press(vp.width * 0.3, vp.height * 0.2);
-  report(await soon(`!document.querySelector('#w2-list')`), 'a press outside closes the list');
+  // The controls hint: there on a first visit, gone for good once dismissed.
+  report(await soon(`document.querySelector('[data-w2-hint]')?.textContent.startsWith('Drag to look')`), 'a first visit shows how to move');
+  await tap('Got it');
+  report(await soon(`!document.querySelector('[data-w2-hint]') && localStorage.getItem('fa:world2:hint') === 'done'`), 'Got it dismisses the hint and remembers');
+
+  // The mini-map: open from the start on desktop, behind the Map button on a phone, and M toggles it.
+  const map = `document.querySelector('.w2-map')`;
+  report(await soon(vp.mobile ? `!${map}` : `!!${map}`), vp.mobile ? 'the map starts closed on a phone' : 'the map starts open on desktop');
+  if (!vp.mobile) {
+    await tap('Map');
+    report(await soon(`!${map}`), 'Map closes it');
+  }
+  await tap('Map');
+  report(await soon(`!!${map}`), 'Map opens it');
+  const key = async (key, code, vk) => {
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
+    await sleep(250);
+  };
+  await key('m', 'KeyM', 77);
+  report(await soon(`!${map}`), 'M closes the map');
+  await key('m', 'KeyM', 77);
+  report(await soon(`!!${map}`), 'M opens the map');
+  const dot = await evaluate(`(() => {
+    const el = document.querySelector('.w2-map-dot[aria-label="Go to Bazaar"]');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return { x, y, size: r.width, ok: !!top && (top === el || el.contains(top)) };
+  })()`);
+  if (report(dot?.ok && dot.size >= (vp.mobile ? 43.5 : 24), 'the Bazaar dot on the map is on top and big enough to hit')) {
+    await press(dot.x, dot.y);
+    report(await soon(`Math.hypot(window.__w2.visitor.x, window.__w2.visitor.z + 9) < 1`, 5000), 'and travels to the Bazaar');
+  }
+  if (vp.mobile) report(await soon(`!${map}`), 'and the map folds away');
+  await sleep(900);
+
+  // Go to: a bar on desktop, a button and list on a phone. Both quick-travel.
+  if (vp.mobile) {
+    await tap('Go to');
+    report(await soon(`document.querySelectorAll('#w2-list button').length === 3`), 'Go to lists the two areas and Walk me there');
+    await press(vp.width * 0.2, vp.height * 0.2);
+    report(await soon(`!document.querySelector('#w2-list')`), 'a press outside closes the list');
+    await tap('Go to');
+  } else report(await evaluate(`[...document.querySelectorAll('.w2-go button')].map((b) => b.textContent).join('|') === 'Gate|Bazaar|Walk me there'`), 'the Go to bar names both areas');
+  const gate = await evaluate(`(() => {
+    const el = [...document.querySelectorAll('.w2-go button, #w2-list button')].find((b) => b.textContent === 'Gate');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return { x, y, h: r.height, ok: !!top && (top === el || el.contains(top)) };
+  })()`);
+  if (report(gate?.ok && gate.h >= (vp.mobile ? 43.5 : 32), 'Gate is on top at its centre')) {
+    await press(gate.x, gate.y);
+    report(await soon(`Math.hypot(window.__w2.visitor.x, window.__w2.visitor.z - 21) < 1`, 5000), 'and travels to the gate');
+  }
+  await sleep(900);
+  if (!vp.mobile) {
+    // Walking keys must still work right after clicking a HUD button.
+    const z0 = await evaluate('window.__w2.visitor.z');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87 });
+    await sleep(700);
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87 });
+    report(await soon(`${z0} - window.__w2.visitor.z > 0.8`, 3000), 'W walks while the Go to button still has the focus');
+    await sleep(600);
+    // A real drag turns the view on both axes and does not walk.
+    const before = await evaluate('({ ...window.__w2.visitor })');
+    const x0 = vp.width * 0.5, y0 = vp.height * 0.55;
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y: y0, button: 'left', buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 8; i++) {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0 + i * 30, y: y0 + i * 10, button: 'left', buttons: 1 });
+      await sleep(40);
+    }
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x0 + 240, y: y0 + 80, button: 'left', clickCount: 1 });
+    await sleep(500);
+    const after = await evaluate('({ ...window.__w2.visitor, walking: window.__w2.walk.length })');
+    report(after.yaw - before.yaw > 0.8 && after.pitch - before.pitch > 0.2, `a drag turns and tilts the view (yaw +${(after.yaw - before.yaw).toFixed(2)}, pitch +${(after.pitch - before.pitch).toFixed(2)})`);
+    report(after.walking === 0 && Math.hypot(after.x - before.x, after.z - before.z) < 0.3, 'and a drag is not a click to go');
+  }
+  await evaluate('Object.assign(window.__w2.visitor, { x: 0, z: 24, yaw: 0, pitch: 0 })');
+  await sleep(400);
 
   await evaluate('Object.assign(window.__w2.visitor, { x: 0, z: 3, yaw: 0 })');
   report(await soon(`${letterbox(true)} && !!document.querySelector('[data-w2-title]')`), 'walking into a trigger starts the chapter with its title card');
