@@ -26,11 +26,17 @@ describe('World 2 town layout', () => {
       'c4_trigger', 'c4_cam', 'c5_trigger', 'c5_cam', 'b1', 'b2', 'b3', 'b4',
       'seat_1', 'seat_2', 'seat_3', 'robot_wait_gate', 'robot_wait_bazaar',
       'robot_wait_chautara',
+      // What Track P's chapters, boards and villagers look up.
+      'trig_c1', 'trig_c2', 'trig_c3', 'trig_c4', 'trig_c5',
+      'cam_c1_a', 'cam_c1_b', 'cam_c2_a', 'cam_c2_b', 'cam_c3_a', 'cam_c3_b', 'cam_c4_a', 'cam_c4_b', 'cam_c5_a', 'cam_c5_b',
+      'board_b1', 'board_b2', 'board_b4', 'wait_b1', 'wait_b2',
+      'villager_elder', 'villager_didi', 'villager_youth',
+      'lm_pipal', 'lm_village', 'lm_studio_door', 'lm_workshop_racks', 'lm_village_view',
     ]) expect(ids.has(required), required).toBe(true);
     expect(ids.size).toBe(layout.anchors.length);
     for (const anchor of layout.anchors) expect(anchor.position.every(Number.isFinite), anchor.id).toBe(true);
     const cameraAnchors = layout.anchors.filter((anchor) => anchor.kind === 'chapter_cam');
-    expect(cameraAnchors).toHaveLength(5);
+    expect(cameraAnchors.filter((anchor) => /^c\d_cam$/.test(anchor.id))).toHaveLength(5);
     for (const camera of cameraAnchors) expect(camera.position[1], camera.id).toBeGreaterThanOrEqual(1.6);
     expect(layout.anchors.find((anchor) => anchor.id === 'c5_cam')?.position[2]).toBeGreaterThan(-48);
     for (const area of layout.areas) expect(area.polygon.length).toBeGreaterThanOrEqual(3);

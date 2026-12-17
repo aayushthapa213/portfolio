@@ -530,7 +530,7 @@ def main():
     b = Builder()
     buildings(b)
     for anchor in layout['anchors']:
-        if anchor['kind'] == 'board':
+        if anchor['kind'] == 'board' and '_' not in anchor['id']:
             board(b, anchor)
     bridge(b)
     env_chautara.add(env, b)

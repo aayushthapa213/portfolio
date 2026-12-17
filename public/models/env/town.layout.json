@@ -519,6 +519,291 @@
         -6
       ],
       "yaw": 0
+    },
+    {
+      "id": "board_b1",
+      "kind": "board",
+      "position": [
+        -8,
+        2,
+        20
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "board_b2",
+      "kind": "board",
+      "position": [
+        7,
+        2,
+        20
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "board_b4",
+      "kind": "board",
+      "position": [
+        -43,
+        2,
+        -29
+      ],
+      "yaw": 1.57
+    },
+    {
+      "id": "wait_b1",
+      "kind": "robot_wait",
+      "position": [
+        -5.2,
+        0,
+        22.6
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "wait_b2",
+      "kind": "robot_wait",
+      "position": [
+        4.2,
+        0,
+        22.6
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "villager_elder",
+      "kind": "villager",
+      "position": [
+        8,
+        0.73,
+        1.25
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "villager_didi",
+      "kind": "villager",
+      "position": [
+        2.75,
+        0.73,
+        -4
+      ],
+      "yaw": -1.57
+    },
+    {
+      "id": "villager_youth",
+      "kind": "villager",
+      "position": [
+        13.25,
+        0.73,
+        -4
+      ],
+      "yaw": 1.57
+    },
+    {
+      "id": "lm_pipal",
+      "kind": "landmark",
+      "position": [
+        8,
+        4,
+        -4
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "lm_village",
+      "kind": "landmark",
+      "position": [
+        0,
+        2,
+        15
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "lm_studio_door",
+      "kind": "landmark",
+      "position": [
+        -55.3,
+        1.5,
+        18
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "lm_workshop_racks",
+      "kind": "landmark",
+      "position": [
+        -55,
+        1.5,
+        -28
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "lm_village_view",
+      "kind": "landmark",
+      "position": [
+        0,
+        3,
+        10
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "trig_c1",
+      "kind": "trigger",
+      "position": [
+        2,
+        0,
+        51
+      ],
+      "yaw": 0,
+      "radius": 8
+    },
+    {
+      "id": "cam_c1_a",
+      "kind": "chapter_cam",
+      "position": [
+        -1,
+        2.3,
+        47
+      ],
+      "yaw": 0.17
+    },
+    {
+      "id": "cam_c1_b",
+      "kind": "chapter_cam",
+      "position": [
+        2,
+        2.6,
+        40
+      ],
+      "yaw": 0.17
+    },
+    {
+      "id": "trig_c2",
+      "kind": "trigger",
+      "position": [
+        -48,
+        0,
+        18
+      ],
+      "yaw": 0,
+      "radius": 6
+    },
+    {
+      "id": "cam_c2_a",
+      "kind": "chapter_cam",
+      "position": [
+        -45,
+        2,
+        14
+      ],
+      "yaw": -1.05
+    },
+    {
+      "id": "cam_c2_b",
+      "kind": "chapter_cam",
+      "position": [
+        -48.5,
+        1.9,
+        20.2
+      ],
+      "yaw": -1.05
+    },
+    {
+      "id": "trig_c3",
+      "kind": "trigger",
+      "position": [
+        -48,
+        0,
+        -28
+      ],
+      "yaw": 0,
+      "radius": 6
+    },
+    {
+      "id": "cam_c3_a",
+      "kind": "chapter_cam",
+      "position": [
+        -45,
+        2,
+        -32
+      ],
+      "yaw": -1.05
+    },
+    {
+      "id": "cam_c3_b",
+      "kind": "chapter_cam",
+      "position": [
+        -48.5,
+        1.9,
+        -25.6
+      ],
+      "yaw": -1.05
+    },
+    {
+      "id": "trig_c4",
+      "kind": "trigger",
+      "position": [
+        8,
+        0,
+        -4
+      ],
+      "yaw": 0,
+      "radius": 10
+    },
+    {
+      "id": "cam_c4_a",
+      "kind": "chapter_cam",
+      "position": [
+        1,
+        4,
+        -1
+      ],
+      "yaw": 1.17
+    },
+    {
+      "id": "cam_c4_b",
+      "kind": "chapter_cam",
+      "position": [
+        -0.5,
+        2.6,
+        5
+      ],
+      "yaw": 1.17
+    },
+    {
+      "id": "trig_c5",
+      "kind": "trigger",
+      "position": [
+        0,
+        0,
+        -52
+      ],
+      "yaw": 0,
+      "radius": 8
+    },
+    {
+      "id": "cam_c5_a",
+      "kind": "chapter_cam",
+      "position": [
+        0,
+        3,
+        -44
+      ],
+      "yaw": 3.14
+    },
+    {
+      "id": "cam_c5_b",
+      "kind": "chapter_cam",
+      "position": [
+        3,
+        4.2,
+        -40
+      ],
+      "yaw": 3.14
     }
   ],
   "paths": [
