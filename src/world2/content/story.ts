@@ -18,7 +18,7 @@ function villager(who: keyof typeof SPEAKERS, say: string): ChapterBeat {
 
 export const CHAPTERS: Chapter[] = [
   {
-    id: 'c1_finding', n: 1, title: 'Finding Aayush', area: 'gate', trigger: 'trig_c1',
+    id: 'c1_finding', n: 1, title: 'Welcome to the village', area: 'gate', trigger: 'trig_c1',
     beats: [
       robot('c1-01', { cam: 'cam_c1_a', cue: { do: 'face', at: 'visitor' } }),
       robot('c1-02'),

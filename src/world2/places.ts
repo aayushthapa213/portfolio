@@ -1,0 +1,65 @@
+/** Where quick travel puts the visitor, and what they are facing when the picture comes back. */
+import type { AreaId, BoardContent, LayoutFile, Vec3 } from './contracts.ts';
+import { yawToward } from './nav.ts';
+
+export interface Place {
+  key: string;
+  label: string;
+  /** Where the visitor stands. */
+  stand: Vec3;
+  /** What they face. */
+  focus: Vec3;
+  area: AreaId | null;
+  board: BoardContent | null;
+}
+
+/**
+ * Hand-placed for the village: each stand is on open ground inside its area, far enough back to see the focus, and
+ * outside its chapter's trigger where there is room, so the visitor sees the place before the film starts.
+ */
+const AREAS: Record<AreaId, { label: string; stand: [number, number]; focus: Vec3 }> = {
+  gate: { label: 'Gate', stand: [2, 56], focus: [2, 2, 39] },
+  studio_lane: { label: 'Studio lane', stand: [-40.5, 19.6], focus: [-52, 1.8, 18] },
+  bazaar: { label: 'Bazaar', stand: [0, 30], focus: [0, 2, 15] },
+  chautara: { label: 'Chautara', stand: [-4.8, 1.2], focus: [8, 3, -4] },
+  workshop_yard: { label: 'Workshop yard', stand: [-42, -19], focus: [-52, 1.8, -28] },
+  river_ghat: { label: 'River ghat', stand: [54.5, -5], focus: [58, 1.4, -15] },
+  hill_view: { label: 'Hill view', stand: [3.6, -39.8], focus: [0, 2.4, -53] },
+};
+
+/** How far in front of a board to stand. */
+const BOARD_GAP = 4;
+
+export function areaPlaces(layout: LayoutFile): Place[] {
+  return layout.areas.map((area) => {
+    const known = AREAS[area.id];
+    const n = area.polygon.length;
+    const cx = area.polygon.reduce((s, p) => s + p[0], 0) / n, cz = area.polygon.reduce((s, p) => s + p[1], 0) / n;
+    const y = layout.spawn.position[1];
+    // A layout these points were not made for (a test village, a later town): stand in the middle of the area.
+    const fits = known && inBox(known.stand, area.polygon);
+    const stand: Vec3 = fits ? [known.stand[0], y, known.stand[1]] : [cx, y, cz];
+    const focus: Vec3 = fits ? known.focus : [cx, y + 1.6, cz - 6];
+    return { key: `area:${area.id}`, label: known?.label ?? area.label, stand, focus, area: area.id, board: null };
+  });
+}
+
+export function boardPlaces(layout: LayoutFile, boards: readonly BoardContent[]): Place[] {
+  return boards.flatMap((board) => {
+    const a = layout.anchors.find((x) => x.id === board.anchor);
+    if (!a) return [];
+    const stand: Vec3 = [a.position[0] + Math.sin(a.yaw) * BOARD_GAP, layout.spawn.position[1], a.position[2] + Math.cos(a.yaw) * BOARD_GAP];
+    return [{ key: `board:${board.id}`, label: board.title, stand, focus: a.position, area: null, board }];
+  });
+}
+
+function inBox([x, z]: [number, number], polygon: readonly [number, number][]): boolean {
+  const xs = polygon.map((p) => p[0]), zs = polygon.map((p) => p[1]);
+  return x >= Math.min(...xs) && x <= Math.max(...xs) && z >= Math.min(...zs) && z <= Math.max(...zs);
+}
+
+/** The view that faces `focus` from eye height above `stand`. */
+export function facing(stand: Vec3, focus: Vec3, eye = 1.6): { yaw: number; pitch: number } {
+  const flat = Math.hypot(focus[0] - stand[0], focus[2] - stand[2]);
+  return { yaw: yawToward(stand, focus), pitch: Math.min(0.6, Math.max(-0.6, Math.atan2(focus[1] - (stand[1] + eye), flat))) };
+}

@@ -119,6 +119,30 @@ export function pointAlong(points: readonly Vec3[], distance: number): Vec3 {
   return points[points.length - 1]!;
 }
 
+/** Whether a body walking straight from one point to the other gets there without a wall turning it aside. */
+export function clearWalk(from: Vec3, to: Vec3, walls: readonly Wall[]): boolean {
+  const [x, z] = slide([from[0], from[2]], [to[0], to[2]], walls);
+  return Math.hypot(x - to[0], z - to[2]) < 0.4;
+}
+
+/**
+ * The points to walk through to reach a clicked spot: straight there if nothing is in the way, otherwise along the
+ * paths, leaving out every path point that can be cut past.
+ */
+export function planWalk(layout: Pick<LayoutFile, 'paths' | 'walls'>, from: Vec3, to: Vec3): Vec3[] {
+  if (clearWalk(from, to, layout.walls)) return [to];
+  const path = route(layout.paths, from, to);
+  const walk: Vec3[] = [];
+  let at = 0;
+  while (at < path.length - 1) {
+    let next = path.length - 1;
+    while (next > at + 1 && !clearWalk(path[at]!, path[next]!, layout.walls)) next--;
+    walk.push(path[next]!);
+    at = next;
+  }
+  return walk;
+}
+
 /** How far a chapter camera stays above the ground. */
 export const CAMERA_CLEARANCE = 1.6;
 
