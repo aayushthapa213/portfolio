@@ -33,12 +33,12 @@ describe('shell', () => {
       ['Education', '#education'],
       ['Contact', '#contact'],
     ]);
-    expect(screen.getAllByRole('link', { name: 'Explore Aayush’s world' })[0]!.getAttribute('href')).toBe('#chapters');
+    expect(screen.getAllByRole('link', { name: 'Enter 3D world' })[0]!.getAttribute('href')).toBe('#chapters');
   });
 
   it('keeps a labelled sound toggle in the header, off by default', () => {
     render(<App />);
-    const toggle = screen.getByRole('button', { name: /^Sound/ });
+    const toggle = screen.getByRole('button', { name: /^Audio/ });
     expect(toggle.getAttribute('aria-pressed')).not.toBe('true');
   });
 

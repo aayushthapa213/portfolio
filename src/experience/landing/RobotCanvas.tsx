@@ -1,7 +1,7 @@
 /**
  * The live robot on the hero. Lazy chunk: three, R3F and drei are never part of the initial graph.
  * The canvas covers the whole hero (it never takes a click). The robot enters from off-screen, loops once around the
- * name, then settles big in the dock beside its speech bubble and points at Explore. On Explore it turns
+ * name, then settles big in the dock beside its speech card and waves. On Explore it turns
  * away and flies through the village gate, shrinking into the depth.
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -26,8 +26,8 @@ const CENTRE = (activeRobot.height / 2 + activeRobot.feet) / activeRobot.height;
 const DIVE_S = 1.1;
 /** The gate's opening, as a point in each hero picture (fractions of the image) with that picture's size. */
 const GATE = {
-  landscape: { u: 0.5, v: 0.53, w: 1920, h: 960 },
-  portrait: { u: 0.5, v: 0.5, w: 750, h: 1250 },
+  landscape: { u: 0.5, v: 0.45, w: 1920, h: 960 },
+  portrait: { u: 0.5, v: 0.57, w: 750, h: 1250 },
 };
 
 interface Layout {
@@ -150,9 +150,9 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
         stepBody(body, target.x, target.y, dt);
         if (plan.current.done) {
           settled.current = true;
-          // Settled beside its speech bubble: point at Explore, then rest.
-          if (robotStore.getState().state !== 'speaking') robotStore.getState().set('pointing');
-          window.setTimeout(() => robotStore.getState().state === 'pointing' && robotStore.getState().set('idle'), 2600);
+          // Settled on the rocks beside its speech card: a wave, then rest.
+          if (robotStore.getState().state !== 'speaking') robotStore.getState().set('greeting');
+          window.setTimeout(() => robotStore.getState().state === 'greeting' && robotStore.getState().set('idle'), 2600);
         }
       }
       const last = plan.current.current;

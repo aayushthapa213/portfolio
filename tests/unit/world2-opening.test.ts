@@ -39,13 +39,22 @@ describe('the hero pictures', () => {
   it.each([
     ['hero-village.webp', 180, '(orientation: landscape)'],
     ['hero-village-phone.webp', 110, '(orientation: portrait)'],
+    ['hero-cave-mouth.webp', 180, '(orientation: landscape)'],
+    ['hero-cave-phone.webp', 110, '(orientation: portrait)'],
   ])('%s is within %i KB and preloaded for %s', (file, kb, media) => {
     expect(statSync(`public/images/${file}`).size).toBeLessThan(kb * 1000);
     expect(html).toContain(`href="/images/${file}" as="image" type="image/webp" media="${media}"`);
   });
 
-  it('shares a village picture, not the cave', () => {
-    expect(html).not.toMatch(/cave/i);
+  it.each([
+    ['desktop', ['hero-village.webp', 'hero-cave-mouth.webp'], 180],
+    ['phone', ['hero-village-phone.webp', 'hero-cave-phone.webp'], 110],
+  ])('both layers of the %s hero fit its budget together', (_, files, kb) => {
+    expect(files.reduce((sum, f) => sum + statSync(`public/images/${f}`).size, 0)).toBeLessThan(kb * 1000);
+  });
+
+  it('shares the new village picture, not the old cave render', () => {
+    expect(html).not.toContain('hero-cave.webp');
     for (const tag of ['og:image', 'twitter:image']) expect(html).toContain(`"${tag}" content="https://aayush04.com.np/images/share-village.jpg"`);
     expect(existsSync('public/images/share-village.jpg')).toBe(true);
   });

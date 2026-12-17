@@ -176,7 +176,7 @@ async function checkViewport(port, vp) {
     if (!b) return null;
     const r = b.getBoundingClientRect(), w = document.querySelector('.landing-who').getBoundingClientRect();
     return {
-      above: !fly || (b.parentElement === fly.parentElement && +getComputedStyle(b).zIndex > +getComputedStyle(fly).zIndex),
+      above: !fly || (getComputedStyle(b.closest('.landing-grid')).zIndex === 'auto' && +getComputedStyle(b).zIndex > +getComputedStyle(fly).zIndex),
       inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
       clear: r.right <= w.left || r.left >= w.right || r.bottom <= w.top || r.top >= w.bottom,
     };

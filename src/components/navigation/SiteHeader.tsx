@@ -10,7 +10,7 @@ const NAV_ITEMS = [
   { view: 'contact', label: 'Contact', section: 'home-contact' },
 ] as const;
 
-/** On the landing page the header floats over the hero; its left side is deliberately empty. */
+/** On the landing page the header floats over the hero, with the site's mark on the left. */
 export function SiteHeader({ route }: { route: Route }) {
   const open = useUi((s) => s.menuOpen);
   const button = useRef<HTMLButtonElement>(null);
@@ -43,13 +43,20 @@ export function SiteHeader({ route }: { route: Route }) {
     <header className={`site-header z-30 ${place} ${open ? 'max-lg:bg-void' : ''}`}>
       <div className="wrap flex flex-wrap items-center justify-between gap-x-6">
         {home ? (
-          <span className="mr-auto" aria-hidden="true" />
+          <p className="landing-brand mr-auto">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2 2 7l10 5 10-5-10-5zM4.2 10.9 2 12l10 5 10-5-2.2-1.1L12 14.8l-7.8-3.9zM4.2 15.9 2 17l10 5 10-5-2.2-1.1L12 19.8l-7.8-3.9z" />
+            </svg>
+            <span>
+              Aayush Thapa<span className="landing-brand-rest"> // 3D portfolio</span>
+            </span>
+          </p>
         ) : (
           <a href="#" className="mr-auto flex min-h-16 items-center font-display text-body">
             Aayush Thapa
           </a>
         )}
-        <SoundSlot className="order-2 lg:order-3" />
+        <SoundSlot className="order-2 lg:order-3" word={home ? 'Audio' : 'Sound'} />
         <button
           ref={button}
           type="button"

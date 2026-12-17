@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { experienceStore } from '../../stores/experienceStore.ts';
-import { HeroPicture } from './HeroPicture.tsx';
+import { CavePicture, HeroPicture } from './HeroPicture.tsx';
 
 /**
- * The hero's backdrop, in depth: the village gate and the range at the back, warm haze and light over it. Each layer
- * moves by a different amount with the pointer and a slow breathing drift; dust and leaves drift on the wind over
- * everything.
+ * The hero's backdrop, in depth: the village gate and the range at the back, golden haze in the middle, the cave mouth
+ * in front. Each layer moves by a different amount with the pointer; dust and leaves drift on the wind over everything.
  * Reduced motion: one still picture, no drift, no particles. Never takes a pointer event.
  */
 export function HeroScene() {
@@ -55,6 +54,9 @@ export function HeroScene() {
         <HeroPicture priority />
       </div>
       <div className="hero-layer hero-haze" />
+      <div className="hero-layer hero-near">
+        <CavePicture />
+      </div>
       <div className="hero-grade" />
       <canvas ref={dust} className="hero-dust" />
     </div>
