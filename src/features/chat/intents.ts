@@ -1,6 +1,6 @@
 /**
  * The allow-listed tools and the keyword matcher. No DOM and no React: the Worker and the page both import this, so
- * "take me to the museum" works the same online, offline and when the model is out of quota.
+ * "take me to the bazaar" works the same online, offline and when the model is out of quota.
  * Every reply here is fixed text, which is why each one can ship as a pre-rendered voice clip.
  */
 export const GO_PLACES = ['intro', 'story', 'skills', 'projects', 'project:lamjung-drop', 'project:shopit-nepal', 'horizon', 'contact'] as const;
@@ -12,13 +12,13 @@ export const LANDMARKS: Record<string, string> = {
   intro: 'This is the village gate, where the walk through Aayush’s world begins.',
   story: 'This part is about how he started: video editing first, then software, web development and AI-powered apps.',
   skills: 'This is his workshop. He builds full-stack web apps with React, Next.js and Node.',
-  projects: 'This is the projects museum. The Lamjung Drop and ShopIt Nepal are the two I can tell you about.',
+  projects: 'This is the bazaar, where his projects are up. The Lamjung Drop and ShopIt Nepal are the two I can tell you about.',
   'project:lamjung-drop': 'That’s The Lamjung Drop, a website he built for a water company in Lamjung: a public storefront plus an admin area.',
   'project:shopit-nepal': 'That’s ShopIt Nepal, his personal prototype of a better grocery store experience. It isn’t the official site.',
-  experiments: 'This is a quieter room for things he is still exploring. I don’t know the details yet.',
-  horizon: 'This is the lake at the far end of the walk. A good place to stop for a moment.',
+  experiments: 'This is a quieter corner for things he is still exploring. I don’t know the details yet.',
+  horizon: 'This is the river ghat, down by the water. A good place to stop for a moment.',
   'river-bend': 'This is a quiet bend in the small river.',
-  contact: 'This is the meeting spot. You’ll find the ways to reach Aayush here.',
+  contact: 'This is the hill view, above the village. You’ll find the ways to reach Aayush here.',
 };
 
 export interface Intent {
@@ -30,11 +30,11 @@ export interface Intent {
 const GO: Record<GoPlace, { reply: string; words: RegExp }> = {
   'project:lamjung-drop': { reply: 'Sure, let’s go and see The Lamjung Drop.', words: /\b(lamjung drop|water (company|project|site|website))\b/ },
   'project:shopit-nepal': { reply: 'Sure, let’s go and see ShopIt Nepal.', words: /\b(shop ?it|grocery)\b/ },
-  projects: { reply: 'Sure, to the projects museum.', words: /\b(projects?|museum|gallery|portfolio)\b/ },
+  projects: { reply: 'Sure, to the projects in the bazaar.', words: /\b(projects?|bazaar|museum|gallery|portfolio)\b/ },
   skills: { reply: 'Sure, to the skills workshop.', words: /\b(skills?|workshop)\b/ },
   story: { reply: 'Sure, let’s go to where his story starts.', words: /\b(story|editing studio|studio|valley)\b/ },
-  contact: { reply: 'Sure, to the meeting spot. You can reach him from there.', words: /\b(contact|meeting (spot|place)|pavilion)\b/ },
-  horizon: { reply: 'Sure, down to the river bend.', words: /\b(river( bend)?)\b/ },
+  contact: { reply: 'Sure, up to the hill view. You can reach him from there.', words: /\b(contact|hill view|meeting (spot|place)|pavilion)\b/ },
+  horizon: { reply: 'Sure, down to the river.', words: /\b(river( bend| ghat)?|ghat)\b/ },
   intro: { reply: 'Sure, back to the village gate.', words: /\b(start|beginning|entrance|gate|cave|intro)\b/ },
 };
 

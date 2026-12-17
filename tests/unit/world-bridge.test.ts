@@ -36,6 +36,10 @@ describe('the semantic place table', () => {
   });
   it.each([
     ['take me to the museum', 'bazaar'],
+    ['take me to the bazaar', 'bazaar'],
+    ['take me to the gate', 'gate'],
+    ['take me to the hill view', 'hill_view'],
+    ['take me to the ghat', 'river_ghat'],
     ['take me to the workshop', 'workshop_yard'],
     ['take me to the studio', 'studio_lane'],
     ['take me to the meeting spot', 'hill_view'],

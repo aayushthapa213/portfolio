@@ -4,12 +4,13 @@
 // document.elementFromPoint returns there. The mic is stubbed; everything else is real.
 //   1. npm run build && npx wrangler dev -c wrangler.brain.jsonc
 //   2. node scripts/check-chat-e2e.mjs [screenshot-dir]
+// Against a deployment: BASE_URL='https://<host>/?world=1' node scripts/check-chat-e2e.mjs (the in-world position checks are the first world's).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const BASE = 'http://127.0.0.1:8787/';
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8787/';
 const OUT = process.argv[2] ?? join(tmpdir(), 'aj-chat-shots');
 mkdirSync(OUT, { recursive: true });
 const port = 9666;
