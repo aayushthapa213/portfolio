@@ -3,6 +3,8 @@
  * the WorldApi that Track P's content calls. No React and no three.js, so the HUD and the canvas share it.
  */
 import { areaFor, PLACE_TABLE } from '../data/worldBridge.ts';
+import { arrivalStore } from '../stores/arrivalStore.ts';
+import { isPortrait, PORTRAIT_CAMS, PORTRAIT_HERO, STEP_IN_SECONDS } from './opening.ts';
 import { bubbleStore } from '../features/bubble/bubbleStore.ts';
 import { captionStore } from '../stores/captionStore.ts';
 import { setWorldPlace } from '../utils/nav.ts';
@@ -73,6 +75,19 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     rt.shot = next;
     rt.shotId++;
   }
+
+  // Under the hero picture the camera holds the picture's framing. When the picture has faded, it steps in to the
+  // visitor's eye, unless chapter 1 takes it from there first. A wide screen's picture is the eye's own view already.
+  let held = arrivalStore.getState().covered;
+  if (held && !rt.reduced && isPortrait()) shot({ ...PORTRAIT_HERO, seconds: 0.001 });
+  const unsubscribe = arrivalStore.subscribe((s) => {
+    if (!held || s.covered) return;
+    held = false;
+    if (rt.shot) {
+      rt.releaseSeconds = STEP_IN_SECONDS;
+      shot(null);
+    }
+  });
 
   function place(to: Vec3, faceToward?: Vec3) {
     const v = rt.visitor;
@@ -197,13 +212,14 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
         subject = subjectOf(chapter);
         const lookAt: Vec3 = subject ?? [v.x - Math.sin(v.yaw) * 6, v.y + 1.3, v.z - Math.cos(v.yaw) * 6];
         const last = cams.at(-1);
-        if (last) shot({ position: last.position, lookAt, seconds: 6 });
+        const tall = last && isPortrait() ? PORTRAIT_CAMS[last.id] : undefined;
+        if (last) shot({ position: last.position, lookAt, ...tall, seconds: 6 });
         // No camera anchors: a slow crane up and back from where the visitor stands.
         else shot({ position: [v.x + Math.sin(v.yaw) * 1.6, v.y + 3, v.z + Math.cos(v.yaw) * 1.6], lookAt: [v.x - Math.sin(v.yaw) * 7, v.y + 1.2, v.z - Math.cos(v.yaw) * 7], seconds: 5 });
       },
       to: (id) => {
         const a = anchorOf(rt, id);
-        if (a) shot({ position: a.position, lookAt: subject ?? [a.position[0] - Math.sin(a.yaw) * 6, a.position[1] - 0.5, a.position[2] - Math.cos(a.yaw) * 6], seconds: 5 });
+        if (a) shot({ position: a.position, lookAt: subject ?? [a.position[0] - Math.sin(a.yaw) * 6, a.position[1] - 0.5, a.position[2] - Math.cos(a.yaw) * 6], ...(isPortrait() ? PORTRAIT_CAMS[id] : undefined), seconds: 5 });
       },
       release: () => shot(null),
     },
@@ -333,7 +349,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
         const placeId = AREA_TO_PLACE[here];
         if (placeId && placeId !== 'intro') setWorldPlace(placeId);
       }
-      if (!ui.getState().ready || director.playing || director.guiding || ui.getState().card || ui.getState().fade || chatOpen()) return;
+      if (held || !ui.getState().ready || director.playing || director.guiding || ui.getState().card || ui.getState().fade || chatOpen()) return;
       const seen = ui.getState().seen;
       for (const chapter of chapters) {
         if (seen.includes(chapter.id)) continue;
@@ -346,6 +362,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     },
     dispose() {
       life.abort();
+      unsubscribe();
       director.dispose();
       window.clearTimeout(noteTimer);
       endWalk(rt);

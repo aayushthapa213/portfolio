@@ -8,6 +8,8 @@ import type { BoardContent, Chapter, ChapterId, LayoutFile, RobotCue, Vec3 } fro
 import type { RobotState } from '../experience/robot/adapters.ts';
 import { FIRST_LOOK, LOOKS, type Look } from './look.ts';
 import type { Effects } from './governor.ts';
+import { PORTRAIT_SPAWN } from './opening.ts';
+import { PULL_BACK } from './gateView.ts';
 
 export interface Card {
   title: string;
@@ -102,6 +104,8 @@ export interface RobotJob {
 
 export interface Runtime {
   layout: LayoutFile;
+  /** Where the visit opens (a portrait screen starts nearer the gate) and how far back the eye sits while still there. */
+  opening: { spawn: LayoutFile['spawn']; pullBack: number };
   visitor: { x: number; y: number; z: number; yaw: number; pitch: number };
   input: { keys: Set<string>; stickX: number; stickY: number };
   /** Points still to walk through (tap to walk, Guide me). */
@@ -115,6 +119,8 @@ export interface Runtime {
   /** Set by the player when a walk ends, however it ends. */
   walkDone: (() => void) | null;
   shot: Shot | null;
+  /** How long the next move back to the visitor's eye takes, once; otherwise the player's default. */
+  releaseSeconds?: number;
   /** Bumped whenever the shot changes, so the camera knows to start a new move. */
   shotId: number;
   robot: { job: RobotJob | null; state: RobotState; position: Vec3 };
@@ -126,12 +132,15 @@ export interface Runtime {
   reduced: boolean;
 }
 
-export function createRuntime(layout: LayoutFile, reduced: boolean): Runtime {
-  const [x, y, z] = layout.spawn.position;
+export function createRuntime(layout: LayoutFile, reduced: boolean, portrait = false): Runtime {
+  const [x, y] = layout.spawn.position;
+  const z = portrait ? PORTRAIT_SPAWN.z : layout.spawn.position[2];
   const last = readSeen().at(-1);
   return {
     layout,
-    visitor: { x, y, z, yaw: layout.spawn.yaw, pitch: 0 },
+    // No pull-back on a portrait screen: from further back the gate's beam fills the top of a tall picture.
+    opening: { spawn: { position: [x, y, z], yaw: layout.spawn.yaw }, pullBack: portrait ? 0 : PULL_BACK },
+    visitor: { x, y, z, yaw: layout.spawn.yaw, pitch: portrait ? PORTRAIT_SPAWN.pitch : 0 },
     input: { keys: new Set(), stickX: 0, stickY: 0 },
     walk: [],
     marker: null,

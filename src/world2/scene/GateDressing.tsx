@@ -150,7 +150,7 @@ function build(rt: Runtime, tier: Tier, scene: Scene): { group: Group; dispose: 
     return mesh;
   };
 
-  const clear = [standingSpot(rt.layout.spawn, false), standingSpot(rt.layout.spawn, true)];
+  const clear = [standingSpot(rt.layout.spawn, false), standingSpot(rt.opening.spawn, true)];
   /** Anywhere in front of the gate except the path down the middle; short around the companion's spot. */
   const scatter = (n: number, min: number, max: number) => {
     const out: Spot[] = [];

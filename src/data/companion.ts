@@ -31,11 +31,11 @@ export const linesFor = (stopId: string): GuideLine[] => guideLines.filter((line
  * The landing intro, spoken by the robot as itself. DRAFT copy from the creative scout (copy.md), built only from the
  * owner-approved story (video editing first, then software and AI-powered apps). Captain to correct.
  */
-/** The one line under the name on the landing. Owner-approved wording (approved-facts.md, 2026-12-16). */
-export const heroLine = 'AI engineer who loves building scalable solutions and learning about intelligent systems.';
+/** The two lines under the name on the landing, from owner-approved facts (landing-village brief, 2026-12-17). */
+export const heroLine = ['Web developer building AI-powered web apps', '& final-semester BCA student.'] as const;
 
-/** What the robot's speech bubble says before anyone taps (sprint 1 brief wording). */
-export const heroKicker = 'Hi, I’m Aayush Jr. Want a tour?';
+/** What the robot's speech card says before anyone taps (owner's landing reference, 2026-12-17). */
+export const heroKicker = 'Ready for a tour of my world?';
 
 export const introLines: readonly string[] = [
   'Hi, I’m Aayush Jr., your guide to Aayush’s work.',

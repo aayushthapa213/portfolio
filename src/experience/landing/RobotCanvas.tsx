@@ -1,13 +1,13 @@
 /**
  * The live robot on the hero. Lazy chunk: three, R3F and drei are never part of the initial graph.
- * The canvas covers the whole hero (it never takes a click). The robot enters from off-screen, loops once around the
- * name, then settles big in the dock beside its speech bubble and points at Explore. On Explore it turns
- * away and flies into the cave mouth, shrinking into the depth.
+ * The canvas covers the whole hero (it never takes a click). Aayush Jr. is there on the rocks, in the dock beside its
+ * speech card, when the loader lifts, and waves. On Enter it turns away and goes on through the village gate ahead of
+ * the visitor, shrinking into the depth.
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { MathUtils, type Group } from 'three';
-import { attitude, bob, orbit, Plan, stepBody, thrustFor, type Body, type Waypoint } from '../robot/flight.ts';
+import { attitude, orbit, Plan, stepBody, thrustFor, type Body, type Waypoint } from '../robot/flight.ts';
 import { RobotModel } from '../robot/RobotModel.tsx';
 import { activeRobot } from '../robot/adapters.ts';
 import { experienceStore } from '../../stores/experienceStore.ts';
@@ -22,16 +22,19 @@ const DIST = 7;
 const VIEW_H = 2 * Math.tan(MathUtils.degToRad(FOV / 2)) * DIST;
 /** Where the model's visual centre sits above its origin, as a share of its height. */
 const CENTRE = (activeRobot.height / 2 + activeRobot.feet) / activeRobot.height;
-/** Seconds the flight into the cave takes. Matches DIVE_MS in the landing. */
+/** Seconds the flight through the gate takes. Matches DIVE_MS in the landing. */
 const DIVE_S = 1.1;
-/** The cave mouth, as a point in hero-cave.webp (fractions of the image). */
-const MOUTH = { u: 0.52, v: 0.34, w: 1920, h: 1080 };
+/** The gate's opening, as a point in each hero picture (fractions of the image) with that picture's size. */
+const GATE = {
+  landscape: { u: 0.5, v: 0.45, w: 1920, h: 960 },
+  portrait: { u: 0.5, v: 0.57, w: 750, h: 1250 },
+};
 
 interface Layout {
   /** Where the robot settles, in canvas coordinates (-1..1, y up), and its height as a share of the canvas. */
   dock: { x: number; y: number; h: number };
   roam: { points: Waypoint[]; h: number };
-  mouth: { x: number; y: number };
+  gate: { x: number; y: number };
 }
 
 function readLayout(host: HTMLElement, zone: HTMLElement, dock: HTMLElement): Layout {
@@ -68,14 +71,15 @@ function readLayout(host: HTMLElement, zone: HTMLElement, dock: HTMLElement): La
     const point = avoidBubble(clampX(p.x), clampY(p.y));
     return { ...at(point.x, point.y), hold: 0.01, pass: 0.24 };
   });
-  // Where the mouth of the cave lands on screen under object-fit: cover.
-  const img = host.parentElement?.querySelector<HTMLElement>('.cave-view');
+  // Where the gate's opening lands on screen under object-fit: cover.
+  const gate = window.matchMedia?.('(orientation: portrait)').matches ? GATE.portrait : GATE.landscape;
+  const img = host.parentElement?.querySelector<HTMLElement>('.hero-view');
   const [px = 0.5, py = 0.5] = img ? getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100) : [];
-  const s = Math.max(c.width / MOUTH.w, c.height / MOUTH.h);
+  const s = Math.max(c.width / gate.w, c.height / gate.h);
   return {
     dock: { ...at(d.left + d.width / 2, d.top + d.height * 0.44), h: dockH / c.height },
     roam: { points, h: roamH / c.height },
-    mouth: at(c.left + (c.width - MOUTH.w * s) * px + MOUTH.u * MOUTH.w * s, c.top + (c.height - MOUTH.h * s) * py + MOUTH.v * MOUTH.h * s),
+    gate: at(c.left + (c.width - gate.w * s) * px + gate.u * gate.w * s, c.top + (c.height - gate.h * s) * py + gate.v * gate.h * s),
   };
 }
 
@@ -98,12 +102,11 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
 
   useEffect(() => {
     const l = (layout.current = readLayout(host, zone, dock));
-    // In from beyond the right edge, level with the first roam.
-    body.x = 1.6;
-    body.y = l.roam.points[0]!.y;
-    size.current = l.roam.h;
-    plan.current = new Plan([...l.roam.points, { x: l.dock.x, y: l.dock.y, hold: 0 }]);
-    // After a resize the plan keeps going; only the dock and the mouth move.
+    body.x = l.dock.x;
+    body.y = l.dock.y;
+    size.current = l.dock.h;
+    plan.current = new Plan([{ x: l.dock.x, y: l.dock.y, hold: 0 }]);
+    // After a resize the plan keeps going; only the dock and the gate move.
     const ro = new ResizeObserver(() => void (layout.current = readLayout(host, zone, dock)));
     for (const el of [host, zone, dock]) ro.observe(el);
     return () => ro.disconnect();
@@ -115,19 +118,19 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
     const l = layout.current;
     if (!l || !plan.current) return;
     const leaving = animate && landingStore.getState().leaving;
-    let wobble = animate ? bob(t) : 0;
+    let wobble = 0;
     let h: number;
     let turnAway = 0;
     let z = 0;
     if (leaving) {
-      // Explore: turn away from the visitor, then fly a rising curve into the cave mouth and shrink into it.
+      // Explore: turn away from the visitor, then fly a rising curve through the gate and shrink into it.
       const from = (dive.current ??= { t: 0, x: body.x, y: body.y, h: size.current });
       from.t = Math.min(1, from.t + dt / DIVE_S);
       turnAway = Math.PI * MathUtils.smootherstep(from.t, 0, 0.32);
       const u = MathUtils.smootherstep(from.t, 0.16, 1);
-      const lift = Math.sin(Math.PI * u) * 0.22;
-      body.x = MathUtils.lerp(from.x, l.mouth.x, u);
-      body.y = MathUtils.lerp(from.y, l.mouth.y, u) + lift;
+      const lift = 0;
+      body.x = MathUtils.lerp(from.x, l.gate.x, u);
+      body.y = MathUtils.lerp(from.y, l.gate.y, u) + lift;
       body.vx = body.vy = 0;
       h = from.h * MathUtils.lerp(1, 0.035, Math.pow(u, 0.72));
       wobble *= 1 - u;
@@ -146,9 +149,9 @@ function Flyer({ host, zone, dock, onFrame }: { host: HTMLElement; zone: HTMLEle
         stepBody(body, target.x, target.y, dt);
         if (plan.current.done) {
           settled.current = true;
-          // Settled beside its speech bubble: point at Explore, then rest.
-          if (robotStore.getState().state !== 'speaking') robotStore.getState().set('pointing');
-          window.setTimeout(() => robotStore.getState().state === 'pointing' && robotStore.getState().set('idle'), 2600);
+          // Settled on the rocks beside its speech card: a wave, then rest.
+          if (robotStore.getState().state !== 'speaking') robotStore.getState().set('greeting');
+          window.setTimeout(() => robotStore.getState().state === 'greeting' && robotStore.getState().set('idle'), 2600);
         }
       }
       const last = plan.current.current;

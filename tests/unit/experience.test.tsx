@@ -358,7 +358,7 @@ describe('gallery exhibits', () => {
     const user = userEvent.setup();
     canvasStop.index = first;
     render(<App />);
-    await user.click(screen.getAllByRole('link', { name: 'Explore Aayush’s world' })[0]!);
+    await user.click(screen.getAllByRole('link', { name: 'Enter 3D world' })[0]!);
     const link = (await screen.findByRole('navigation', { name: 'Exhibits' })).querySelector<HTMLElement>('[data-project-link="lamjung-drop"]')!;
     await user.click(link);
     const dialog = await screen.findByRole('dialog');
@@ -500,7 +500,7 @@ describe('horizon and finale', () => {
 
 describe('full-screen exploration', () => {
   const page = () => document.getElementById('content')!.parentElement!;
-  const cta = () => screen.getAllByRole('link', { name: 'Explore Aayush’s world', hidden: true })[0]!;
+  const cta = () => screen.getAllByRole('link', { name: 'Enter 3D world', hidden: true })[0]!;
 
   async function enter() {
     const user = userEvent.setup();

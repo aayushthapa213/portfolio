@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
@@ -43,9 +43,10 @@ describe('hero landing', () => {
   it('is one screen: the name, the line, the robot\'s kicker, Explore, Talk to me, and no stacked sections', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Aayush Thapa');
-    expect(screen.getByText('AI engineer who loves building scalable solutions and learning about intelligent systems.')).toBeTruthy();
+    expect(screen.getByText('Web developer building AI-powered web apps')).toBeTruthy();
+    expect(screen.getByText('& final-semester BCA student.')).toBeTruthy();
     expect(screen.getByText(heroKicker)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Explore Aayush’s world/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Enter 3D world/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Talk to me' })).toBeTruthy();
     expect(document.querySelectorAll('main section')).toHaveLength(1);
   });
@@ -75,31 +76,25 @@ describe('hero landing', () => {
     const user = userEvent.setup();
     render(<App />);
     expect(speak).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Tap to hear' }));
+    await user.click(screen.getByRole('button', { name: 'Tap to play audio' }));
     expect(speak).toHaveBeenCalledTimes(introLines.length);
   });
 
-  it('Mute stops speech and Skip intro hides the bubble text', async () => {
+  it('Stop audio stops speech and Skip intro hides the card text', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'Tap to hear' }));
+    await user.click(screen.getByRole('button', { name: 'Tap to play audio' }));
     cancel.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Mute' }));
+    act(() => landingStore.setState({ speaking: 0 }));
+    await user.click(screen.getByRole('button', { name: 'Stop audio' }));
     expect(cancel).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Skip intro' }));
     expect(screen.queryByText(heroKicker)).toBeNull();
   });
 
-  it('the recruiter shortcut is a dialog with the three links, Esc closes it, focus returns', async () => {
-    const user = userEvent.setup();
+  it('Explore work and Skip directly to projects both go to the projects route', () => {
     render(<App />);
-    const open = screen.getByRole('button', { name: /show me the work/i });
-    await user.click(open);
-    const dialog = await screen.findByRole('dialog');
-    expect([...dialog.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['#projects', '#contact', '#resume']);
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(document.activeElement).toBe(open);
+    for (const name of ['Explore work', 'Skip directly to projects']) expect(screen.getByRole('link', { name }).getAttribute('href')).toBe('#projects');
   });
 });
 
@@ -128,25 +123,25 @@ describe('a device with no male voice', () => {
     expect(speak).not.toHaveBeenCalled();
   });
 
-  it('hides Tap to hear, says why, and keeps the captions', () => {
+  it('hides Tap to play audio, says why, and keeps the captions', () => {
     voices = android;
     render(<App />);
-    expect(screen.queryByRole('button', { name: 'Tap to hear' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tap to play audio' })).toBeNull();
     expect(screen.getByText('Voice coming soon on this device')).toBeTruthy();
     expect(screen.getByText(heroKicker)).toBeTruthy();
   });
 
-  it('offers Tap to hear once a male voice arrives late', () => {
+  it('offers Tap to play audio once a male voice arrives late', () => {
     voices = [];
     render(<App />);
     voices = [voice('Daniel', 'en-GB')];
     act(() => void speechSynthesis.dispatchEvent(new Event('voiceschanged')));
-    expect(screen.getByRole('button', { name: 'Tap to hear' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tap to play audio' })).toBeTruthy();
   });
 
   it('does not speak if the voice has gone by the time of the tap', async () => {
     render(<App />);
-    const button = screen.getByRole('button', { name: 'Tap to hear' });
+    const button = screen.getByRole('button', { name: 'Tap to play audio' });
     voices = android;
     await userEvent.setup().click(button);
     expect(speak).not.toHaveBeenCalled();
@@ -158,7 +153,7 @@ describe('talk loop', () => {
     vi.useFakeTimers();
     try {
       render(<App />);
-      act(() => screen.getByRole('button', { name: 'Tap to hear' }).click());
+      act(() => screen.getByRole('button', { name: 'Tap to play audio' }).click());
       expect(robotStore.getState().state).toBe('speaking');
       act(() => void vi.advanceTimersByTime(5000));
       expect(robotStore.getState().state).toBe('speaking');

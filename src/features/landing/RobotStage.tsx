@@ -18,7 +18,7 @@ export function RobotDock({ ref }: { ref: React.Ref<HTMLDivElement> }) {
       <img
         className={`robot-still ${live && !failed ? 'is-hidden' : ''}`}
         src={STILL}
-        alt="Aayush Jr., a small stand-in robot waving"
+        alt="Aayush Jr., waving"
         width={460}
         height={540}
       />
@@ -43,8 +43,14 @@ export function RobotFlight({ Live, zone, dock }: { Live: React.ComponentType<Li
   const [go, setGo] = useState(false);
   useEffect(() => {
     if (!live) return;
-    const id = requestAnimationFrame(() => setGo(true));
-    return () => cancelAnimationFrame(id);
+    // While the loader is up, three.js would compete with the hero for the connection and the main thread.
+    let id = 0;
+    const tick = () => {
+      if (document.documentElement.classList.contains('boot')) id = window.setTimeout(tick, 120);
+      else id = window.setTimeout(() => setGo(true), 16);
+    };
+    tick();
+    return () => window.clearTimeout(id);
   }, [live]);
 
   const fail = () => {
@@ -61,7 +67,7 @@ export function RobotFlight({ Live, zone, dock }: { Live: React.ComponentType<Li
       </div>
       {!ready && (
         <p className="robot-loading" role="status">
-          Loading the robot.{' '}
+          Loading Aayush Jr.{' '}
           <button type="button" className="link" onClick={fail}>
             Continue without 3D
           </button>

@@ -167,7 +167,7 @@ try {
     await send('Page.navigate', { url: BASE });
     await sleep(2500);
     await ev('localStorage.clear()');
-    await tap('Talk to me (landing)', button('Talk to me'));
+    await tap('Talk to me (landing)', `document.documentElement.classList.contains('boot') ? null : document.querySelector('.landing [data-open-chat]')`);
     check(await waitFor(`!!document.querySelector('.aj-talk')`, 10000), 'the talk bar opens');
 
     let n = await played();
