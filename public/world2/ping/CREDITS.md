@@ -4,7 +4,7 @@
 and the leaf texture are original to this project. Photographic textures, all **CC0 1.0** (public domain), resized, tinted and
 re-encoded as WebP inside the GLBs:
 
-| Texture | Page | Source file sha256 (colour map) |
+| Texture | Page | Download sha256 (ambientCG: the 1K-JPG zip) |
 | --- | --- | --- |
 | Bamboo 001 A (ambientCG) | https://ambientcg.com/a/Bamboo001A | `2a4094110037a1d980215b9d5b9b812870e4b5b84b95cd99d88bc01740689859` |
 | Rope 001 (ambientCG) | https://ambientcg.com/a/Rope001 | `0f4daf2c2720b9bd910369cab753090b0ad6560435526ec5aaab293bae5fdbfc` |

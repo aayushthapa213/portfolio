@@ -14,3 +14,9 @@ for (const name of ['ping', 'ping@lite']) {
   run(`${tool} webp "tools/blender/out/ping/${name}.raw.glb" "${out}" --quality 78 && ${tool} meshopt "${out}" "${out}"`);
   console.log(`${name.padEnd(10)} ${(statSync(out).size / 1024).toFixed(0)} KB`);
 }
+// Phone-weight villagers for the crowd round the ping: the chautara ones, thinned further.
+for (const name of ["baje", "didi", "youth"]) {
+  const out = `public/world2/ping/${name}@crowd.glb`;
+  run(`${tool} simplify "public/world2/villagers/${name}@lite.glb" "${out}" --ratio 0.5 --error 0.02 --lock-border false && ${tool} meshopt "${out}" "${out}"`);
+  console.log(`${name}@crowd ${(statSync(out).size / 1024).toFixed(0)} KB`);
+}
