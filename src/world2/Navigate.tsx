@@ -1,8 +1,10 @@
 /** Getting around the village: the Go to bar and list, the mini-map, and the first-visit hint. */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { BoardContent } from './contracts.ts';
+import { Icon } from './Icon.tsx';
+import { areaAt } from './nav.ts';
 import { areaPlaces, boardPlaces, type Place, labelShift } from './places.ts';
-import { ui, useUi, type Runtime } from './runtime.ts';
+import { ui, type Runtime } from './runtime.ts';
 import type { Session } from './session.ts';
 
 export function useMedia(query: string): boolean {
@@ -43,6 +45,7 @@ function WalkToggle({ on, toggle, className }: { on: boolean; toggle: () => void
   return (
     <button type="button" className={`${className} w2-walk`} aria-pressed={on} onClick={toggle}>
       Walk me there
+      <Icon name="arrow" />
     </button>
   );
 }
@@ -65,7 +68,7 @@ export function GoBar(props: GoProps) {
         }}
       >
         <span className="w2-go-label" aria-hidden="true">
-          Go to
+          Go to:
         </span>
         {areas.map((place) => (
           <button key={place.key} type="button" className="w2-go-item" onClick={() => go(place)}>
@@ -137,25 +140,25 @@ export function GoList({ onPick, ...props }: GoProps & { onPick: () => void }) {
 }
 
 /** Top-down map drawn from the layout: areas, paths, the visitor, and a dot per area that travels there. */
-export function MiniMap({ rt, session, wide }: { rt: Runtime; session: Session; wide: boolean }) {
-  const open = useUi((s) => s.map);
+export function MiniMap({ rt, session }: { rt: Runtime; session: Session }) {
   const arrow = useRef<SVGGElement>(null);
   const field = useRef<HTMLDivElement>(null);
   const places = useMemo(() => areaPlaces(rt.layout), [rt]);
   const [w, d] = rt.layout.size;
   useEffect(() => {
-    if (!open) return;
     let frame = 0;
     const draw = () => {
       const v = rt.visitor;
       arrow.current?.setAttribute('transform', `translate(${v.x} ${v.z}) rotate(${(-v.yaw * 180) / Math.PI})`);
       const box = field.current;
       if (box) {
+        const here = areaAt(rt.layout, v.x, v.z);
         const fw = box.clientWidth, fh = box.clientHeight, k = fw / w;
         const you = { x: (v.x + w / 2) * k, y: (v.z + d / 2) * k, r: 6.5 * k };
         for (const dot of box.querySelectorAll<HTMLElement>('.w2-map-dot')) {
           const label = dot.firstElementChild as HTMLElement | null;
           if (!label) continue;
+          dot.toggleAttribute('data-current', dot.dataset.area === here);
           const applied = Number(label.dataset.shift ?? 0);
           // The dot is centred on its point by a transform, so its box starts half a width before offsetLeft.
           const left = dot.offsetLeft - dot.offsetWidth / 2 + label.offsetLeft - (dot.dataset.edge ? 0 : label.offsetWidth / 2);
@@ -170,10 +173,20 @@ export function MiniMap({ rt, session, wide }: { rt: Runtime; session: Session; 
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [rt, open, w, d]);
-  if (!open) return null;
+  }, [rt, w, d]);
   return (
-    <section className="w2-map" aria-label="Village map" data-bubble-avoid>
+    <section
+      className="w2-map"
+      aria-label="Village overview"
+      data-bubble-avoid
+      // The whole card opens the big map; its dots still travel, and the title is the same thing for the keyboard.
+      onClick={(e) => {
+        if (!(e.target as HTMLElement).closest('.w2-map-dot')) ui.setState({ map: true });
+      }}
+    >
+      <button type="button" className="w2-map-title" aria-haspopup="dialog">
+        Map // Village overview
+      </button>
       <div ref={field} className="w2-map-field" style={{ aspectRatio: `${w} / ${d}` }}>
         <svg viewBox={`${-w / 2} ${-d / 2} ${w} ${d}`} aria-hidden="true">
           {rt.layout.areas.map((area) => (
@@ -200,11 +213,11 @@ export function MiniMap({ rt, session, wide }: { rt: Runtime; session: Session; 
               key={area.id}
               type="button"
               className="w2-map-dot"
+              data-area={area.id}
               style={{ left: `${x * 100}%`, top: `${z * 100}%` }}
               data-edge={x > 0.8 ? 'right' : x < 0.2 ? 'left' : undefined}
               aria-label={`Go to ${place.label}`}
               onClick={() => {
-                if (!wide) ui.setState({ map: false });
                 void session.quickTravel(place);
               }}
             >
