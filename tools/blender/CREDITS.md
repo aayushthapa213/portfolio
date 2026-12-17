@@ -67,3 +67,16 @@ Download `Stylized Nature MegaKit[Standard].zip` (sha256 `298f6732b872e4cf7b30e6
 and copy its `glTF/` folder to `tools/blender/out/nature/glTF/` before building. Files used: CommonTree_3, CommonTree_5,
 Pine_1, Bush_Common, Bush_Common_Flowers, Grass_Common_Short, Grass_Common_Tall, Rock_Medium_2 and their base-colour
 textures; bark is decimated, normal maps are not used, Bush_Common takes the green leaf texture.
+
+### The snow range
+
+`public/models/env/range.webp` is rendered by `env_range.py` from elevation data for the Annapurna massif and
+Machapuchare (28.20 to 28.75 N, 83.55 to 84.30 E).
+
+- Source: AWS Terrain Tiles (Mapzen terrarium format, zoom 12), https://registry.opendata.aws/terrain-tiles/ ,
+  `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/{x}/{y}.png`. The script downloads the 80 tiles into
+  `tools/blender/out/dem/` and checks the sha256 of the set.
+- Terms: open data with attribution, https://github.com/tilezen/joerd/blob/master/docs/attribution.md . In this region
+  the tiles are built from SRTM. Attribution: Mapzen; SRTM terrain data courtesy of the U.S. Geological Survey.
+- Changes: survey spikes removed, fine gullies added above 3,600 m, and Machapuchare's twin summit (which the survey
+  smooths into one dome) restored by hand. Heights and angles are exaggerated for the view. It is scenery, not a map.

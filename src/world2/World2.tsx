@@ -250,7 +250,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
         <Companion rt={rt} />
         <Marker rt={rt} />
         <Atmosphere rt={rt} tier={tier} />
-        <Range rt={rt} />
+        <Range rt={rt} load={content} />
         <Suspense fallback={null}>
           <Town rt={rt} tier={tier} upgrade={upgrade} onReady={onTownReady} />
         </Suspense>
