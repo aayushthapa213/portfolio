@@ -124,6 +124,8 @@ export interface Runtime {
   /** Meshes a chapter camera must stay above and see past: the collider and the hills. */
   terrain: unknown[];
   reduced: boolean;
+  /** The visitor is on the ping: walking is off and the ping has the camera. */
+  riding: boolean;
 }
 
 export function createRuntime(layout: LayoutFile, reduced: boolean): Runtime {
@@ -146,6 +148,7 @@ export function createRuntime(layout: LayoutFile, reduced: boolean): Runtime {
     ground: null,
     terrain: [],
     reduced,
+    riding: false,
   };
 }
 

@@ -21,12 +21,15 @@ import { Marker } from './scene/Marker.tsx';
 import { Player } from './scene/Player.tsx';
 import { Range } from './scene/Range.tsx';
 import { Town, townUrl } from './scene/Town.tsx';
+import { PingHud } from './ping/PingHud.tsx';
 import { createSession, type Session } from './session.ts';
 
 const Post = lazy(() => import('./scene/Post.tsx'));
+const Ping = lazy(() => import('./ping/Ping.tsx'));
 
 /** After the first view: how long the robot has the connection to itself, then the boards and villagers, then the full town. */
 const CONTENT_AFTER_MS = 1200;
+const PING_AFTER_MS = 3000;
 const UPGRADE_AFTER_MS = 6000;
 
 function useAfter(start: boolean, ms: number): boolean {
@@ -99,7 +102,7 @@ function makeTapToWalk(rt: Runtime, session: () => Session, view: { camera: Came
   const ndc = new Vector2();
   const hit = new Vector3();
   return (clientX: number, clientY: number, canvas: HTMLCanvasElement) => {
-    if (!view.camera || ui.getState().chapter) return;
+    if (!view.camera || ui.getState().chapter || rt.riding) return;
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), view.camera);
     const ground = rt.ground as Object3D | null;
@@ -197,6 +200,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
   // Nothing that cannot be seen from the gate competes with the village for the first view.
   const content = useAfter(townReady, CONTENT_AFTER_MS);
   const upgrade = useAfter(townReady, UPGRADE_AFTER_MS);
+  const pingGround = useAfter(townReady, PING_AFTER_MS);
   const view = useMemo(() => ({ camera: null as Camera | null }), []);
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -257,11 +261,13 @@ function Visit({ layout }: { layout: LayoutFile }) {
         <Suspense fallback={null}>
           {content && <WorldContent api={session.api} />}
         </Suspense>
+        <Suspense fallback={null}>{pingGround && <Ping rt={rt} tier={tier} session={session} />}</Suspense>
         <Suspense fallback={null}>{effects?.composer && <Post rt={rt} effects={effects} />}</Suspense>
         <Loop session={session} tier={tier} townReady={townReady} />
         <ContextLossGuard />
       </Canvas>
       <Hud rt={rt} session={session} chapters={chapters} boards={boards} tier={tier} />
+      <PingHud rt={rt} />
     </div>
   );
 }

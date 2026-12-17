@@ -59,7 +59,7 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
   useFrame(({ size, clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const v = rt.visitor, b = body.current, { keys } = rt.input;
-    const locked = ui.getState().chapter !== null || ui.getState().fade;
+    const locked = ui.getState().chapter !== null || ui.getState().fade || rt.riding;
 
     if (!locked) {
       if (held(keys, 'ArrowLeft', 'KeyQ')) v.yaw += dt * TURN_SPEED;

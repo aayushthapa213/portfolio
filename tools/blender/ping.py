@@ -373,12 +373,12 @@ def patch_object(lite, mat):
         r = math.hypot(x / 0.82, y)
         fade = min(1.0, max(0.0, (12.4 - r) / 4.5))
         fade = fade * fade * (3 - 2 * fade)
-        g = (0.80, 0.70, 0.40)
+        g = (0.50, 0.56, 0.16)
         c = tuple(g[i] * (1 - worn) + (0.92, 0.82, 0.66)[i] * worn for i in range(3))
         col.data[loop.index].color = (*c, fade)
     me.materials.append(mat)
     obj = bpy.data.objects.new('PING_grass', me)
-    obj.location.z = 0.045
+    obj.location.z = 0.12
     bpy.context.collection.objects.link(obj)
     return obj
 
