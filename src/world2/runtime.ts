@@ -27,6 +27,8 @@ interface UiState {
   /** Screen is faded out for a fast-travel cut. */
   fade: boolean;
   effects: Effects | null;
+  /** The mini-map is open. */
+  map: boolean;
 }
 
 const SEEN_KEY = 'fa:world2:seen';
@@ -69,6 +71,7 @@ export const ui = createStore<UiState>(() => ({
   note: null,
   fade: false,
   effects: null,
+  map: false,
 }));
 
 export const useUi = <T,>(sel: (s: UiState) => T): T => useStore(ui, sel);
@@ -103,6 +106,12 @@ export interface Runtime {
   input: { keys: Set<string>; stickX: number; stickY: number };
   /** Points still to walk through (tap to walk, Guide me). */
   walk: Vec3[];
+  /** Where a click on the ground is taking the visitor; drawn as a ring until the walk ends. */
+  marker: Vec3 | null;
+  /** The view turns to face the way while walking (a "walk me there" trip). */
+  steerView: boolean;
+  /** The visitor was just moved: the player finds the ground under them and drops any camera easing. */
+  snap: boolean;
   /** Set by the player when a walk ends, however it ends. */
   walkDone: (() => void) | null;
   shot: Shot | null;
@@ -125,6 +134,9 @@ export function createRuntime(layout: LayoutFile, reduced: boolean): Runtime {
     visitor: { x, y, z, yaw: layout.spawn.yaw, pitch: 0 },
     input: { keys: new Set(), stickX: 0, stickY: 0 },
     walk: [],
+    marker: null,
+    steerView: false,
+    snap: false,
     walkDone: null,
     shot: null,
     shotId: 0,
@@ -140,6 +152,8 @@ export const anchorOf = (rt: Runtime, id: string) => rt.layout.anchors.find((a) 
 
 export function endWalk(rt: Runtime): void {
   rt.walk = [];
+  rt.marker = null;
+  rt.steerView = false;
   const done = rt.walkDone;
   rt.walkDone = null;
   done?.();

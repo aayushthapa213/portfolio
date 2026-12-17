@@ -9,7 +9,9 @@ import { audio } from './audio/index.ts';
 import type { AreaId, BoardContent, Chapter, LayoutFile, RobotCue, Vec3, WorldApi } from './contracts.ts';
 import { createDirector, guideStops, readingMs, wait } from './director.ts';
 import { LOOKS, SCORES } from './look.ts';
-import { areaAt, pathLength, pointAlong, route, yawToward } from './nav.ts';
+import { nearestAngle } from './controls.ts';
+import { areaAt, pathLength, planWalk, pointAlong, route } from './nav.ts';
+import { areaPlaces, facing, type Place } from './places.ts';
 import { anchorOf, endWalk, guideProgress, markSeen, ui, type Card, type Runtime, type Shot } from './runtime.ts';
 
 /** The site's place ids (deep links, "take me to X" from the chat) and the village areas that answer to them. */
@@ -41,6 +43,14 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
   let area: AreaId | null = null;
   let noteTimer = 0;
   let subject: Vec3 | null = null;
+  /** The quick travel or walk the visitor last asked for. Anything newer, or taking the controls, ends it. */
+  let trip: AbortController | null = null;
+
+  function newTrip(): AbortSignal {
+    trip?.abort();
+    trip = new AbortController();
+    return AbortSignal.any([trip.signal, life.signal]);
+  }
 
   function subjectOf(chapter: Chapter): Vec3 | null {
     const [id, up] = SUBJECTS[chapter.n] ?? ['', 1.3];
@@ -64,11 +74,18 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
   function place(to: Vec3, faceToward?: Vec3) {
     const v = rt.visitor;
     [v.x, v.y, v.z] = to;
-    if (faceToward) v.yaw = yawToward(to, faceToward);
     v.pitch = 0;
+    if (faceToward) {
+      const view = facing(to, faceToward);
+      v.yaw = nearestAngle(v.yaw, view.yaw);
+      v.pitch = view.pitch;
+    }
+    rt.snap = true;
   }
 
   async function fadeTo(to: Vec3, faceToward: Vec3 | undefined, signal: AbortSignal) {
+    endWalk(rt);
+    if (rt.reduced) return place(to, faceToward);
     ui.setState({ fade: true });
     try {
       await wait(FADE_MS, signal);
@@ -92,12 +109,12 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     });
   }
 
-  async function travel(to: Vec3, stopShort: number, signal: AbortSignal) {
+  async function travel(to: Vec3, stopShort: number, signal: AbortSignal, far = FAR) {
     const from: Vec3 = [rt.visitor.x, rt.visitor.y, rt.visitor.z];
     const path = route(rt.layout.paths, from, to);
     const length = Math.max(0, pathLength(path) - stopShort);
     const end = pointAlong(path, length);
-    if (rt.reduced || length > FAR) return fadeTo(end, to, signal);
+    if (rt.reduced || length > far) return fadeTo(end, to, signal);
     if (length < 0.5) return;
     const anchor = rt.layout.anchors.find((a) => a.position === to);
     if (anchor) void robotCue({ do: 'lead', to: anchor.id }, signal);
@@ -112,6 +129,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       };
       signal.addEventListener('abort', onAbort, { once: true });
       rt.walk = walk;
+      rt.steerView = true;
       rt.walkDone = () => {
         signal.removeEventListener('abort', onAbort);
         resolve();
@@ -198,6 +216,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     if (!ui.getState().ready || director.guiding || director.playing) return;
     const stops = guideStops(chapters, boards);
     if (!stops.length) return note('The story is still being written. Have a walk around.');
+    trip?.abort();
     ui.setState({ guiding: true, card: null, note: null });
     try {
       if ((await director.guide(stops)) === 'finished') note('That’s the whole story. The village is yours.');
@@ -208,30 +227,52 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
 
   /** The visitor took the controls. */
   function takeOver() {
+    trip?.abort();
+    trip = null;
     if (!director.guiding || director.playing || ui.getState().fade) return;
     director.stopGuide();
     void robotCue({ do: 'face', at: 'visitor' });
     note('Guide paused. Tap Guide me to go on.');
   }
 
-  function areaPoint(id: AreaId): Vec3 | null {
-    const found = rt.layout.areas.find((a) => a.id === id);
-    if (!found) return null;
-    const n = found.polygon.length;
-    const x = found.polygon.reduce((s, p) => s + p[0], 0) / n, z = found.polygon.reduce((s, p) => s + p[1], 0) / n;
-    const inside = rt.layout.anchors.find((a) => (a.kind === 'trigger' || a.kind === 'robot_wait') && areaAt(rt.layout, a.position[0], a.position[2]) === id);
-    return inside?.position ?? [x, rt.layout.spawn.position[1], z];
-  }
-
-  async function goTo(to: Vec3, stopShort = 2.5) {
+  /** Quick travel: a short fade, and the visitor is there, facing the place. */
+  async function quickTravel(to: Place) {
     if (director.playing) return;
     director.stopGuide();
-    ui.setState({ card: null });
+    const signal = newTrip();
+    ui.setState({ card: null, note: null });
     try {
-      await travel(to, stopShort, life.signal);
+      await fadeTo(to.stand, to.focus, signal);
     } catch {
-      /* the visit ended */
+      return; // another trip took over, or the visit ended
     }
+    if (to.board) openBoard(to.board);
+  }
+
+  /** "Walk me there": the whole way on foot, with the robot leading where it can. */
+  async function walkMe(to: Place) {
+    if (director.playing) return;
+    director.stopGuide();
+    const signal = newTrip();
+    ui.setState({ card: null });
+    const anchor = to.board ? rt.layout.anchors.find((a) => a.id === to.board!.anchor) : undefined;
+    try {
+      await travel(anchor?.position ?? to.stand, anchor ? 4 : 0, signal, Infinity);
+    } catch {
+      return; // the visitor took the controls
+    }
+    if (to.board) openBoard(to.board);
+  }
+
+  /** A click or tap on the ground. */
+  function walkTo(point: Vec3) {
+    if (director.playing || ui.getState().fade) return;
+    takeOver();
+    director.stopGuide();
+    if (rt.reduced) return place(point);
+    endWalk(rt);
+    rt.walk = planWalk(rt.layout, [rt.visitor.x, rt.visitor.y, rt.visitor.z], point);
+    rt.marker = point;
   }
 
   const api: WorldApi = {
@@ -251,23 +292,22 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     api,
     director,
     note,
-    goTo,
+    quickTravel,
+    walkMe,
+    walkTo,
     guideMe,
     takeOver,
     openBoard,
-    areaPoint,
     /** A deep link or "take me to X": put the visitor there with a cut. */
     goToPlace(placeId: string) {
       const id = PLACE_TO_AREA[placeId];
-      const at = id ? areaPoint(id) : null;
-      if (!at || director.playing) return;
-      director.stopGuide();
-      ui.setState({ card: null });
-      void fadeTo(at, undefined, life.signal).catch(() => {});
+      const to = areaPlaces(rt.layout).find((p) => p.area === id);
+      if (to) void quickTravel(to);
     },
     async replay(chapter: Chapter) {
       if (!ui.getState().ready || director.playing) return;
       director.stopGuide();
+      trip?.abort();
       const at = anchorOf(rt, chapter.trigger)?.position;
       try {
         if (at) await fadeTo(at, undefined, life.signal);
@@ -286,7 +326,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
         const placeId = AREA_TO_PLACE[here];
         if (placeId && placeId !== 'intro') setWorldPlace(placeId);
       }
-      if (!ui.getState().ready || director.playing || director.guiding || ui.getState().card || chatOpen()) return;
+      if (!ui.getState().ready || director.playing || director.guiding || ui.getState().card || ui.getState().fade || chatOpen()) return;
       const seen = ui.getState().seen;
       for (const chapter of chapters) {
         if (seen.includes(chapter.id)) continue;
@@ -305,7 +345,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       audio.score(null);
       captionStore.getState().clear();
       bubbleStore.getState().clear();
-      ui.setState({ chapter: null, card: null, guiding: false, ready: false, note: null, fade: false, effects: null });
+      ui.setState({ chapter: null, card: null, guiding: false, ready: false, note: null, fade: false, effects: null, map: false });
     },
   };
 }

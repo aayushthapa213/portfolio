@@ -3,16 +3,17 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import type { PerspectiveCamera} from 'three';
 import { MathUtils, Matrix4, Quaternion, Raycaster, Vector3, type Object3D } from 'three';
+import { PITCH_LIMIT, TURN_SPEED, drive, nearestAngle } from '../controls.ts';
 import { cameraLift, slide, yawToward } from '../nav.ts';
 import { endWalk, ui, type Runtime } from '../runtime.ts';
 
 const EYE = 1.6;
-const SPEED = 2.4;
 const STEP_UP = 0.35;
 const UP = new Vector3(0, 1, 0);
 const DOWN = new Vector3(0, -1, 0);
 
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'];
+const held = (keys: ReadonlySet<string>, a: string, b: string) => keys.has(a) || keys.has(b);
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void }) {
@@ -61,18 +62,24 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
     const locked = ui.getState().chapter !== null || ui.getState().fade;
 
     if (!locked) {
-      if (keys.has('ArrowLeft')) v.yaw += dt * 1.6;
-      if (keys.has('ArrowRight')) v.yaw -= dt * 1.6;
-      if (keys.has('PageUp')) v.pitch = Math.min(0.6, v.pitch + dt);
-      if (keys.has('PageDown')) v.pitch = Math.max(-0.6, v.pitch - dt);
+      if (held(keys, 'ArrowLeft', 'KeyQ')) v.yaw += dt * TURN_SPEED;
+      if (held(keys, 'ArrowRight', 'KeyE')) v.yaw -= dt * TURN_SPEED;
+      if (keys.has('PageUp')) v.pitch = Math.min(PITCH_LIMIT, v.pitch + dt);
+      if (keys.has('PageDown')) v.pitch = Math.max(-PITCH_LIMIT, v.pitch - dt);
       if (keys.has('Home')) v.pitch = 0;
     }
 
-    let fwd = 0, side = 0;
-    if (!locked) {
-      fwd = +(keys.has('KeyW') || keys.has('ArrowUp')) - +(keys.has('KeyS') || keys.has('ArrowDown')) - rt.input.stickY;
-      side = +keys.has('KeyD') - +keys.has('KeyA') + rt.input.stickX;
+    if (rt.snap && rt.ground) {
+      // Set down from well above, so a place on the hill is not looked for underneath it.
+      rt.snap = false;
+      v.y = groundAt(v.x, v.z, v.y + 30);
+      b.vx = b.vz = 0;
+      b.yaw = v.yaw;
+      b.pitch = v.pitch;
     }
+
+    const input = drive(keys, rt.input.stickX, rt.input.stickY);
+    const fwd = locked ? 0 : input.forward, side = locked ? 0 : input.side;
     const steering = MOVE_KEYS.some((k) => keys.has(k)) || Math.hypot(rt.input.stickX, rt.input.stickY) > 0.15;
     if (steering && !locked) {
       onTakeOver();
@@ -90,9 +97,8 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
         wx = dx / d;
         wz = dz / d;
         // On a guided walk the view turns gently to face the way.
-        if (ui.getState().guiding) {
-          const want = yawToward([v.x, 0, v.z], next);
-          v.yaw += Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * (1 - Math.exp(-2.5 * dt));
+        if (rt.steerView) {
+          v.yaw += (nearestAngle(v.yaw, yawToward([v.x, 0, v.z], next)) - v.yaw) * (1 - Math.exp(-2.5 * dt));
           v.pitch *= Math.exp(-2.5 * dt);
         }
       }
@@ -103,8 +109,8 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
     }
 
     const ease = 1 - Math.exp(-dt / 0.1);
-    b.vx += (wx * SPEED - b.vx) * ease;
-    b.vz += (wz * SPEED - b.vz) * ease;
+    b.vx += (wx * input.speed - b.vx) * ease;
+    b.vz += (wz * input.speed - b.vz) * ease;
     const moving = Math.hypot(b.vx, b.vz) > 0.02;
     if (moving && !locked) {
       const [x, z] = slide([v.x, v.z], [v.x + b.vx * dt, v.z + b.vz * dt], rt.layout.walls);
@@ -112,7 +118,7 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
       // A rise taller than a step is a wall, whatever the collider says.
       if (y - v.y <= STEP_UP) {
         const moved = Math.hypot(x - v.x, z - v.z);
-        b.stuck = rt.walk.length && moved < SPEED * dt * 0.15 ? b.stuck + dt : 0;
+        b.stuck = rt.walk.length && moved < input.speed * dt * 0.15 ? b.stuck + dt : 0;
         v.x = x;
         v.z = z;
         v.y += (y - v.y) * (1 - Math.exp(-dt / 0.06));
@@ -126,7 +132,8 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
 
     // Turns ease on a short spring; reduced motion follows the input exactly.
     const k = rt.reduced ? 1 : 1 - Math.exp(-dt / 0.06);
-    b.yaw += Math.atan2(Math.sin(v.yaw - b.yaw), Math.cos(v.yaw - b.yaw)) * k;
+    // Not wrapped: a fast drag can turn more than half a circle between frames, and must not unwind.
+    b.yaw += (v.yaw - b.yaw) * k;
     b.pitch += (v.pitch - b.pitch) * k;
 
     const drift = !rt.reduced && b.still > 1 ? Math.sin(clock.elapsedTime * 1.26) * 0.006 : 0;

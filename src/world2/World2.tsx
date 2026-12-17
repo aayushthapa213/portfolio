@@ -2,7 +2,7 @@
 import '../styles/world2.css';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AgXToneMapping, MathUtils, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3, type Camera, type Object3D } from 'three';
+import { AgXToneMapping, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3, type Camera, type Object3D } from 'three';
 import { onContextLost } from '../experience/contextLoss.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { GO_TO_EVENT, roamStore } from '../stores/roamStore.ts';
@@ -10,11 +10,13 @@ import { parseHash } from '../utils/nav.ts';
 import { audio } from './audio/index.ts';
 import { BOARDS, CHAPTERS, WorldContent } from './content/index.ts';
 import type { BoardContent, Chapter, LayoutFile, Tier } from './contracts.ts';
+import { dragLook, isDrag } from './controls.ts';
 import { createGovernor } from './governor.ts';
 import { Hud } from './Hud.tsx';
-import { createRuntime, endWalk, ui, useUi, type Runtime } from './runtime.ts';
+import { createRuntime, ui, useUi, type Runtime } from './runtime.ts';
 import { Atmosphere } from './scene/Atmosphere.tsx';
 import { Companion } from './scene/Companion.tsx';
+import { Marker } from './scene/Marker.tsx';
 import { Player } from './scene/Player.tsx';
 import { Town } from './scene/Town.tsx';
 import { createSession, type Session } from './session.ts';
@@ -81,15 +83,13 @@ function makeTapToWalk(rt: Runtime, session: () => Session, view: { camera: Came
   const ndc = new Vector2();
   const hit = new Vector3();
   return (clientX: number, clientY: number, canvas: HTMLCanvasElement) => {
-    if (!view.camera || ui.getState().chapter || rt.reduced) return;
+    if (!view.camera || ui.getState().chapter) return;
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), view.camera);
     const ground = rt.ground as Object3D | null;
     const found = ground ? ray.intersectObject(ground, true)[0]?.point : ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -rt.layout.spawn.position[1]), hit);
-    if (!found || found.distanceTo(view.camera.position) > 45) return;
-    session().takeOver();
-    endWalk(rt);
-    rt.walk = [[found.x, found.y, found.z]];
+    if (!found || found.distanceTo(view.camera.position) > 70) return;
+    session().walkTo([found.x, found.y, found.z]);
   };
 }
 
@@ -134,13 +134,19 @@ function Visit({ layout }: { layout: LayoutFile }) {
   useEffect(() => {
     experienceStore.getState().setSceneReady(false);
     const down = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLElement && e.target.closest('input,textarea')) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable=true],.aj-talk')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       audio.unlock();
       if (e.key === 'Escape') {
         if (ui.getState().card) ui.setState({ card: null });
         return;
       }
-      if (e.target instanceof HTMLElement && e.target.closest('button,a,[role=dialog]')) return;
+      // Walking keys work while a HUD button or the info card has the focus, or they would go dead after every click.
+      if (e.target instanceof HTMLElement && e.target.closest('[role=dialog]:not(.w2-card)')) return;
+      if (e.code === 'KeyM') {
+        if (!e.repeat && !ui.getState().chapter) ui.setState({ map: !ui.getState().map });
+        return;
+      }
       rt.input.keys.add(e.code);
     };
     const up = (e: KeyboardEvent) => void rt.input.keys.delete(e.code);
@@ -186,7 +192,11 @@ function Visit({ layout }: { layout: LayoutFile }) {
       data-world2
       onPointerDown={(e) => {
         audio.unlock();
-        if (e.target instanceof HTMLCanvasElement && !drag.current) drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+        if (e.target instanceof HTMLCanvasElement && !drag.current) {
+          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+          // A drag that runs off the window keeps turning the view.
+          e.target.setPointerCapture(e.pointerId);
+        }
       }}
       onPointerMove={(e) => {
         const d = drag.current;
@@ -195,9 +205,8 @@ function Visit({ layout }: { layout: LayoutFile }) {
         d.x = e.clientX;
         d.y = e.clientY;
         d.moved += Math.abs(dx) + Math.abs(dy);
-        if (d.moved < 6 || ui.getState().chapter) return;
-        rt.visitor.yaw += MathUtils.clamp(dx * 0.003, -0.15, 0.15);
-        rt.visitor.pitch = MathUtils.clamp(rt.visitor.pitch + dy * 0.003, -0.6, 0.6);
+        if (!isDrag(d.moved) || ui.getState().chapter || ui.getState().fade) return;
+        Object.assign(rt.visitor, dragLook(rt.visitor, dx, dy, window.innerWidth, e.pointerType === 'touch'));
       }}
       onPointerUpCapture={(e) => {
         if (drag.current?.id !== e.pointerId) return;
@@ -213,12 +222,13 @@ function Visit({ layout }: { layout: LayoutFile }) {
         gl={{ antialias: false, powerPreference: 'high-performance', outputColorSpace: SRGBColorSpace, toneMapping: AgXToneMapping, toneMappingExposure: 1.05 }}
         camera={{ position: [rt.visitor.x, rt.visitor.y + 1.6, rt.visitor.z], fov: 55, near: 0.1, far: tier === 2 ? 220 : 95 }}
         onPointerMissed={(e) => {
-          if (e.button === 0 && lastMoved.current < 8 && e.target instanceof HTMLCanvasElement) tapToWalk(e.clientX, e.clientY, e.target);
+          if (e.button === 0 && !isDrag(lastMoved.current) && e.target instanceof HTMLCanvasElement) tapToWalk(e.clientX, e.clientY, e.target);
         }}
       >
         <CameraHandle view={view} />
         <Player rt={rt} onTakeOver={takeOver} />
         <Companion rt={rt} />
+        <Marker rt={rt} />
         <Atmosphere rt={rt} tier={tier} />
         <Suspense fallback={null}>
           <Town rt={rt} tier={tier} onReady={onTownReady} />

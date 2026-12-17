@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useCaption } from '../stores/captionStore.ts';
 import { useBubble } from '../features/bubble/bubbleStore.ts';
 import { audio } from './audio/index.ts';
+import { ControlsHint, GoBar, GoList, MiniMap, WIDE, useMedia } from './Navigate.tsx';
 import type { BoardContent, Chapter } from './contracts.ts';
 import { ui, useUi, type Runtime } from './runtime.ts';
 import type { Session } from './session.ts';
@@ -108,9 +109,10 @@ function InfoCard() {
   );
 }
 
-type List = 'chapters' | 'nearby' | null;
+type List = 'chapters' | 'go' | null;
 
-function Controls({ rt, session, chapters, boards }: { rt: Runtime; session: Session; chapters: readonly Chapter[]; boards: readonly BoardContent[] }) {
+function Controls({ rt, session, chapters, boards, wide }: { rt: Runtime; session: Session; chapters: readonly Chapter[]; boards: readonly BoardContent[]; wide: boolean }) {
+  const map = useUi((s) => s.map);
   const [list, setList] = useState<List>(null);
   const seen = useUi((s) => s.seen);
   const guiding = useUi((s) => s.guiding);
@@ -123,20 +125,6 @@ function Controls({ rt, session, chapters, boards }: { rt: Runtime; session: Ses
   const toggle = (which: Exclude<List, null>) => (e: React.MouseEvent<HTMLButtonElement>) => {
     opener.current = e.currentTarget;
     setList(list === which ? null : which);
-  };
-  const nearby = () => {
-    const places = [
-      ...boards.flatMap((board) => {
-        const a = session.api.anchor(board.anchor);
-        return a ? [{ key: `board:${board.id}`, label: board.title, at: a.position, board }] : [];
-      }),
-      ...rt.layout.areas.flatMap((area) => {
-        const at = session.areaPoint(area.id);
-        return at ? [{ key: `area:${area.id}`, label: area.label, at, board: null }] : [];
-      }),
-    ];
-    const gap = (p: { at: readonly number[] }) => Math.hypot(p.at[0]! - rt.visitor.x, p.at[2]! - rt.visitor.z);
-    return places.map((p) => ({ ...p, metres: Math.round(gap(p)) })).sort((a, b) => a.metres - b.metres);
   };
   return (
     <>
@@ -170,30 +158,24 @@ function Controls({ rt, session, chapters, boards }: { rt: Runtime; session: Ses
             ))}
           </ul>
         )}
-        {list === 'nearby' && (
-          <ul className="hud-list w2-list" id="w2-list" aria-label="Nearby">
-            {nearby().map((p) => (
-              <li key={p.key}>
-                <button
-                  type="button"
-                  className="hud-list-item"
-                  onClick={() => {
-                    close();
-                    const board = p.board;
-                    void session.goTo(p.at, board ? 5 : 2.5).then(() => board && session.openBoard(board));
-                  }}
-                >
-                  {p.label}
-                  <span className="w2-seen">{p.metres} m</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {list === 'go' && <GoList rt={rt} session={session} boards={boards} onPick={close} />}
         <SoundButton />
-        <button type="button" className="btn hud-btn" aria-expanded={list === 'nearby'} aria-controls="w2-list" onClick={toggle('nearby')}>
-          Nearby
+        <button
+          type="button"
+          className="btn hud-btn"
+          aria-pressed={map}
+          onClick={() => {
+            setList(null);
+            ui.setState({ map: !map });
+          }}
+        >
+          Map
         </button>
+        {!wide && (
+          <button type="button" className="btn hud-btn" aria-expanded={list === 'go'} aria-controls="w2-list" onClick={toggle('go')}>
+            Go to
+          </button>
+        )}
         <button type="button" className="btn hud-btn" aria-expanded={list === 'chapters'} aria-controls="w2-list" onClick={toggle('chapters')}>
           Chapters
         </button>
@@ -221,6 +203,13 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
   const effects = useUi((s) => s.effects);
   const chatOpen = useChatOpen();
   const speaking = useBubble((s) => s.reply !== null);
+  const wide = useMedia(WIDE);
+  const touch = useMedia('(pointer: coarse)');
+  const map = useUi((s) => s.map);
+  // The map starts open where there is room for it.
+  useEffect(() => {
+    ui.setState({ map: matchMedia(WIDE).matches });
+  }, []);
   return (
     <div className="w2-hud" data-letterbox={playing !== null}>
       {(tier === 1 || !effects?.composer) && <div className="w2-vignette" aria-hidden="true" />}
@@ -247,7 +236,10 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
       ) : (
         <>
           <Joystick rt={rt} />
-          <Controls rt={rt} session={session} chapters={chapters} boards={boards} />
+          <Controls rt={rt} session={session} chapters={chapters} boards={boards} wide={wide} />
+          {wide && <GoBar rt={rt} session={session} boards={boards} />}
+          <MiniMap rt={rt} session={session} wide={wide} />
+          {(wide || !map) && <ControlsHint touch={touch} />}
           <InfoCard />
         </>
       )}
