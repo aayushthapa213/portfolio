@@ -168,8 +168,11 @@ def height(x, z):
     else:
         y += 0.10 * fbm(x, z, 0.12, 2)
     d = abs(x - river_x(z))
-    if d < 7:
-        y -= (1 - (d / 7) ** 2) * 0.75
+    if d < 10.5 and out <= 0:  # the visible ground levels off into a channel; the collider keeps the plain ridge
+        t = min(max((10.5 - d) / 3.5, 0.0), 1.0)
+        y += (0.75 - y) * t * t * (3 - 2 * t)
+        if d < 7:
+            y -= (1 - (d / 7) ** 2) * 0.75
     return y
 
 
@@ -450,7 +453,7 @@ def paths_and_river(b, bvh, layout):
             x += step
         z += step
     ribbon(b, bvh, 'pebble', RIVER, 14.5, 0.04, (1.05, 1.0, 0.9), ragged=0.12)
-    ribbon(b, bvh, 'water', RIVER, 7.2, 0, (0.12, 0.30, 0.30), ragged=0.08, flat=-0.38)
+    ribbon(b, bvh, 'water', RIVER, 10.4, 0, (0.10, 0.33, 0.34), ragged=0.08, flat=0.43)
 
 
 def collider():
@@ -662,6 +665,7 @@ def write_walls(layout):
         loop([(2 + dx + sx * 0.58, 39 + sz * 0.58) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     t = Frame(-9.5, 0, 6.5, math.radians(20))
     loop([(t((sx * 1.6, 0, sz))[0], t((sx * 1.6, 0, sz))[2]) for sx, sz in ((-1, -1.4), (1, -1.4), (1, -0.5), (-1, -0.5))])
+    loop([(-4.2, -58.3), (4.2, -58.3), (4.2, -54.3), (-4.2, -54.3)])
     loop([(8 + 5.75 * math.cos(k * math.pi / 6), -4 + 5.75 * math.sin(k * math.pi / 6)) for k in range(12)])
     for anchor in layout['anchors']:
         if anchor['kind'] == 'board' and '_' not in anchor['id']:
@@ -692,12 +696,21 @@ def board(b, anchor):
 
 
 def bridge(b):
-    f = Frame(69, 0, -3)
-    b.box('timber', (0, 0.22, 0), (17, 0.18, 2.6), f, color=(0.95, 0.75, 0.55), ao=False)
-    for side in (-1.2, 1.2):
-        b.box('timber', (0, 1.1, side), (17, 0.1, 0.1), f, color=(0.7, 0.52, 0.36), ao=False)
-        for i in range(7):
-            b.box('timber', (-8.2 + i * 2.73, 0.25, side), (0.14, 0.95, 0.14), f, color=(0.7, 0.52, 0.36), ao=False)
+    """The deck follows the walkable surface, which climbs gently to the east bank."""
+    x0, x1, zc, half = 60.5, 77.5, -3.0, 1.3
+    n = 6
+    def top(x):
+        return ridge(x, zc) + 0.07
+    for i in range(n):
+        a, c = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
+        ya, yc = top(a), top(c)
+        b.face('timber', [(a, ya, zc + half), (c, yc, zc + half), (c, yc, zc - half), (a, ya, zc - half)], color=(0.95, 0.75, 0.55), ao=False)
+        for side in (1, -1):
+            zz = zc + half * side
+            pts = [(a, ya - 0.22, zz), (c, yc - 0.22, zz), (c, yc, zz), (a, ya, zz)]
+            b.face('timber', pts if side > 0 else pts[::-1], color=CARVED, ao=False)
+            b.box('timber', (a, 0.0, zz), (0.16, ya + 1.0, 0.16), color=(0.7, 0.52, 0.36), ao=False)
+            b.tube('timber', [(a, ya + 0.95, zz), (c, yc + 0.95, zz)], [0.055, 0.055], 4, color=(0.7, 0.52, 0.36), cap=False)
 
 
 # ----------------------------------------------------------------- set dressing
@@ -706,11 +719,11 @@ FLAGS = [(0.10, 0.25, 0.62), (0.92, 0.89, 0.80), (0.72, 0.07, 0.04), (0.10, 0.42
 FLAG_LINES = [
     ((-10.5, 5.3, 33.9), (13.5, 5.3, 33.8)), ((-13.5, 5.3, 34.0), (-21.0, 5.2, 16.0)), ((16.5, 5.3, 33.8), (21.2, 5.2, 16.0)),
     ((-49, 5.3, 25.5), (-49, 5.3, 10.7)), ((-36.5, 5.3, 25.1), (-32, 5.3, 14.6)),
-    ((-48, 5.3, -33.2), (-31.5, 5.3, -18.5)), ((-14, 5.3, -44.5), (17, 5.3, -45.5)),
+    ((-48, 5.3, -33.2), (-31.5, 5.3, -18.5)), ((-4.2, 5.15, -53.9), (4.2, 5.15, -53.9)),
     ((8, 7.4, -4), (-7, 4.3, 8)), ((8, 7.4, -4), (22, 4.3, 6)),
-    ((60.3, 4.3, -19), (60.3, 4.3, 5)), ((61, 3.2, -4.2), (77, 3.2, -4.2)), ((61, 3.2, -1.8), (77, 3.2, -1.8)),
+    ((60.3, 4.3, -19), (60.3, 4.3, 5)), ((61, 4.0, -4.6), (77, 5.0, -4.6)), ((61, 4.0, -1.4), (77, 5.0, -1.4)),
 ]
-FLAG_POLES = [(-7, 8, 4.4), (22, 6, 4.4), (60.3, -19, 4.4), (60.3, 5, 4.4), (61, -4.2, 3.3), (61, -1.8, 3.3), (77, -4.2, 3.3), (77, -1.8, 3.3)]
+FLAG_POLES = [(-7, 8, 4.4), (22, 6, 4.4), (60.3, -19, 4.4), (60.3, 5, 4.4), (61, -4.6, 4.0), (61, -1.4, 4.0), (77, -4.6, 5.0), (77, -1.4, 5.0)]
 LAMPS = [(4.3, 45), (-0.5, 38.2), (4.6, 34.3), (-15.2, 11.2), (16.6, 11.2), (-2.9, 1.5), (2.6, -17.5), (3.4, -31), (-2.8, -43),
          (-20, 26.3), (-41, 16.8), (-16, 3.2), (-36.5, -7.5), (30, -3.2), (50, -5.2)]
 FIELD_WALLS = [
@@ -842,6 +855,22 @@ def village_gate(b):
         b.face('timber', [(-5.9 * side, 4.93, 0), (5.9 * side, 4.93, 0), (5.9 * side, 4.03, 1.25 * side), (-5.9 * side, 4.03, 1.25 * side)], f, color=CARVED, ao=False)
 
 
+def pavilion(b):
+    """A pati, the open rest house at the end of the climb."""
+    f = Frame(0, ridge(0, -56.3) + 0.25, -56.3)
+    w, d = 8.4, 4.0
+    b.box('stone', (0, -1.6, 0), (w, 1.6, d), f, skip=('bottom',))
+    b.box('stone', (0, -1.6, d / 2 + 0.4), (w * 0.5, 1.2, 0.8), f, skip=('bottom', 'back'))
+    for x in (-3.9, -1.3, 1.3, 3.9):
+        for z in (-1.7, 1.7):
+            trim(b, f, x, 0, z, 0.22, 2.75, 0.22)
+        trim(b, f, x, 2.4, 1.9, 0.75, 0.22, 0.14, WOOD)
+    b.box('brick', (0, 0, -1.85), (w - 0.3, 2.75, 0.3), f, color=(1.1, 0.98, 0.9))
+    trim(b, f, 0, 0.45, -1.45, w - 0.8, 0.08, 0.5, WOOD)
+    b.box('timber', (0, 2.75, 0), (w + 0.1, 0.25, d), f, color=CARVED, ao=False)
+    roof(b, f, w, d, 3.0, 'slate')
+
+
 def walls_and_fences(b):
     for (ax, az), (cx, cz) in FIELD_WALLS:
         length = math.hypot(cx - ax, cz - az)
@@ -875,6 +904,7 @@ def dressing(b):
     cart(b, -52.6, -21.5, math.radians(15))
     tea_stall(b)
     village_gate(b)
+    pavilion(b)
     walls_and_fences(b)
 
 
@@ -882,7 +912,7 @@ def dressing(b):
 
 # Source material name in the kit -> (texture, full px, lite px, alpha-tested)
 KIT = {
-    'Bark_NormalTree': ('Bark_NormalTree.png', 256, 128, False),
+    'Bark_NormalTree': (None, 256, 128, False),  # takes the pipal's bark; the kit's own reads pink in this light
     'Leaves_NormalTree': ('Leaves_NormalTree_C.png', 512, 256, True),
     'Leaves_TwistedTree': ('Leaves_NormalTree_C.png', 512, 256, True),
     'Leaves_Pine': ('Leaf_Pine_C.png', 512, 256, True),
@@ -931,7 +961,7 @@ def prototype(file, height_m, bark_keep=1.0, drop_bark=False):
             bpy.ops.object.modifier_apply(modifier=mod.name)
         if source not in KIT_MATS:
             tex, size, lite, cut = KIT[source]
-            KIT_MATS[source] = Mat('kit ' + source, nature=tex, size=size, lite=lite, cutout=cut, tinted=False, rough=1)
+            KIT_MATS[source] = Mat('kit ' + source, nature=tex, asset=None if tex else 'bark_brown_02', size=size, lite=lite, cutout=cut, tinted=False, rough=1)
         piece.data.materials.clear()
         piece.data.materials.append(KIT_MATS[source].data)
         for poly in piece.data.polygons:
@@ -1010,13 +1040,14 @@ def plan_vegetation(layout):
 
     scatter(['tree_a', 'tree_b'], 6 if LITE else 14, inside, 2.2, 4.5)
     scatter(['tree_a', 'tree_b', 'pine'], 7 if LITE else 18, rim, 1.8, 4.0, (0.9, 1.35))
-    scatter(['pine_far'], 12 if LITE else 30, hills, 0, 0, (1.0, 1.9))
+    scatter(['pine_far'], 12 if LITE else 22, hills, 0, 0, (1.0, 1.9))
+    scatter(['tree_b', 'pine'], 4 if LITE else 6, lambda r: (r.uniform(-42, 44), r.uniform(-59, -37)), 1.5, 3.2, (0.95, 1.4))
     scatter(['bush', 'bush_flower'], 9 if LITE else 18, inside, 0.6, 2.6, (0.75, 1.25))
     scatter(['rock'], 14 if LITE else 34, inside, 0.3, 2.0, (0.5, 1.5))
 
     # Grass tufts and stones hug the path edges; boulders sit on the river banks.
     edge = random.Random(31)
-    total = 45 if LITE else 100
+    total = 45 if LITE else 80
     made = 0
     for _ in range(total * 30):
         if made >= total:
@@ -1060,8 +1091,8 @@ def shade_vegetation(b, plants):
 def plant(plants):
     meshes = {
         'tree_a': prototype('CommonTree_3', 7.6, 0.28),
-        'tree_b': prototype('CommonTree_5', 7.2, 0.26),
-        'pine': prototype('Pine_1', 9.0, 0.22),
+        'tree_b': prototype('CommonTree_5', 7.2, 0.45),
+        'pine': prototype('Pine_1', 9.0, 0.5),
         'pine_far': prototype('Pine_1', 9.5, drop_bark=True),
         'bush': prototype('Bush_Common', 1.25),
         'bush_flower': prototype('Bush_Common_Flowers', 1.2),
