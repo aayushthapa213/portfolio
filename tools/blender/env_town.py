@@ -138,6 +138,8 @@ def materials():
     M['metal'] = Mat('board steel', rough=0.5, metal=0.6)
     M['water'] = Mat('river water', rough=0.12, metal=0.3)
     M['glow'] = Mat('lamp glass', color=(1.0, 0.58, 0.2), emit=2.6)
+    M['cloth'] = Mat('flag cloth', rough=1)
+    M['cloth'].data.use_backface_culling = False
     M['leaves'] = Mat('pipal leaves', nature='Leaves_NormalTree_C.png', size=512, lite=256, cutout=True, rough=1)
 
 
@@ -652,6 +654,14 @@ def write_walls(layout):
         f = Frame(x, 0, z, math.radians(yaw))
         loop([(f((sx * (w / 2 + 0.2), 0, sz * (d / 2 + 0.2)))[0], f((sx * (w / 2 + 0.2), 0, sz * (d / 2 + 0.2)))[2])
               for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    for (ax, az), (cx, cz) in FIELD_WALLS:
+        walls.append([ax, az, cx, cz])
+    for x0, x1 in TERRACES:
+        loop([(x0, 41.5), (x1, 41.5), (x1, 59.8), (x0, 59.8)])
+    for dx in (-4.6, 4.6):
+        loop([(2 + dx + sx * 0.58, 39 + sz * 0.58) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    t = Frame(-9.5, 0, 6.5, math.radians(20))
+    loop([(t((sx * 1.6, 0, sz))[0], t((sx * 1.6, 0, sz))[2]) for sx, sz in ((-1, -1.4), (1, -1.4), (1, -0.5), (-1, -0.5))])
     loop([(8 + 5.75 * math.cos(k * math.pi / 6), -4 + 5.75 * math.sin(k * math.pi / 6)) for k in range(12)])
     for anchor in layout['anchors']:
         if anchor['kind'] == 'board' and '_' not in anchor['id']:
@@ -688,6 +698,184 @@ def bridge(b):
         b.box('timber', (0, 1.1, side), (17, 0.1, 0.1), f, color=(0.7, 0.52, 0.36), ao=False)
         for i in range(7):
             b.box('timber', (-8.2 + i * 2.73, 0.25, side), (0.14, 0.95, 0.14), f, color=(0.7, 0.52, 0.36), ao=False)
+
+
+# ----------------------------------------------------------------- set dressing
+
+FLAGS = [(0.10, 0.25, 0.62), (0.92, 0.89, 0.80), (0.72, 0.07, 0.04), (0.10, 0.42, 0.14), (0.93, 0.62, 0.05)]
+FLAG_LINES = [
+    ((-10.5, 5.3, 33.9), (13.5, 5.3, 33.8)), ((-13.5, 5.3, 34.0), (-21.0, 5.2, 16.0)), ((16.5, 5.3, 33.8), (21.2, 5.2, 16.0)),
+    ((-49, 5.3, 25.5), (-49, 5.3, 10.7)), ((-36.5, 5.3, 25.1), (-32, 5.3, 14.6)),
+    ((-48, 5.3, -33.2), (-31.5, 5.3, -18.5)), ((-14, 5.3, -44.5), (17, 5.3, -45.5)),
+    ((8, 7.4, -4), (-7, 4.3, 8)), ((8, 7.4, -4), (22, 4.3, 6)),
+    ((60.3, 4.3, -19), (60.3, 4.3, 5)), ((61, 3.2, -4.2), (77, 3.2, -4.2)), ((61, 3.2, -1.8), (77, 3.2, -1.8)),
+]
+FLAG_POLES = [(-7, 8, 4.4), (22, 6, 4.4), (60.3, -19, 4.4), (60.3, 5, 4.4), (61, -4.2, 3.3), (61, -1.8, 3.3), (77, -4.2, 3.3), (77, -1.8, 3.3)]
+LAMPS = [(4.3, 45), (-0.5, 38.2), (4.6, 34.3), (-15.2, 11.2), (16.6, 11.2), (-2.9, 1.5), (2.6, -17.5), (3.4, -31), (-2.8, -43),
+         (-20, 26.3), (-41, 16.8), (-16, 3.2), (-36.5, -7.5), (30, -3.2), (50, -5.2)]
+FIELD_WALLS = [
+    ((-56, -15), (-44.5, -15)), ((30, -25), (42, -23)), ((30, 4.5), (39, 4.5)), ((-35, -31), (-21, -32)), ((12.5, -31), (27, -33)),
+    ((-33, 6), (-25, 7.5)), ((28, 20), (40, 24)), ((28, 20), (27.5, 33)),
+]
+TERRACES = [(-76, -13), (17, 61)]  # x ranges; four steps climb south from z = 41.5
+
+
+def terrace_at(x, z, margin=0.0):
+    return z > 41.3 - margin and any(x0 - margin < x < x1 + margin for x0, x1 in TERRACES)
+
+
+def terraces(b, rng):
+    for x0, x1 in TERRACES:
+        for k in range(4):
+            z0 = 41.5 + k * 4.6
+            depth = 4.6 if k < 3 else 60 - z0
+            top = 0.55 + k * 0.62
+            cx = (x0 + x1) / 2
+            b.box('stone', (cx, -0.3, z0 + depth / 2), (x1 - x0, top + 0.3, depth), color=(1.02, 0.96, 0.86), skip=('bottom', 'top'))
+            b.box('dirt', (cx, top, z0 + depth / 2), (x1 - x0, 0.02, depth), color=(1.25, 0.95, 0.68), skip=('bottom',), ao=False)
+            crop = [(0.72, 1.05, 0.38), (1.25, 1.0, 0.32), (0.55, 0.9, 0.3), (1.1, 1.08, 0.4)][k]
+            rows = 3 if LITE else 4
+            step = 3.0 if LITE else 1.45
+            for r in range(rows):
+                z = z0 + 0.6 + r * (depth - 1.1) / (rows - 1)
+                x = x0 + 0.8
+                while x < x1 - 0.6:
+                    h = rng.uniform(0.6, 0.95)
+                    a = rng.uniform(0, math.pi)
+                    dx, dz = math.cos(a) * 0.55, math.sin(a) * 0.55
+                    shade = rng.uniform(0.75, 1.1)
+                    pts = [(x - dx, top, z - dz), (x + dx, top, z + dz), (x + dx, top + h, z + dz), (x - dx, top + h, z - dz)]
+                    b.face('leaves', pts, color=tuple(c * shade for c in crop), uv=[(0, 0.08), (1, 0.08), (1, 0.95), (0, 0.95)], ao=False)
+                    x += step * rng.uniform(0.8, 1.2)
+
+
+def flags(b, rng):
+    for x, z, h in FLAG_POLES:
+        b.tube('timber', [(x, height(x, z) - 0.2, z), (x, h + 0.15, z)], [0.08, 0.055], 5, color=WOOD)
+    for a, c in FLAG_LINES:
+        a, c = Vector(a), Vector(c)
+        span = (c - a).length
+        sag = span * 0.055
+
+        def at(t):
+            p = a.lerp(c, t)
+            p.y -= sag * 4 * t * (1 - t)
+            return p
+
+        n = max(4, int(span / (0.9 if LITE else 0.48)))
+        along = (c - a).normalized()
+        for i in range(n):
+            p = at((i + 0.5) / n)
+            wide = along * 0.17
+            drop = Vector((rng.uniform(-0.09, 0.09), -0.36, rng.uniform(-0.09, 0.09)))
+            b.face('cloth', [tuple(p - wide), tuple(p + wide), tuple(p + wide + drop), tuple(p - wide + drop)], color=FLAGS[i % 5], ao=False)
+        for i in range(6):
+            p, q = at(i / 6), at((i + 1) / 6)
+            up = Vector((0, 0.025, 0))
+            b.face('cloth', [tuple(p), tuple(q), tuple(q + up), tuple(p + up)], color=(0.08, 0.06, 0.04), ao=False)
+
+
+def lamps(b):
+    for x, z in LAMPS:
+        f = Frame(x, ridge(x, z), z)
+        b.tube('timber', [(0, -0.1, 0), (0, 2.45, 0)], [0.085, 0.065], 5, f, color=CARVED, cap=False)
+        b.box('glow', (0, 2.45, 0), (0.24, 0.32, 0.24), f, skip=('bottom', 'top'), ao=False)
+        b.lathe('paint', (0, 2.77, 0), [(0.30, 0), (0.04, 0.22)], 4, f, color=(0.06, 0.045, 0.03))
+        b.box('paint', (0, 2.40, 0), (0.32, 0.06, 0.32), f, color=(0.06, 0.045, 0.03), ao=False)
+
+
+def pots(b, rng):
+    for i, (x, z, yaw, w, d, kind) in enumerate(HOUSES):
+        f = Frame(x, ridge(x, z), z, math.radians(yaw))
+        for k in range(1 if LITE else 2):
+            px = (w / 2 - 0.55 - k * 0.62) * (1 if i % 2 else -1)
+            clay = (rng.uniform(0.32, 0.5), rng.uniform(0.1, 0.16), 0.05)
+            sz = rng.uniform(0.8, 1.15)
+            b.lathe('paint', (px, 0, d / 2 + 0.55), [(0.13 * sz, 0), (0.27 * sz, 0.2 * sz), (0.24 * sz, 0.42 * sz), (0.14 * sz, 0.53 * sz)], 7, f, color=clay)
+
+
+def cart(b, x, z, yaw):
+    f = Frame(x, ridge(x, z), z, yaw)
+    b.box('timber', (0, 0.62, 0), (1.15, 0.09, 2.0), f, color=WOOD)
+    for dx in (-0.53, 0.53):
+        b.box('timber', (dx, 0.71, 0), (0.07, 0.32, 2.0), f, color=CARVED)
+        b.box('timber', (dx * 0.8, 0.62, 1.55), (0.07, 0.08, 1.15), f, color=CARVED)
+    for side in (-1, 1):
+        ring = [(side * 0.7, 0.48 + 0.48 * math.sin(k * math.pi / 6), 0.48 * math.cos(k * math.pi / 6)) for k in range(12)]
+        b.face('paint', ring if side < 0 else ring[::-1], f, color=(0.06, 0.04, 0.025), ao=False)
+        b.face('paint', ring[::-1] if side < 0 else ring, f, color=(0.06, 0.04, 0.025), ao=False)
+    b.box('plaster', (-0.15, 0.71, -0.45), (0.6, 0.5, 0.75), f, color=(0.85, 0.66, 0.36))
+    b.box('plaster', (0.2, 0.71, 0.45), (0.55, 0.42, 0.7), f, color=(0.9, 0.72, 0.42))
+
+
+def tea_stall(b):
+    f = Frame(-9.5, 0, 6.5, math.radians(20))
+    for px in (-2.1, 2.1):
+        for pz, h in ((-1.4, 2.75), (1.4, 2.25)):
+            b.tube('timber', [(px, -0.1, pz), (px, h, pz)], [0.07, 0.06], 5, f, color=WOOD, cap=False)
+    stripes = 8
+    for i in range(stripes):
+        x0, x1 = -2.45 + i * 4.9 / stripes, -2.45 + (i + 1) * 4.9 / stripes
+        col = (0.86, 0.40, 0.04) if i % 2 else (0.93, 0.86, 0.68)
+        b.face('cloth', [(x0, 2.17, 1.85), (x1, 2.17, 1.85), (x1, 2.84, -1.65), (x0, 2.84, -1.65)], f, color=col, ao=False)
+        b.face('cloth', [(x0, 1.87, 1.88), (x1, 1.87, 1.88), (x1, 2.17, 1.85), (x0, 2.17, 1.85)], f, color=col, ao=False)
+    b.box('brick', (0, 0, -0.95), (3.0, 0.95, 0.7), f)
+    b.box('timber', (0, 0.95, -0.95), (3.2, 0.08, 0.9), f, color=WOOD)
+    b.lathe('paint', (-0.8, 1.03, -0.95), [(0.16, 0), (0.22, 0.12), (0.19, 0.27), (0.07, 0.35)], 8, f, color=(0.45, 0.28, 0.07))
+    for i in range(5):
+        b.lathe('paint', (0.25 + i * 0.22, 1.03, -0.9), [(0.05, 0), (0.06, 0.13)], 6, f, color=(0.75, 0.55, 0.3))
+    for bx in (-1.25, 1.25):
+        b.box('timber', (bx, 0.42, 0.9), (1.6, 0.07, 0.38), f, color=WOOD)
+        for dx in (-0.65, 0.65):
+            b.box('timber', (bx + dx, 0, 0.9), (0.09, 0.42, 0.32), f, color=CARVED)
+
+
+def village_gate(b):
+    f = Frame(2, ridge(2, 39), 39)
+    for dx in (-4.6, 4.6):
+        b.box('stone', (dx, -0.2, 0), (1.15, 2.0, 1.15), f)
+        b.box('brick', (dx, 1.8, 0), (0.95, 1.95, 0.95), f, color=(1.1, 0.98, 0.9))
+    b.box('timber', (0, 3.75, 0), (11.0, 0.35, 0.5), f, color=CARVED, ao=False)
+    b.box('timber', (0, 3.4, 0), (8.4, 0.2, 0.34), f, color=WOOD, ao=False)
+    for side in (1, -1):
+        b.face('slate', [(-5.9 * side, 4.05, 1.25 * side), (5.9 * side, 4.05, 1.25 * side), (5.9 * side, 4.95, 0), (-5.9 * side, 4.95, 0)], f, ao=False)
+        b.face('timber', [(-5.9 * side, 4.93, 0), (5.9 * side, 4.93, 0), (5.9 * side, 4.03, 1.25 * side), (-5.9 * side, 4.03, 1.25 * side)], f, color=CARVED, ao=False)
+
+
+def walls_and_fences(b):
+    for (ax, az), (cx, cz) in FIELD_WALLS:
+        length = math.hypot(cx - ax, cz - az)
+        yaw = math.atan2(-(cz - az), cx - ax)
+        n = max(1, round(length / 2.5))
+        for i in range(n):
+            t = (i + 0.5) / n
+            x, z = ax + (cx - ax) * t, az + (cz - az) * t
+            h = 0.72 + 0.14 * fbm(x, z, 0.4, 1)
+            b.box('stone', (0, -0.25, 0), (length / n + 0.02, h + 0.25, 0.48), Frame(x, height(x, z), z, yaw), skip=('bottom',))
+    for z0, z1 in ((-31, -7.5), (2.5, 33)):
+        n = int((z1 - z0) / (4.4 if LITE else 2.2))
+        for i in range(n + 1):
+            z = z0 + i * (z1 - z0) / n
+            y = height(62.3, z)
+            b.box('timber', (62.3, y - 0.15, z), (0.13, 1.2, 0.13), color=WOOD)
+            if i < n:
+                zn = z + (z1 - z0) / n
+                yn = height(62.3, zn)
+                for rail in (0.5, 0.88):
+                    b.tube('timber', [(62.3, y + rail, z), (62.3, yn + rail, zn)], [0.045, 0.045], 4, color=CARVED, cap=False)
+
+
+def dressing(b):
+    rng = random.Random(41)
+    terraces(b, rng)
+    flags(b, rng)
+    lamps(b)
+    pots(b, rng)
+    cart(b, 8.6, 33.9, math.radians(75))
+    cart(b, -52.6, -21.5, math.radians(15))
+    tea_stall(b)
+    village_gate(b)
+    walls_and_fences(b)
 
 
 # ----------------------------------------------------------------- vegetation (instanced)
@@ -784,6 +972,8 @@ def clear_of(x, z, margin, layout):
     if math.hypot(x - 8, z + 4) < 7.6 + margin:
         return False
     if -15.5 - margin < x < 17 + margin and 12 - margin < z < 32.5 + margin:
+        return False
+    if terrace_at(x, z, margin + 0.5) or math.hypot(x + 9.5, z - 6.5) < 3.6 + margin:
         return False
     return True
 
@@ -914,6 +1104,7 @@ def main():
             board(b, anchor)
     bridge(b)
     env_chautara.add(env, b)
+    dressing(b)
     PATHS.extend([(q[0], q[2]) for q in p['points']] for p in layout['paths'])
     plants = plan_vegetation(layout)
     shade_vegetation(b, plants)
