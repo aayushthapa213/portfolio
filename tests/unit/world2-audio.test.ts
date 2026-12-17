@@ -115,6 +115,35 @@ describe('world2 audio', () => {
     expect((await fresh()).audio.muted).toBe(true);
   });
 
+  it('the chautara song waits for a gesture, then loads once the visitor is near', async () => {
+    const { audio, chautaraSong } = await fresh();
+    chautaraSong(1);
+    expect(contexts).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+    audio.unlock();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('music/resham-firiri.mp3'));
+    await vi.waitFor(() => expect(started).toHaveLength(1));
+  });
+
+  it('the chautara song is not fetched far away or while muted', async () => {
+    const { audio, chautaraSong } = await fresh();
+    audio.unlock();
+    chautaraSong(0);
+    audio.setMuted(true);
+    chautaraSong(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('the score steps back while the song plays and returns on leaving', async () => {
+    const { audio, chautaraSong, LEVELS } = await fresh();
+    audio.unlock();
+    const music = gains.find((g) => g.gain.value === LEVELS.music)!;
+    chautaraSong(1);
+    expect(music.gain.value).toBe(0);
+    chautaraSong(0);
+    expect(music.gain.value).toBe(LEVELS.music);
+  });
+
   it('narrate("") stops the line that is playing', async () => {
     const { audio, isNarrating } = await fresh();
     audio.unlock();

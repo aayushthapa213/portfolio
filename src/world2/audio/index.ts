@@ -12,6 +12,8 @@ const STORAGE_KEY = 'fa-sound';
 const MUSIC_KEY = 'fa-music';
 export const LEVELS = { music: 0.35, ambience: 0.5, sfx: 0.6, voice: 1 } as const;
 export const DUCKED = { music: 0.12, ambience: 0.3 } as const;
+/** The chautara's song, at its loudest and under narration. */
+export const SONG = { level: 0.3, ducked: 0.09 } as const;
 
 const BED_FOR: Record<AreaId, string> = {
   gate: 'gate',
@@ -84,10 +86,77 @@ function ramp(param: AudioParam, value: number, timeConstant: number) {
   param.setTargetAtTime(value, graph.ctx.currentTime, timeConstant);
 }
 
+let ducked = false;
+/** 0 to 1: how much of the chautara's song is wanted, from how near the visitor is. */
+let songAmount = 0;
+interface Song {
+  out: GainNode;
+  src: AudioBufferSourceNode | null;
+  idle: number;
+}
+let song: Song | null = null;
+
+/** The score's share of the music: it steps back as the chautara's song comes up, so only one tune plays. */
+function scoreLevel(): number {
+  if (!musicOn) return 0;
+  return (ducked ? DUCKED.music : LEVELS.music) * (1 - (muted ? 0 : songAmount));
+}
+
+function syncSong() {
+  const g = graph;
+  if (!g) return;
+  const level = muted || !musicOn ? 0 : songAmount * (ducked ? SONG.ducked : SONG.level);
+  if (!song) {
+    if (!level) return;
+    const out = g.ctx.createGain();
+    out.gain.value = 0;
+    out.connect(g.master);
+    const mine: Song = { out, src: null, idle: 0 };
+    song = mine;
+    void load('music/resham-firiri').then((buffer) => {
+      if (song !== mine) return;
+      if (!buffer) {
+        out.disconnect();
+        song = null;
+        return;
+      }
+      const src = g.ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      src.connect(out);
+      src.start();
+      mine.src = src;
+    });
+  }
+  const current = song;
+  ramp(current.out.gain, level, 0.7);
+  window.clearTimeout(current.idle);
+  if (level) return;
+  // Gone for a while: let it go, so the next visit starts the tune from the top.
+  current.idle = window.setTimeout(() => {
+    if (song !== current) return;
+    current.src?.stop();
+    current.out.disconnect();
+    song = null;
+  }, 4000);
+}
+
+/** Called as the visitor moves. Nothing is fetched or played until `unlock()` has run inside a gesture. */
+export function chautaraSong(amount: number): void {
+  const next = Math.round(Math.min(1, Math.max(0, amount)) * 20) / 20;
+  if (next === songAmount) return;
+  songAmount = next;
+  if (!graph) return;
+  ramp(graph.music.gain, scoreLevel(), 0.7);
+  syncSong();
+}
+
 function duck(on: boolean) {
   if (!graph) return;
+  ducked = on;
   const t = on ? 0.08 : 0.27;
-  ramp(graph.music.gain, musicOn ? (on ? DUCKED.music : LEVELS.music) : 0, t);
+  ramp(graph.music.gain, scoreLevel(), t);
+  syncSong();
   ramp(graph.ambience.gain, on ? DUCKED.ambience : LEVELS.ambience, t);
 }
 
@@ -161,6 +230,7 @@ function sync() {
   if (!graph) return;
   bed(!muted && wantedArea ? `beds/${BED_FOR[wantedArea]}` : null);
   score(!muted && musicOn && wantedScore ? `score/${wantedScore}` : null);
+  syncSong();
 }
 
 function onVisibility() {
@@ -342,6 +412,6 @@ export function setMusic(on: boolean): void {
   musicOn = on;
   save(MUSIC_KEY, on);
   if (!graph) return;
-  ramp(graph.music.gain, on ? LEVELS.music : 0, 0.1);
+  ramp(graph.music.gain, scoreLevel(), 0.1);
   sync();
 }

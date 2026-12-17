@@ -27,3 +27,9 @@ cut to length at an mp3 frame boundary.
 | `sfx/step-3.mp3` | Freesound - Footsteps_Dirt_Single_03.wav by BenDrain | BenDrain | https://freesound.org/people/BenDrain/sounds/487868/ | 5 KB |
 | `sfx/step-4.mp3` | Freesound - Footsteps_Dirt_Single_02.wav by BenDrain | BenDrain | https://freesound.org/people/BenDrain/sounds/487867/ | 5 KB |
 | `sfx/thruster.mp3` | Freesound - Whoosh_StutterMuted_ER_SFX_14.wav by Alex_hears_things | Alex_hears_things | https://freesound.org/people/Alex_hears_things/sounds/521052/ | 20 KB |
+
+## Chautara song (`music/resham-firiri.mp3`, 273 KB)
+"Resham Firiri", a traditional Nepali folk melody. **Our own instrumental arrangement and rendering**: flute, hand drum
+and drone are synthesised by `tools/audio/render-resham-firiri.mjs`, then encoded as 64 kbps mono MP3. No samples and no
+part of any recording are used. The notes were checked by ear-equivalent pitch tracking against a public performance
+(Freesound 240815, CC BY-NC 3.0); none of that audio is included or distributed.
