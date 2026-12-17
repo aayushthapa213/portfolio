@@ -569,7 +569,7 @@ body:has([data-world2]) {
   body:has(.w2-hud[data-tier='2']) {
     --w2-glass: rgb(46 31 21 / 0.72);
   }
-  body:has(.w2-hud[data-tier='2']) :is(.w2-controls .btn, .w2-go, .w2-map, .stage-exit, .aj-launch-world) {
+  body:has([data-stage][aria-busy='false'] .w2-hud[data-tier='2']) :is(.w2-controls .btn, .w2-go, .w2-map, .stage-exit, .aj-launch-world) {
     backdrop-filter: blur(10px) saturate(1.15);
   }
 }
