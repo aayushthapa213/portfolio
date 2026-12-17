@@ -13,6 +13,7 @@ import type { Session } from '../session.ts';
 import { makePerson, pose, type Body, type Look, type Person, type Pose } from './people.ts';
 import { amplitude, atRest, GENTLE_ANGLE, MAX_ANGLE, PIVOT_HEIGHT, ROPE_LENGTH, step, villagerPumps, type Pendulum } from './pendulum.ts';
 import { advance, createQueue, riderOf, type Queue } from './queue.ts';
+import { clearSpot } from './space.ts';
 import { getOff, getOn, ping } from './store.ts';
 
 // TODO(audio): a rope creak on each pass and children's laughter on a high swing, once the captain takes audio up again.
@@ -172,7 +173,7 @@ function clearGround(scene: Scene, x: number, z: number, own: Object3D): void {
   });
 }
 
-const eye = new Vector3(), look = new Vector3(), m4 = new Matrix4(), UP = new Vector3(0, 1, 0);
+const eye = new Vector3(), head = new Vector3(), look = new Vector3(), m4 = new Matrix4(), UP = new Vector3(0, 1, 0);
 
 export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; session: Session }) {
   const anchor = useMemo(() => rt.layout.anchors.find((a) => a.id === 'ping'), [rt]);
@@ -288,6 +289,12 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
     if (loaded.root.visible) {
       const high = amplitude(s.swing) > 0.72 && Math.abs(theta) > 0.5;
       const held = s.queue.turn === 'yours' || s.queue.turn === 'visitor';
+      // The visitor's feet and, when it is down at head height, the camera. On the ride they are not standing here.
+      const avoid: [number, number][] = [];
+      if (!s.riding) {
+        avoid.push([v.x - cx, v.z - cz]);
+        if (camera.position.y - cy < 2.6) avoid.push([camera.position.x - cx, camera.position.z - cz]);
+      }
       loaded.members.forEach((mb, i) => {
         if (i === rider) {
           // On the footboard, facing north to the mountains, legs working with the swing.
@@ -300,9 +307,9 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
         }
         if (mb.onSeat) {
           mb.onSeat = false;
-          mb.x = 1.2;
-          mb.z = 0.3;
+          [mb.x, mb.z] = clearSpot(1.4, 0.3, avoid);
         }
+        mb.person.root.visible = true;
         if (skip) return;
         let next: Pose;
         const role = mb.role;
@@ -314,16 +321,16 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
           const ang = mb.phase * 1;
           const tx = role.loop[0] + Math.cos(ang) * role.radius, tz = role.loop[1] + Math.sin(ang) * role.radius;
           if (!resting) face = Math.atan2(tx - mb.x, tz - mb.z);
-          mb.x = tx;
-          mb.z = tz;
+          [mb.x, mb.z] = clearSpot(tx, tz, avoid);
           next = resting ? { kind: 'wave', t: s.t } : { kind: 'move', phase: s.t * 11 + i, run: 1 };
         } else {
           let goal: [number, number] | null = null;
           if ('queue' in role) {
             const place = s.queue.line.indexOf(i) - (rider === null ? 0 : 1);
             goal = (held ? ROOM : LINE)[Math.max(0, place)] ?? LINE[2]!;
-            if (s.queue.turn === 'changing' && place === 0) goal = [1.3, 0.2];
+            if (s.queue.turn === 'changing' && place === 0) goal = [1.4, 0.2];
           } else if ('stand' in role) goal = role.stand;
+          if (goal) goal = clearSpot(goal[0], goal[1], avoid);
           const dx = goal ? goal[0] - mb.x : 0, dz = goal ? goal[1] - mb.z : 0, d = Math.hypot(dx, dz);
           if (d > 0.08) {
             const move = Math.min(d, step4 * 1.5);
@@ -331,6 +338,7 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
             mb.z += (dz / d) * move;
             face = Math.atan2(dx, dz);
             mb.phase += move * 4.6;
+            [mb.x, mb.z] = clearSpot(mb.x, mb.z, avoid);
             next = { kind: 'move', phase: mb.phase, run: 0 };
           } else if (!rt.reduced && high) next = { kind: 'cheer', t: s.t + i * 0.6 };
           else if (!rt.reduced && s.queue.turn === 'yours' && (s.t + i * 2.3) % 7 < 2.2) {
@@ -346,6 +354,14 @@ export default function Ping({ rt, tier, session }: { rt: Runtime; tier: Tier; s
         r.rotation.set(0, mb.yaw, 0);
         pose(mb.person, next);
       });
+      // Last resort, for a frame in which the camera has jumped: nobody is drawn with their head in the lens.
+      for (const { person } of loaded.members) {
+        head.set(0, 1.5 * person.size, 0).applyQuaternion(person.root.quaternion).add(person.root.position);
+        head.x += cx;
+        head.y += cy;
+        head.z += cz;
+        person.root.visible = head.distanceTo(camera.position) > 0.75;
+      }
     }
 
     // ---- the ride camera, over the top of the walking one

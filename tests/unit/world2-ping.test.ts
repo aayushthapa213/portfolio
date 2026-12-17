@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { amplitude, atRest, GENTLE_ANGLE, MAX_ANGLE, step, villagerPumps, type Pendulum } from '../../src/world2/ping/pendulum.ts';
+import { allowed, ARC_X, clearSpot, KEEP, onArc } from '../../src/world2/ping/space.ts';
 import { advance, ASK_AT, CHANGE_SECONDS, createQueue, LEAVE_AT, riderOf, TURN_SECONDS, type Queue, type QueueInput } from '../../src/world2/ping/queue.ts';
 
 const DT = 1 / 60;
@@ -129,6 +130,30 @@ describe('the queue for the ping', () => {
   it('copes with a single villager', () => {
     const q: Queue = { turn: 'slowing', t: 0, line: [4] };
     expect(advance(q, 1, { ...far, still: true }).line).toEqual([4]);
+  });
+});
+
+describe('where the crowd may stand', () => {
+  it('covers the whole sweep of the seat at the top of the highest swing', () => {
+    for (let a = -MAX_ANGLE; a <= MAX_ANGLE; a += 0.05) expect(onArc(0.5, -5.78 * Math.sin(a))).toBe(true);
+    expect(onArc(ARC_X + 0.01, 0)).toBe(false);
+  });
+  it('leaves a good spot alone', () => {
+    expect(clearSpot(4.4, 2.3, [[20, 20]])).toEqual([4.4, 2.3]);
+  });
+  it('moves someone off the arc', () => {
+    expect(onArc(...clearSpot(0.2, 3, []))).toBe(false);
+  });
+  it('keeps off the visitor, the camera and the arc at once, wherever those are', () => {
+    for (let vx = -8; vx <= 8; vx += 0.7)
+      for (let vz = -8; vz <= 8; vz += 0.7) {
+        const avoid: [number, number][] = [[vx, vz], [vx + 0.6, vz + 0.4]];
+        for (const [x, z] of [[4.4, 2.3], [1.4, 0.2], [vx, vz]] as const) {
+          const [px, pz] = clearSpot(x, z, avoid);
+          expect(allowed(px, pz, avoid)).toBe(true);
+          expect(Math.hypot(px - vx, pz - vz)).toBeGreaterThanOrEqual(KEEP);
+        }
+      }
   });
 });
 
