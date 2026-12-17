@@ -51,7 +51,7 @@ const SkipIcon = () => (
 );
 
 /**
- * The landing page: one screen on the cave mouth. Aayush's name and line, and Aayush Jr. introducing itself from a
+ * The landing page: one screen on the village gate. Aayush's name and line, and Aayush Jr. introducing itself from a
  * speech bubble. Plain HTML; speech starts only after a tap, and the bubble's text is the caption.
  */
 export function Landing({ Live }: { Live: React.ComponentType<LiveRobotProps> }) {

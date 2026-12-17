@@ -345,7 +345,7 @@ async function checkWorld2({ send, evaluate, vp }) {
   })()`), 30000, `${vp.name}: Explore on top at its centre`);
   await sleep(1500);
   await press(explore.x, explore.y);
-  const inVillage = `!!window.__w2 && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false'`;
+  const inVillage = `!!window.__w2 && document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false' && !document.querySelector('.veil-village')`;
   if (!report(await soon(inVillage, 60000), 'Explore opens the village, with no query string')) return failures;
   report(await evaluate(`location.search === '' && location.hash.startsWith('#journey')`), 'at #journey');
   await sleep(2500);

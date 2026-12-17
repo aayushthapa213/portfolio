@@ -144,7 +144,8 @@ export function Player({ rt, onTakeOver }: { rt: Runtime; onTakeOver: () => void
       b.shotId = rt.shotId;
       b.lift = 0;
       b.shotT = rt.reduced ? 1 : 0;
-      b.shotSeconds = rt.shot?.seconds ?? 1.2;
+      b.shotSeconds = rt.shot?.seconds ?? rt.releaseSeconds ?? 1.2;
+      if (!rt.shot) rt.releaseSeconds = undefined;
       t.fromPos.copy(camera.position);
       t.fromQuat.copy(camera.userData.lastQuat instanceof Quaternion ? camera.userData.lastQuat : t.eyeQuat);
     }

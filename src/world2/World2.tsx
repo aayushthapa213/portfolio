@@ -21,6 +21,7 @@ import { Marker } from './scene/Marker.tsx';
 import { Player } from './scene/Player.tsx';
 import { Range } from './scene/Range.tsx';
 import { Town, townUrl } from './scene/Town.tsx';
+import { isPortrait } from './opening.ts';
 import { createSession, type Session } from './session.ts';
 
 const Post = lazy(() => import('./scene/Post.tsx'));
@@ -127,7 +128,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
   const chapters = fixture?.chapters ?? CHAPTERS;
   const boards = fixture?.boards ?? BOARDS;
 
-  const rt = useMemo(() => createRuntime(layout, experienceStore.getState().reducedMotion), [layout]);
+  const rt = useMemo(() => createRuntime(layout, experienceStore.getState().reducedMotion, !fixture?.layout && isPortrait()), [layout, fixture]);
   rt.reduced = reduced;
   const [session, setSession] = useState<Session | null>(null);
   useEffect(() => {

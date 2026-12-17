@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ArrivalVeil } from '../components/overlays/ArrivalVeil.tsx';
 import { LoadingVeil } from '../components/overlays/LoadingVeil.tsx';
 import { stopIdForPlace } from '../data/places.ts';
 import { isWorld2 } from '../data/worldBridge.ts';
@@ -47,6 +48,8 @@ export function ExperienceHost({ route, open, covered }: Props) {
   const place = route.view === 'journey' ? route.place : null;
   /** The visit has been pointed at its first stop (0, or the place in a deep link) before the canvas mounts. */
   const [begun, setBegun] = useState(false);
+  /** This visit opens at the village gate, the view in the hero picture. Decided once: walking rewrites the place. */
+  const [arriving, setArriving] = useState(false);
 
   // #journey asks for 3D; where it is not allowed, the store keeps 2D and says why.
   useEffect(() => {
@@ -59,11 +62,13 @@ export function ExperienceHost({ route, open, covered }: Props) {
     if (open) {
       const id = place ? stopIdForPlace(place) : null;
       const index = id ? STOPS.findIndex((s) => s.id === id) : -1;
+      setArriving(isWorld2(location.search) && (!place || place === 'intro'));
       experienceStore.getState().beginJourney(Math.max(index, 0));
       setBegun(true);
       stage.current?.focus({ preventScroll: true });
     } else {
       setBegun(false);
+      setArriving(false);
       experienceStore.getState().exit3d();
     }
   }, [open]);
@@ -76,7 +81,7 @@ export function ExperienceHost({ route, open, covered }: Props) {
           {begun && <ExperienceCanvas caseStudyOpen={covered} onExit={closeWorld} />}
         </Suspense>
       </ErrorBoundary>
-      {!ready && <LoadingVeil onContinue={continueIn2d} plain={isWorld2(location.search)} />}
+      {arriving ? <ArrivalVeil onContinue={continueIn2d} /> : !ready && <LoadingVeil onContinue={continueIn2d} plain={isWorld2(location.search)} />}
       <button
         type="button"
         className="btn hud-btn absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 min-w-20"
