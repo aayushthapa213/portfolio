@@ -41,7 +41,7 @@ The new site is static and has no backend: the old Worker's secrets are **not ne
 
 ## v7 preview with the robot's brain
 
-The chat and the robot's voice need a Worker script and a Workers AI binding. That config is `wrangler.brain.jsonc` (worker name `finding-aayush-v7`). `wrangler.jsonc` is unchanged and still describes the static live worker: do not deploy it for the preview.
+The chat and the robot's voice need a Worker script and a Workers AI binding. That config is `wrangler.brain.jsonc` (worker name `aayush04-preview`). `wrangler.jsonc` is unchanged and still describes the static live worker: do not deploy it for the preview.
 
 - **Local:** `npm run build`, then `npx wrangler dev -c wrangler.brain.jsonc` and open `http://127.0.0.1:8787`. The AI binding calls Cloudflare even locally, so it needs a logged-in wrangler and spends the account's free neurons.
 - **Preview deploy (first mate only):** `npm run build`, then deploy with `-c wrangler.brain.jsonc`.

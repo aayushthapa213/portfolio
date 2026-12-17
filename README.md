@@ -1,4 +1,4 @@
-# Finding Aayush
+# aayush04
 
 The portfolio of Aayush Thapa. The long-term idea is a short, cinematic 3D journey; the product is the
 portfolio itself: projects, skills, background, résumé and contact, readable as normal HTML.

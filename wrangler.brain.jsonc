@@ -2,7 +2,7 @@
   // Site + the robot's brain, for local dev and the v7 PREVIEW worker only.
   // wrangler.jsonc (the live worker's name) is deliberately untouched and stays static.
   //   local:  npm run build && npx wrangler dev -c wrangler.brain.jsonc
-  "name": "finding-aayush-v7",
+  "name": "aayush04-preview",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-08",
   "workers_dev": true,
