@@ -201,6 +201,28 @@ function Visit({ layout }: { layout: LayoutFile }) {
     return () => document.removeEventListener('keydown', onKey, true);
   }, [session]);
 
+  // Tap, click, Space or Enter moves a chapter on to its next beat. Buttons and links keep their own meaning.
+  useEffect(() => {
+    if (!session) return;
+    const next = (e: Event) => {
+      if (!session.director.playing) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('button, a, input, textarea, select, [role="button"]')) return;
+      if (e instanceof KeyboardEvent) {
+        if ((e.key !== ' ' && e.key !== 'Enter') || e.repeat) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      session.director.advance();
+    };
+    document.addEventListener('keydown', next, true);
+    document.addEventListener('pointerdown', next, true);
+    return () => {
+      document.removeEventListener('keydown', next, true);
+      document.removeEventListener('pointerdown', next, true);
+    };
+  }, [session]);
+
   const [townReady, setTownReady] = useState(false);
   const onTownReady = useCallback(() => setTownReady(true), []);
   // Nothing that cannot be seen from the gate competes with the village for the first view.

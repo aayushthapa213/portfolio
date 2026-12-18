@@ -27,8 +27,10 @@ export interface DirectorDeps {
   progress: { get(): number; set(n: number): void };
 }
 
-export const TITLE_MS = 2200;
-const LEAD_IN_MS = 600;
+export const TITLE_MS = 1200;
+export const LEAD_IN_MS = 200;
+/** The only pause between two beats: a breath after the clip ends. */
+export const BEAT_GAP_MS = 300;
 const BOARD_MS = 5000;
 
 export type Stop = { kind: 'chapter'; chapter: Chapter } | { kind: 'board'; board: BoardContent };
@@ -46,6 +48,7 @@ export type GuideEnd = 'finished' | 'stopped';
 export function createDirector(deps: DirectorDeps) {
   let chapterRun: AbortController | null = null;
   let guideRun: AbortController | null = null;
+  let stepRun: AbortController | null = null;
 
   async function play(chapter: Chapter): Promise<void> {
     if (chapterRun) return;
@@ -54,17 +57,30 @@ export function createDirector(deps: DirectorDeps) {
     deps.look(chapter.id);
     deps.show(chapter, 'title');
     deps.camera.open(chapter);
+    /** Runs one step. A tap (`advance`) ends just this step and the chapter goes on. */
+    async function step(go: (stepSignal: AbortSignal) => Promise<void>): Promise<void> {
+      const own = (stepRun = new AbortController());
+      try {
+        await go(AbortSignal.any([signal, own.signal]));
+      } catch (error) {
+        if (signal.aborted || !own.signal.aborted) throw error;
+      } finally {
+        if (stepRun === own) stepRun = null;
+      }
+    }
     try {
-      await deps.wait(TITLE_MS, signal);
+      await step((s) => deps.wait(TITLE_MS, s));
       deps.show(chapter, 'playing');
-      await deps.wait(LEAD_IN_MS, signal);
+      await step((s) => deps.wait(LEAD_IN_MS, s));
       for (const beat of chapter.beats) {
         if (beat.cam) deps.camera.to(beat.cam);
-        const acting = beat.cue ? deps.cue(beat.cue, signal) : undefined;
+        // The robot walks, points or turns while it talks. The next beat's cue replaces this one, so nothing waits on it.
+        if (beat.cue) void deps.cue(beat.cue, signal);
         // A robot line with a recording is the voice-over; everything else is said in the scene.
-        if (beat.say) await deps.say(beat, beat.speaker === 'robot' && !!beat.clip, signal);
-        await acting;
-        if (beat.holdMs) await deps.wait(beat.holdMs, signal);
+        await step(async (s) => {
+          if (beat.say) await deps.say(beat, beat.speaker === 'robot' && !!beat.clip, s);
+          await deps.wait(beat.holdMs ?? BEAT_GAP_MS, s);
+        });
       }
     } catch (error) {
       if (!signal.aborted) throw error;
@@ -111,6 +127,8 @@ export function createDirector(deps: DirectorDeps) {
     play,
     guide,
     skip: () => chapterRun?.abort(),
+    /** The visitor taps: this beat ends now, its clip with it, and the next begins. */
+    advance: () => stepRun?.abort(),
     stopGuide: () => guideRun?.abort(),
     get playing() {
       return chapterRun !== null;
@@ -143,5 +161,5 @@ export function wait(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** How long a line stays up so it can be read without hurrying. */
-export const readingMs = (text: string): number => Math.min(8000, 1400 + text.length * 55);
+/** How long a line with no sound stays up: about 18 characters a second, never under 1.2 s. */
+export const readingMs = (text: string): number => Math.max(1200, Math.round((text.length / 18) * 1000));

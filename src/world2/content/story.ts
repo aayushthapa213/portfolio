@@ -9,11 +9,11 @@ export const SPEAKERS = { elder: 'Old man', didi: 'Didi', youth: 'Young man' } a
 
 function robot(clip: ClipId, extra: { cue?: RobotCue; cam?: string } = {}): ChapterBeat {
   const say = NARRATION[clip];
-  return { speaker: 'robot', say, clip, holdMs: readingMs(say), ...extra };
+  return { speaker: 'robot', say, clip, ...extra };
 }
 /** Villagers are captions only. DRAFT. */
 function villager(who: keyof typeof SPEAKERS, say: string): ChapterBeat {
-  return { speaker: SPEAKERS[who], say, holdMs: readingMs(say) };
+  return { speaker: SPEAKERS[who], say };
 }
 
 export const CHAPTERS: Chapter[] = [

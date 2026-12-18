@@ -158,7 +158,14 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
   }
 
   async function say(speaker: string, text: string, clip: string | undefined, film: boolean, signal: AbortSignal) {
-    const spoken = Promise.all([clip ? audio.narrate(clip) : undefined, wait(readingMs(text), signal)]);
+    // The recording sets the pace. With no sound (muted, or no clip) the line stays up for a fast reading time instead.
+    const played = async () => {
+      const t0 = performance.now();
+      if (clip) await audio.narrate(clip);
+      if (!clip || performance.now() - t0 < 400) await wait(readingMs(text), signal);
+    };
+    const spoken = played();
+    spoken.catch(() => {});
     const stopped = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
     stopped.catch(() => {});
     if (film || speaker !== 'robot') {
@@ -167,6 +174,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
         await Promise.race([spoken, stopped]);
       } finally {
         captionStore.getState().clear(id);
+        if (signal.aborted && clip) void audio.narrate('');
       }
       return;
     }
@@ -178,6 +186,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     try {
       await Promise.race([spoken, stopped]);
     } finally {
+      if (signal.aborted && clip) void audio.narrate('');
       if (signal.aborted && bubbleStore.getState().reply?.id === id) bubbleStore.getState().clear();
       bubbleStore.getState().patch(id, { quiet: true });
       void robotCue({ do: 'state', state: 'idle' });

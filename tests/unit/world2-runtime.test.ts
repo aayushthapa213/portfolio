@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BoardContent, Chapter, ChapterId, LayoutFile, Vec3 } from '../../src/world2/contracts.ts';
-import { createDirector, guideStops, type DirectorDeps } from '../../src/world2/director.ts';
+import { BEAT_GAP_MS, LEAD_IN_MS, TITLE_MS, createDirector, guideStops, readingMs, type DirectorDeps } from '../../src/world2/director.ts';
+import { CHAPTERS } from '../../src/world2/content/story.ts';
 import { createGovernor } from '../../src/world2/governor.ts';
 import { LOOKS, blendLook } from '../../src/world2/look.ts';
 import { areaAt, cameraLift, pathLength, pointAlong, route, slide, yawToward } from '../../src/world2/nav.ts';
@@ -189,6 +190,43 @@ describe('director', () => {
     await done;
     expect(log.slice(-3)).toEqual(['seen:c1_finding', 'clear', 'release']);
     expect(never).toHaveBeenCalledTimes(1);
+  });
+
+  it('a beat waits for its clip and one short gap, never more', async () => {
+    const waits: number[] = [];
+    const { director } = harness({ wait: async (ms) => void waits.push(ms) });
+    await director.play(chapter(1, 'c1_finding'));
+    expect(waits).toEqual([TITLE_MS, LEAD_IN_MS, BEAT_GAP_MS, BEAT_GAP_MS]);
+    expect(TITLE_MS).toBeLessThanOrEqual(1200);
+    expect(BEAT_GAP_MS).toBeLessThanOrEqual(300);
+  });
+
+  it('every shipped beat is paced by its clip: no extra hold, and no text-only line over 18 chars/s reading', () => {
+    for (const c of CHAPTERS) for (const b of c.beats) expect(b.holdMs).toBeUndefined();
+    expect(readingMs('x'.repeat(36))).toBe(2000);
+    expect(readingMs('Hi')).toBe(1200);
+  });
+
+  it('a tap ends the current beat at once and the chapter plays on', async () => {
+    const stuck = vi.fn((_b: unknown, _f: boolean, signal: AbortSignal) => new Promise<void>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))));
+    const lines: string[] = [];
+    let first = true;
+    const { log, director } = harness({
+      say: async (b, f, signal) => {
+        lines.push(b.say);
+        if (first) {
+          first = false;
+          return stuck(b, f, signal);
+        }
+      },
+    });
+    const done = director.play(chapter(1, 'c1_finding'));
+    await vi.waitFor(() => expect(stuck).toHaveBeenCalled());
+    director.advance();
+    await done;
+    expect(lines).toEqual(['Voice over.', 'In the scene.']);
+    expect(log).toContain('cam:cam2');
+    expect(log.slice(-3)).toEqual(['seen:c1_finding', 'clear', 'release']);
   });
 
   it('orders Guide me as 1, 2, the two talking boards, 3, 4, 5', () => {
