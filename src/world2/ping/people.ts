@@ -5,6 +5,7 @@
 import type { Mesh} from 'three';
 import { BufferAttribute, Color, Group, Quaternion, Vector3, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { ROPE_LENGTH } from './pendulum.ts';
 
 export type Body = 'baje' | 'didi' | 'youth';
 
@@ -125,6 +126,39 @@ function arm(p: Person, side: 'l' | 'r', upper: [number, number, number], lower:
   aim(p, `lowerarm_${side}`, s * lower[0], lower[1], lower[2]);
 }
 
+/**
+ * Where a rope is at height `y` above the footboard, in the rider's own space. The same curve as swing_mesh in
+ * tools/blender/ping.py, seen by someone who has turned round to face north.
+ */
+export function ropeAt(side: 'l' | 'r', y: number): [number, number, number] {
+  const t = 1 - y / ROPE_LENGTH, sag = Math.sin(t * Math.PI);
+  return [(side === 'l' ? 1 : -1) * (0.3 + 0.05 * t - 0.045 * sag), y, -0.035 * sag];
+}
+
+const shoulder = new Vector3(), elbow = new Vector3(), grip = new Vector3(), along = new Vector3(), out = new Vector3();
+
+/** Bends one arm so that its hand closes on the rope, a little above the shoulder. */
+function hold(p: Person, side: 'l' | 'r'): void {
+  const upper = p.joints.get(`upperarm_${side}`), lower = p.joints.get(`lowerarm_${side}`);
+  if (!upper || !lower) return;
+  p.root.worldToLocal(upper.bone.getWorldPosition(shoulder));
+  p.root.worldToLocal(upper.child.getWorldPosition(elbow));
+  p.root.worldToLocal(lower.child.getWorldPosition(grip));
+  const l1 = shoulder.distanceTo(elbow), l2 = elbow.distanceTo(grip);
+  grip.set(...ropeAt(side, shoulder.y + 0.12 * p.size));
+  along.subVectors(grip, shoulder);
+  const d = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, along.length()));
+  along.normalize();
+  const reach = (l1 * l1 - l2 * l2 + d * d) / (2 * d), bend = Math.sqrt(Math.max(0, l1 * l1 - reach * reach));
+  // The elbow drops down and out.
+  out.set(side === 'l' ? 0.6 : -0.6, -1, 0.2);
+  out.addScaledVector(along, -out.dot(along)).normalize();
+  elbow.copy(shoulder).addScaledVector(along, reach).addScaledVector(out, bend);
+  aim(p, `upperarm_${side}`, elbow.x - shoulder.x, elbow.y - shoulder.y, elbow.z - shoulder.z);
+  along.copy(shoulder).addScaledVector(along, d).sub(elbow);
+  aim(p, `lowerarm_${side}`, along.x, along.y, along.z);
+}
+
 /** Puts the person in a pose. Sets the body's own height offset; where the root stands is the caller's business. */
 export function pose(p: Person, to: Pose): void {
   for (const j of p.joints.values()) j.bone.quaternion.copy(j.rest);
@@ -175,11 +209,13 @@ export function pose(p: Person, to: Pose): void {
       aim(p, 'spine_02', 0, 1, 0.1 + 0.35 * k);
       leg(p, 'l', k, 2 * k);
       leg(p, 'r', k, 2 * k);
-      // Hands out and up, on the two ropes.
-      arm(p, 'l', [0.55, -0.15, 0.6], [-0.15, 0.85, 0.3]);
-      arm(p, 'r', [0.55, -0.15, 0.6], [-0.15, 0.85, 0.3]);
       // The hips come down as the knees fold, so the feet stay on the board.
       lift = -0.82 * (1 - Math.cos(k));
+      // The arms are last: where the shoulders end up decides how they reach the ropes.
+      p.body.position.y = lift * p.size;
+      p.root.updateWorldMatrix(true, true);
+      hold(p, 'l');
+      hold(p, 'r');
       break;
     }
   }

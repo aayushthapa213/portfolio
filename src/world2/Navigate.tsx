@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import type { BoardContent } from './contracts.ts';
 import { Icon } from './Icon.tsx';
 import { areaAt } from './nav.ts';
-import { areaPlaces, boardPlaces, type Place, labelShift } from './places.ts';
+import { areaPlaces, boardPlaces, type Place, labelShifts } from './places.ts';
 import { ui, type Runtime } from './runtime.ts';
 import type { Session } from './session.ts';
 
@@ -155,19 +155,23 @@ export function MiniMap({ rt, session }: { rt: Runtime; session: Session }) {
         const here = areaAt(rt.layout, v.x, v.z);
         const fw = box.clientWidth, fh = box.clientHeight, k = fw / w;
         const you = { x: (v.x + w / 2) * k, y: (v.z + d / 2) * k, r: 6.5 * k };
-        for (const dot of box.querySelectorAll<HTMLElement>('.w2-map-dot')) {
-          const label = dot.firstElementChild as HTMLElement | null;
-          if (!label) continue;
-          dot.toggleAttribute('data-current', dot.dataset.area === here);
+        const dots = [...box.querySelectorAll<HTMLElement>('.w2-map-dot')];
+        // Before anything is measured: "(current)" makes its label wider.
+        for (const dot of dots) dot.toggleAttribute('data-current', dot.dataset.area === here);
+        const labels = dots.map((dot) => {
+          const label = dot.firstElementChild as HTMLElement;
           const applied = Number(label.dataset.shift ?? 0);
           // The dot is centred on its point by a transform, so its box starts half a width before offsetLeft.
           const left = dot.offsetLeft - dot.offsetWidth / 2 + label.offsetLeft - (dot.dataset.edge ? 0 : label.offsetWidth / 2);
           const top = dot.offsetTop - dot.offsetHeight / 2 + label.offsetTop - applied;
-          const shift = Math.round(labelShift({ left, top, width: label.offsetWidth, height: label.offsetHeight }, dot.offsetTop, you, fh));
-          if (shift === applied) continue;
+          return { left, top, width: label.offsetWidth, height: label.offsetHeight, dot: dot.offsetTop, current: dot.dataset.area === here };
+        });
+        labelShifts(labels, you, fh).forEach((shift, i) => {
+          const label = dots[i]!.firstElementChild as HTMLElement;
+          if (shift === Number(label.dataset.shift ?? 0)) return;
           label.dataset.shift = String(shift);
           label.style.marginTop = shift ? `${shift}px` : '';
-        }
+        });
       }
       frame = requestAnimationFrame(draw);
     };

@@ -78,7 +78,7 @@ describe('going there', () => {
     experienceStore.setState({ mode: '2d', canRender3d: true });
     goToPlace('project:shopit-nepal');
     expect(navBridge.openWorld).toHaveBeenCalledOnce();
-    expect(roamStore.getState().setMounted(true)).toBe('projects');
+    expect(roamStore.getState().setMounted(true)).toBe('project:shopit-nepal');
     expect(roamStore.getState().pending).toBeNull();
   });
   it('inside the world: tells it at once and opens nothing', () => {
@@ -92,6 +92,17 @@ describe('going there', () => {
     removeEventListener(GO_TO_EVENT, on);
     expect(heard).toEqual(['contact']);
     expect(navBridge.openWorld).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['', 'ping'],
+    ['?world=1', 'horizon'],
+  ])('asks for the ping as the open world knows it ("%s" -> %s)', (search, id) => {
+    history.replaceState(null, '', `/${search}`);
+    navBridge.openWorld = vi.fn();
+    experienceStore.setState({ mode: '2d', canRender3d: true });
+    goToPlace('ping');
+    history.replaceState(null, '', '/');
+    expect(roamStore.getState().pending).toBe(id);
   });
   it('without 3D: shows the text chapter and queues nothing', () => {
     navBridge.show2dChapter = vi.fn();
