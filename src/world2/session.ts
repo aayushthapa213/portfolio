@@ -279,6 +279,20 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     if (to.board) openBoard(to.board);
   }
 
+  /** At the end of a walk the view faces the last bit of path. This brings it round to what the visitor came to see. */
+  async function turnTo(focus: Vec3, signal: AbortSignal) {
+    const v = rt.visitor;
+    const view = facing([v.x, v.y, v.z], focus);
+    const yaw = v.yaw, pitch = v.pitch, turn = nearestAngle(yaw, view.yaw) - yaw;
+    const steps = rt.reduced ? 1 : 24;
+    for (let i = 1; i <= steps; i++) {
+      if (!rt.reduced) await wait(25, signal);
+      const t = i / steps, k = t * t * (3 - 2 * t);
+      v.yaw = yaw + turn * k;
+      v.pitch = pitch + (view.pitch - pitch) * k;
+    }
+  }
+
   /** "Walk me there": the whole way on foot, with the robot leading where it can. */
   async function walkMe(to: Place) {
     if (director.playing) return;
@@ -288,6 +302,8 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     const anchor = to.board ? rt.layout.anchors.find((a) => a.id === to.board!.anchor) : undefined;
     try {
       await travel(anchor?.position ?? to.stand, anchor ? 4 : 0, signal, Infinity);
+      // Only if the walk got there: one the visitor cut short leaves their view alone.
+      if (to.area === 'ping_ground' && Math.hypot(to.stand[0] - rt.visitor.x, to.stand[2] - rt.visitor.z) < 1) await turnTo(to.focus, signal);
     } catch {
       return; // the visitor took the controls
     }
