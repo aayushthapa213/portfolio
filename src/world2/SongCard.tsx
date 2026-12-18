@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import {
   attachSongHost,
   closeSong,
+  foldSong,
   muteSong,
   SONG_VIDEO,
   songCard,
