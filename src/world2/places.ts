@@ -25,7 +25,7 @@ const AREAS: Record<AreaId, { label: string; stand: [number, number]; focus: Vec
   workshop_yard: { label: 'Workshop yard', stand: [-42, -19], focus: [-52, 1.8, -28] },
   river_ghat: { label: 'River ghat', stand: [56, -2.5], focus: [70, 0.7, 3] },
   hill_view: { label: 'Hill view', stand: [9.5, -43], focus: [7.5, 4.5, -63] },
-  ping_ground: { label: 'Ping ground', stand: [39.5, -22.4], focus: [41, 4.6, -33] },
+  ping_ground: { label: 'Ping ground', stand: [39.75, -23.95], focus: [41, 4.6, -33] },
 };
 
 /** How far in front of a board to stand. */
@@ -71,6 +71,40 @@ export function labelShift(
   const up = Math.min(dot - 6, arrow.y - arrow.r - gap) - label.height - label.top;
   // Below the arrow unless that runs off the map or is the longer way.
   return label.top + down + label.height <= field + 10 && down <= -up ? down : up;
+}
+
+type Box = { left: number; top: number; width: number; height: number };
+
+/**
+ * How far each map label moves so that none covers another or, where there is room, the visitor's arrow. The label
+ * of the area the visitor is in is placed first and the rest give way to it, each by as little as it can.
+ */
+export function labelShifts(labels: readonly (Box & { dot: number; current: boolean })[], arrow: { x: number; y: number; r: number }, field: number): number[] {
+  const gap = 1;
+  const placed: Box[] = [];
+  const out = labels.map(() => 0);
+  const order = labels.map((_, i) => i).sort((a, b) => Number(labels[b]!.current) - Number(labels[a]!.current) || labels[a]!.top - labels[b]!.top);
+  for (const i of order) {
+    const l = labels[i]!;
+    const first = labelShift(l, l.dot, arrow, field);
+    const free = (shift: number) => {
+      const top = l.top + shift;
+      return top >= -10 && top + l.height <= field + 10 && placed.every((p) => p.left >= l.left + l.width + gap || l.left >= p.left + p.width + gap || p.top >= top + l.height + gap || top >= p.top + p.height + gap);
+    };
+    let best: number | null = null;
+    for (const offArrow of [true, false]) {
+      for (let d = 0; best === null && d <= field; d++) {
+        for (const shift of d ? [first + d, first - d] : [first]) {
+          if (!free(shift) || (offArrow && labelShift({ ...l, top: l.top + shift }, l.dot, arrow, field) !== 0)) continue;
+          best = Math.round(shift);
+          break;
+        }
+      }
+    }
+    out[i] = best ?? Math.round(first);
+    placed.push({ ...l, top: l.top + out[i]! });
+  }
+  return out;
 }
 
 function inBox([x, z]: [number, number], polygon: readonly [number, number][]): boolean {

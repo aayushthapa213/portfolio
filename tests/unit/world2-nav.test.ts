@@ -1,4 +1,4 @@
-import { labelShift } from '../../src/world2/places.ts';
+import { labelShift, labelShifts } from '../../src/world2/places.ts';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { LayoutFile, Vec3 } from '../../src/world2/contracts.ts';
@@ -156,5 +156,33 @@ describe('map labels', () => {
       const arrow = { x: 120, y, r: 11 };
       expect(hits(labelShift(label, 150, arrow, 198), arrow), `arrow at ${y}`).toBe(false);
     }
+  });
+});
+
+describe('mini-map labels', () => {
+  const at = (left: number, top: number, width: number, current = false) => ({ left, top, width, height: 16, dot: top - 6, current });
+  const overlapping = (labels: ReturnType<typeof at>[], shifts: number[]) =>
+    labels.flatMap((a, i) =>
+      labels.slice(i + 1).flatMap((b, k) => {
+        const j = i + k + 1;
+        const x = a.left < b.left + b.width && b.left < a.left + a.width, y = a.top + shifts[i]! < b.top + shifts[j]! + b.height && b.top + shifts[j]! < a.top + shifts[i]! + a.height;
+        return x && y ? [[i, j]] : [];
+      }),
+    );
+  const away = { x: -500, y: -500, r: 6 };
+
+  it('leaves labels that already fit where they are', () => {
+    expect(labelShifts([at(0, 20, 60), at(0, 80, 60), at(120, 20, 60)], away, 200)).toEqual([0, 0, 0]);
+  });
+  it('moves River ghat out from under the wider "Ping ground (current)", and not the other way round', () => {
+    const labels = [at(180, 116, 66), at(126, 105, 138, true)];
+    const shifts = labelShifts(labels, away, 215);
+    expect(shifts[1]).toBe(0);
+    expect(shifts[0]).not.toBe(0);
+    expect(overlapping(labels, shifts)).toEqual([]);
+  });
+  it('separates a pile of labels, wherever the visitor’s arrow is', () => {
+    const labels = [at(100, 90, 90), at(120, 96, 90), at(90, 101, 90, true), at(140, 108, 70)];
+    for (const arrow of [away, { x: 140, y: 100, r: 7 }, { x: 150, y: 130, r: 7 }]) expect(overlapping(labels, labelShifts(labels, arrow, 260))).toEqual([]);
   });
 });

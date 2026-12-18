@@ -235,9 +235,14 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
       <SongCard />
       {playing ? (
         <div className="w2-chapter-controls">
-          <button type="button" className="btn hud-btn" onClick={() => (session.director.skip(), void audio.narrate(''))}>
-            Skip
-          </button>
+          <div className="w2-chapter-skip">
+            <button type="button" className="btn hud-btn" onClick={() => session.director.advance()}>
+              Next
+            </button>
+            <button type="button" className="btn hud-btn" onClick={() => (session.director.skip(), void audio.narrate(''))}>
+              Skip
+            </button>
+          </div>
           <SoundButton />
         </div>
       ) : riding ? null : (

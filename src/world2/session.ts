@@ -158,7 +158,14 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
   }
 
   async function say(speaker: string, text: string, clip: string | undefined, film: boolean, signal: AbortSignal) {
-    const spoken = Promise.all([clip ? audio.narrate(clip) : undefined, wait(readingMs(text), signal)]);
+    // The recording sets the pace. With no sound (muted, or no clip) the line stays up for a fast reading time instead.
+    const played = async () => {
+      const t0 = performance.now();
+      if (clip) await audio.narrate(clip);
+      if (!clip || performance.now() - t0 < 400) await wait(readingMs(text), signal);
+    };
+    const spoken = played();
+    spoken.catch(() => {});
     const stopped = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
     stopped.catch(() => {});
     if (film || speaker !== 'robot') {
@@ -167,6 +174,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
         await Promise.race([spoken, stopped]);
       } finally {
         captionStore.getState().clear(id);
+        if (signal.aborted && clip) void audio.narrate('');
       }
       return;
     }
@@ -178,6 +186,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     try {
       await Promise.race([spoken, stopped]);
     } finally {
+      if (signal.aborted && clip) void audio.narrate('');
       if (signal.aborted && bubbleStore.getState().reply?.id === id) bubbleStore.getState().clear();
       bubbleStore.getState().patch(id, { quiet: true });
       void robotCue({ do: 'state', state: 'idle' });
@@ -270,6 +279,20 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     if (to.board) openBoard(to.board);
   }
 
+  /** At the end of a walk the view faces the last bit of path. This brings it round to what the visitor came to see. */
+  async function turnTo(focus: Vec3, signal: AbortSignal) {
+    const v = rt.visitor;
+    const view = facing([v.x, v.y, v.z], focus);
+    const yaw = v.yaw, pitch = v.pitch, turn = nearestAngle(yaw, view.yaw) - yaw;
+    const steps = rt.reduced ? 1 : 24;
+    for (let i = 1; i <= steps; i++) {
+      if (!rt.reduced) await wait(25, signal);
+      const t = i / steps, k = t * t * (3 - 2 * t);
+      v.yaw = yaw + turn * k;
+      v.pitch = pitch + (view.pitch - pitch) * k;
+    }
+  }
+
   /** "Walk me there": the whole way on foot, with the robot leading where it can. */
   async function walkMe(to: Place) {
     if (director.playing) return;
@@ -279,6 +302,8 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     const anchor = to.board ? rt.layout.anchors.find((a) => a.id === to.board!.anchor) : undefined;
     try {
       await travel(anchor?.position ?? to.stand, anchor ? 4 : 0, signal, Infinity);
+      // Only if the walk got there: one the visitor cut short leaves their view alone.
+      if (to.area === 'ping_ground' && Math.hypot(to.stand[0] - rt.visitor.x, to.stand[2] - rt.visitor.z) < 1) await turnTo(to.focus, signal);
     } catch {
       return; // the visitor took the controls
     }

@@ -46,9 +46,14 @@ export function dressSurfaces(town: Object3D): void {
       m,
       'w2-cobble',
       [
-        ['#include <map_fragment>', 'vec3 stoneTex = texture2D(cobble, vAt.xz / 2.1).rgb;\ndiffuseColor.rgb *= stoneTex * (0.82 + 0.36 * n2(vAt.xz * 0.35));'],
+        // The terrace walls use this material too. Laid by x and z alone, a vertical face would be one column of texels
+        // smeared down it, so a steep face takes the stones from the side instead.
+        [
+          '#include <map_fragment>',
+          'vec3 facet = normalize(cross(dFdx(vAt), dFdy(vAt)));\nfloat wall = smoothstep(0.75, 0.5, abs(facet.y));\nvec2 across = mix(vAt.xz, vec2(abs(facet.x) > abs(facet.z) ? vAt.z : vAt.x, vAt.y), wall);\nvec3 stoneTex = texture2D(cobble, across / 2.1).rgb;\ndiffuseColor.rgb *= stoneTex * (0.82 + 0.36 * n2(across * 0.35));',
+        ],
         // The path lies flat, so its relief can be added straight in world x and z.
-        ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 bump = (texture2D(relief, vAt.xz / 2.1).xy * 2.0 - 1.0) * reliefStrength;\nnormal = normalize(normal + (viewMatrix * vec4(bump.x, 0.0, -bump.y, 0.0)).xyz);'],
+        ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 bump = (texture2D(relief, vAt.xz / 2.1).xy * 2.0 - 1.0) * reliefStrength * (1.0 - wall);\nnormal = normalize(normal + (viewMatrix * vec4(bump.x, 0.0, -bump.y, 0.0)).xyz);'],
       ],
       { cobble: { value: cobble }, relief, reliefStrength },
     );

@@ -54,8 +54,7 @@ export const FIXED_LINES: Record<string, string> = {
   private: PRIVATE,
   tired: TIRED,
   unknown: UNKNOWN,
-  // TODO(audio): the ping's line has no recording yet, so it is text only and stays out of this table.
-  ...Object.fromEntries(GO_PLACES.filter((p) => p !== 'ping').map((p) => [clipId('go', p), GO[p].reply])),
+  ...Object.fromEntries(GO_PLACES.map((p) => [clipId('go', p), GO[p].reply])),
   ...Object.fromEntries(Object.entries(LANDMARKS).map(([id, text]) => [clipId('look', id), text])),
 };
 
