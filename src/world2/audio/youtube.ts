@@ -83,11 +83,12 @@ let ready = false;
 function apply() {
   if (!player || !ready) return;
   try {
-    const { muted } = songCard.getState();
+    const { muted, collapsed } = songCard.getState();
     if (muted) player.mute();
     else player.unMute();
     player.setVolume(Math.round(want.volume));
-    if (want.play && !muted) player.playVideo();
+    // YouTube's rule: never play while the player is smaller than 200x200, so a folded card is paused.
+    if (want.play && !muted && !collapsed) player.playVideo();
     else player.pauseVideo();
   } catch {
     /* the player is going away */
@@ -204,6 +205,12 @@ export function pauseSong(hidden: boolean): void {
 
 export function muteSong(muted: boolean): void {
   songCard.setState({ muted });
+  apply();
+}
+
+/** The fold button (phone): folding pauses the song, unfolding resumes it. */
+export function foldSong(collapsed: boolean): void {
+  songCard.setState({ collapsed });
   apply();
 }
 

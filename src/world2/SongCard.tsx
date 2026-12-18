@@ -33,7 +33,7 @@ export function SongCard() {
             className="w2-song-btn w2-song-fold"
             aria-pressed={collapsed}
             aria-label={collapsed ? "Expand the player" : "Shrink the player"}
-            onClick={() => songCard.setState({ collapsed: !collapsed })}
+            onClick={() => foldSong(!collapsed)}
           >
             {collapsed ? "▴" : "▾"}
           </button>
