@@ -268,6 +268,7 @@ const WORLD2_FIXTURE = {
     anchors: [
       { id: 'trigger_c1', kind: 'trigger', position: [0, 0, 0], yaw: 0, radius: 4 },
       { id: 'ping', kind: 'landmark', position: [0, 0, -48], yaw: 0 },
+      { id: 'chautara_tree', kind: 'landmark', position: [8, 0, -4], yaw: 0 },
     ],
     paths: [{ id: 'main', points: [[0, 0, 26], [0, 0, 14], [0, 0, 0]] }],
   },
@@ -335,6 +336,10 @@ async function checkWorld2({ send, evaluate, vp }) {
 
   await evaluate("localStorage.removeItem('fa:world2:hint')"); // each viewport is a first visit
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__w2Fixture = ${JSON.stringify(WORLD2_FIXTURE)}` });
+  // A stand-in YouTube player, so the card is tested without the network: a real 200 px frame in the real slot.
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.YT = { Player: class { constructor(el, o) { const f = document.createElement('iframe'); f.title = 'stand-in'; f.style.cssText = 'width:100%;height:100%;border:0'; el.replaceWith(f); setTimeout(() => o.events.onReady(), 50); } playVideo() {} pauseVideo() {} setVolume() {} mute() {} unMute() {} destroy() {} } }`,
+  });
   await send('Page.navigate', { url: 'about:blank' });
   await sleep(500);
   await send('Page.navigate', { url });
@@ -563,6 +568,23 @@ async function checkWorld2({ send, evaluate, vp }) {
         report(await soon(`document.querySelector(".w2-hud")?.dataset.riding === 'false' && !!document.querySelector('[data-stage]')`, 3000), 'Esc gets off and does not leave the village');
       }
     }
+  }
+
+  // The captain's song: the card appears only near the pipal, and its buttons are real.
+  report(await evaluate(`!document.querySelector('.w2-song') && !document.querySelector('iframe[src*="youtube"]')`), 'no song card or YouTube frame away from the chautara');
+  await evaluate('Object.assign(window.__w2.visitor, { x: 2, z: -4, yaw: 0 })');
+  const nearPipal = await soon(`!!document.querySelector('.w2-song')`, 8000);
+  if (report(nearPipal, 'walking up to the pipal shows the Now playing card')) {
+    if (await evaluate(`document.querySelector('.w2-hud')?.dataset.letterbox === 'true'`)) {
+      await tap('Skip');
+      await soon(letterbox(false), 3000);
+    }
+    report(await evaluate(`/Simali Chaya Ma - Jeevan Sharma, via YouTube/.test(document.querySelector('.w2-song')?.textContent ?? '')`), 'the card credits the song');
+    report(await evaluate(`document.querySelector('.w2-song-player').getBoundingClientRect().height >= 200`), 'and the player is at least 200 px tall');
+    await tap('Mute');
+    report(await soon(`[...document.querySelectorAll('.w2-song button')].some((b) => b.textContent.trim() === 'Unmute')`, 2000), 'Mute works');
+    await tap('Close');
+    report(await soon(`!document.querySelector('.w2-song')`, 2000), 'Close takes the card away');
   }
 
   await tap('Exit world');

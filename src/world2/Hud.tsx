@@ -4,6 +4,7 @@ import { useCaption } from '../stores/captionStore.ts';
 import { useBubble } from '../features/bubble/bubbleStore.ts';
 import { audio } from './audio/index.ts';
 import { Icon } from './Icon.tsx';
+import { SongCard } from './SongCard.tsx';
 import { ControlsHint, GoBar, GoList, MiniMap, WIDE, useMedia } from './Navigate.tsx';
 import type { BoardContent, Chapter } from './contracts.ts';
 import { ui, useUi, type Runtime } from './runtime.ts';
@@ -231,6 +232,7 @@ export function Hud({ rt, session, chapters, boards, tier }: { rt: Runtime; sess
         {playing ? `Chapter ${playing.chapter.n}: ${playing.chapter.title}` : ''}
       </p>
       <Subtitle />
+      <SongCard />
       {playing ? (
         <div className="w2-chapter-controls">
           <button type="button" className="btn hud-btn" onClick={() => (session.director.skip(), void audio.narrate(''))}>

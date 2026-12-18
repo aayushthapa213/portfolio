@@ -6,6 +6,7 @@
 import { robotStore } from '../../stores/robotStore.ts';
 import type { AreaId, ScoreCue, WorldAudio } from '../contracts.ts';
 import { buildVoiceChain } from './voiceChain.ts';
+import { pauseSong, songCard, songNearYoutube } from './youtube.ts';
 
 /** The same key as the header's sound switch, so one mute covers the site. */
 const STORAGE_KEY = 'fa-sound';
@@ -106,7 +107,10 @@ function scoreLevel(): number {
 function syncSong() {
   const g = graph;
   if (!g) return;
-  const level = muted || !musicOn ? 0 : songAmount * (ducked ? SONG.ducked : SONG.level);
+  const silent = muted || !musicOn;
+  // The captain's song plays through YouTube's embed; our own loop only covers for it when the embed fails.
+  const viaYoutube = songNearYoutube(songAmount, !silent, ducked);
+  const level = silent || viaYoutube ? 0 : songAmount * (ducked ? SONG.ducked : SONG.level);
   if (!song) {
     if (!level) return;
     const out = g.ctx.createGain();
@@ -236,6 +240,7 @@ function sync() {
 
 function onVisibility() {
   if (!graph) return;
+  pauseSong(document.hidden);
   if (document.hidden) void graph.ctx.suspend();
   else void graph.ctx.resume();
 }
@@ -308,6 +313,8 @@ export const audio: WorldAudio = {
     if (!graph) {
       graph = build(new AudioContext());
       document.addEventListener('visibilitychange', onVisibility);
+      // The embed failing (or being blocked) hands the song to our own loop.
+      songCard.subscribe((now, before) => now.status !== before.status && syncSong());
     }
     if (graph.ctx.state === 'suspended' && !document.hidden) void graph.ctx.resume();
     sync();
