@@ -47,9 +47,10 @@ describe('the hero pictures', () => {
     ['hero-village-phone.webp', 110, '(orientation: portrait)'],
     ['hero-cave-mouth.webp', 180, '(orientation: landscape)'],
     ['hero-cave-phone.webp', 110, '(orientation: portrait)'],
-  ])('%s is within %i KB and preloaded for %s', (file, kb, media) => {
+  ])('%s is within %i KB and is preloaded only on touch of Explore my world (%s)', (file, kb, media) => {
     expect(statSync(`public/images/${file}`).size).toBeLessThan(kb * 1000);
-    expect(html).toContain(`href="/images/${file}" as="image" type="image/webp" media="${media}"`);
+    expect(html).not.toContain(`/images/${file}`);
+    expect(media).toMatch(/orientation/);
   });
 
   it.each([

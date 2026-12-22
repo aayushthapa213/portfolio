@@ -1,24 +1,24 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const html = readFileSync('index.html', 'utf8').replace(/\r\n/g, '\n');
 
-describe('the inline loader', () => {
-  it('is allowed by the deployed Content-Security-Policy: its hash is in _headers', () => {
-    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
-    expect(inline).toHaveLength(1);
-    const hash = createHash('sha256').update(inline[0]!).digest('base64');
-    expect(readFileSync('public/_headers', 'utf8')).toContain(`'sha256-${hash}'`);
+describe('the first paint', () => {
+  it('has no inline script, so the Content-Security-Policy needs no script hash', () => {
+    expect(html.match(/<script>/g) ?? []).toHaveLength(0);
+    expect(readFileSync('public/_headers', 'utf8')).not.toMatch(/script-src[^\n]*sha256-/);
   });
 
-  it('adds less than 40 KB before the hero', () => {
-    const parts = [/<style>[\s\S]*?<\/style>/, /<script>[\s\S]*?<\/script>/, /<div id="boot"[\s\S]*?<\/i>\s*<\/div>/].map((re) => html.match(re)![0]);
-    expect(Buffer.byteLength(parts.join(''))).toBeLessThan(40_000);
+  it('no longer holds a boot loader or the heavy hero preloads (they load when Explore my world is touched)', () => {
+    expect(html).not.toContain('id="boot"');
+    expect(html).not.toMatch(/rel="preload"[^>]*hero-/);
+    expect(html).not.toMatch(/rel="preload"[^>]*Fraunces/i);
   });
 
-  it('only shows with JavaScript, over the real content', () => {
-    expect(html).toContain('#boot { display: none; }');
+  it('keeps the real content under #root and says the new title line', () => {
     expect(html).toContain('<h1>Aayush Thapa</h1>');
+    expect(html).toContain('Full-stack developer building AI-powered apps');
+    expect(html).not.toContain('final-semester');
+    expect(html).not.toMatch(/AI engineer/i);
   });
 });

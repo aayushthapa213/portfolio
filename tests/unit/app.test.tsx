@@ -24,8 +24,8 @@ const go = (hash: string) => {
 
 describe('shell', () => {
   it('shows the name and the five fast-lane destinations', () => {
-    render(<App />);
-    expect(h1s().map((h) => h.textContent)).toEqual(['Aayush Thapa']);
+    go('#projects');
+    expect(h1s().map((h) => h.textContent)).toEqual(['My projects']);
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Projects', '#projects'],
@@ -34,12 +34,22 @@ describe('shell', () => {
       ['Contact', '#contact'],
       ['Résumé', '#resume'],
     ]);
-    expect(screen.getAllByRole('link', { name: 'Enter 3D world' })[0]!.getAttribute('href')).toBe('#chapters');
+    });
+
+  it('home is the interview: one h1, the short header and a quiet Explore my world link to #journey', () => {
+    go('#');
+    expect(h1s().map((h) => h.textContent)).toEqual(["Hi, I'm Aayush. Ask me anything."]);
+    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
+    expect(links.map((a) => a.textContent)).toEqual(['Projects', 'Résumé', 'Contact']);
+    const world = screen.getByRole('link', { name: 'Explore my world' });
+    expect(world.getAttribute('href')).toBe('#journey');
+    expect(world.hasAttribute('data-enter-world')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Talk to me' })).toBeNull();
   });
 
   it('keeps a labelled sound toggle in the header, off by default', () => {
-    render(<App />);
-    const toggle = screen.getByRole('button', { name: /^Audio/ });
+    go('#projects');
+    const toggle = screen.getByRole('button', { name: /^Sound/ });
     expect(toggle.getAttribute('aria-pressed')).not.toBe('true');
   });
 
@@ -99,7 +109,7 @@ describe('shell', () => {
 
   it('closes the mobile menu on Esc and returns focus to its button', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    go('#projects');
     const button = screen.getByRole('button', { name: 'Menu' });
     await user.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');

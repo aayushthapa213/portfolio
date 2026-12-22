@@ -29,6 +29,8 @@ export function answerOffline(message: string): OfflineAnswer {
   if (has(t, ATTACK)) return { text: "I can only talk about my work, skills and studies. Ask me about those and I'll gladly answer." };
   if (has(t, PERSONAL)) return { text: "I'd rather keep that private. I'm happy to talk about my work, my skills or my studies." };
   if (has(t, /\b(are you (an )?(ai|bot|real|human)|real aayush|who are you)\b/)) return { text: "I'm an AI version of Aayush. I answer from what he has approved, and I show his real projects.", show: { topic: 'about' } };
+  if (has(t, /looking for (work|a job)|open to work|available|hiring|what role|which role|job|internship/)) return { text: 'Yes. I want work in AI engineering or development, and I am open to roles in both.' };
+  if (has(t, /still (studying|a student)|final semester|graduat/)) return { text: 'Yes, I am in my final semester of BCA in Kathmandu.' };
   const slug = SLUGS.find(([re]) => re.test(t))?.[1];
   if (slug) return { text: 'Here it is.', show: { topic: 'projects', slug } };
   if (has(t, /project|built|build|portfolio|work(ed)? on|apps?\b|made|demo/)) return { text: topicLine('projects'), show: { topic: 'projects' } };

@@ -92,9 +92,11 @@ export function Interview() {
       <a className="iv-world" href="#journey" data-enter-world data-cursor="Open" onClick={enterWorld} onPointerEnter={preloadWorldImages} onFocus={preloadWorldImages} onTouchStart={preloadWorldImages}>
         Explore my world
       </a>
-      <div className="iv-sr" role="status" aria-live="polite">
-        {live}
-      </div>
+      {!suspended && (
+        <div className="iv-sr" role="status" aria-live="polite">
+          {live}
+        </div>
+      )}
       <div className="iv-cur" ref={engine.cursor} aria-hidden="true">
         <i className="iv-cur-dot" />
         <b className="iv-cur-ring">

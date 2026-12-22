@@ -2,9 +2,11 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '../../src/app/App.tsx';
+import { ChatHost } from '../../src/features/chat/index.ts';
+import { SoundProvider } from '../../src/features/sound/index.ts';
+import { SiteHeader } from '../../src/components/navigation/SiteHeader.tsx';
 import { heroKicker, introLines } from '../../src/data/companion.ts';
-import { OPEN_CHAT } from '../../src/features/landing/Landing.tsx';
+import { Landing, OPEN_CHAT } from '../../src/features/landing/Landing.tsx';
 import { landingStore } from '../../src/features/landing/landingStore.ts';
 import { MALE_VOICES, pickMaleVoice, resolveNarrator } from '../../src/features/landing/speech.ts';
 import { robotStore } from '../../src/stores/robotStore.ts';
@@ -38,6 +40,19 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+/** The old robot landing is no longer the home page; it is still in the repo, so it is tested on its own. */
+function App() {
+  return (
+    <SoundProvider>
+      <SiteHeader route={{ view: 'projects' } as never} />
+      <main>
+        <Landing Live={() => null} />
+      </main>
+      <ChatHost place="home" />
+    </SoundProvider>
+  );
+}
 
 describe('hero landing', () => {
   it('is one screen: the name, the line, the robot\'s kicker, Explore, Talk to me, and no stacked sections', () => {
