@@ -1,5 +1,5 @@
 import { reducedMotion } from './env.ts';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { createCursor } from './cursor.ts';
 import { grainTile } from './dust.ts';
 import type { FaceHandle } from './face/dotFace.ts';
@@ -7,7 +7,7 @@ import { loadPoints } from './face/points.ts';
 import type { Session, SessionState } from './session.ts';
 
 /** Everything that runs per frame or owns a GPU or audio resource. All of it is torn down when `live` goes false. */
-export function useEngine(root: RefObject<HTMLDivElement | null>, session: Session | null, state: SessionState, live: boolean, intro: boolean) {
+export function useEngine(session: Session | null, state: SessionState, live: boolean, intro: boolean) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
@@ -17,6 +17,8 @@ export function useEngine(root: RefObject<HTMLDivElement | null>, session: Sessi
   const phase = useRef(state.phase);
   const revealed = useRef(state.revealed);
   phase.current = state.phase;
+  const staged = useRef(false);
+  staged.current = state.stage !== null;
   revealed.current = state.revealed;
   const grain = useMemo(() => (typeof document === 'undefined' ? '' : grainTile()), []);
 
@@ -65,7 +67,9 @@ export function useEngine(root: RefObject<HTMLDivElement | null>, session: Sessi
       else if (p === 'speaking') v = voice > 0.02 ? voice : 0.2 + 0.5 * kick;
       else if (p === 'thinking' || p === 'asking') v = 0.14 + 0.1 * Math.sin(now / 140);
       face.current?.setMouth(p === 'speaking' ? Math.min(1, v * 1.3) : 0);
-      face.current?.setRipple(p === 'listening' ? v * 0.9 : 0);
+      face.current?.setRipple(p === 'listening' ? v * 0.07 : 0);
+      // Front while he listens; towards the stage when one is open (below on a phone, to the right on desktop).
+      face.current?.lookAt(p === 'listening' ? [0, 0] : staged.current ? (innerWidth < 900 ? [0.25, 0.8] : [0.8, 0.1]) : null);
       if (p !== lastPhase) {
         if (p === 'thinking') face.current?.swirl(600);
         lastPhase = p;
@@ -73,9 +77,9 @@ export function useEngine(root: RefObject<HTMLDivElement | null>, session: Sessi
       // One light, on the talk control only: it follows the mic, circles while he thinks, follows his voice.
       level += (Math.min(1, v * 1.25) - level) * 0.25;
       const el = light.current;
-      if (el) {
+      if (el && p !== 'idle') {
         el.style.setProperty('--lv', level.toFixed(3));
-        el.style.setProperty('--lang', p === 'thinking' ? `${((now / 1800) % 1) * 360}deg` : '0deg');
+        el.style.setProperty('--lang', `${((now / 1800) % 1) * 360}deg`);
       }
       raf = requestAnimationFrame(tick);
     };
@@ -88,6 +92,5 @@ export function useEngine(root: RefObject<HTMLDivElement | null>, session: Sessi
     return createCursor(cursor.current, reducedMotion(), (x, y) => face.current?.overFace(x, y) ?? false);
   }, [live]);
 
-  void root;
   return { canvas, box, cursor, light, grain };
 }

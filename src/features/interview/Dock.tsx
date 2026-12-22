@@ -1,32 +1,32 @@
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { TOPICS } from './facts.ts';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
+import { PRIVACY, TOPICS } from './facts.ts';
+import { Icon } from './Icons.tsx';
 import type { Session, SessionState } from './session.ts';
-
-const LABEL = { asking: 'Allow mic', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking' } as const;
 
 interface Props {
   session: Session | null;
   state: SessionState;
   light: MutableRefObject<HTMLElement | null>;
-  privacy: string;
-  voiceTotal: number;
 }
 
-/** Status bar or topic keys, the talk button, and the quiet text field that grows when used. */
-export function Dock({ session, state, light, privacy, voiceTotal }: Props) {
+/** What the talk button shows and does in each state. */
+function talkFace({ phase, on }: SessionState): { icon: 'mic' | 'stop' | 'dots'; word: string; label: string } {
+  if (phase === 'listening' || phase === 'asking') return { icon: 'stop', word: 'Stop', label: 'Stop listening' };
+  if (phase === 'thinking') return { icon: 'dots', word: 'Thinking', label: 'Thinking. Press to stop' };
+  if (phase === 'speaking') return on ? { icon: 'mic', word: 'Cut in', label: 'Cut in and talk' } : { icon: 'stop', word: 'Stop', label: 'Stop speaking' };
+  return { icon: 'mic', word: 'Talk', label: 'Talk to Aayush' };
+}
+
+/** The controls: the talk button first, the text field beside it, and the four topic keys, always all four. */
+export function Dock({ session, state, light }: Props) {
   const input = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [used, setUsed] = useState(() => sessionStorage.getItem('iv:used') === '1');
-  const busy = state.phase !== 'idle';
-  const label = busy ? LABEL[state.phase as keyof typeof LABEL] : null;
+  const face = talkFace(state);
 
-  // A notice that points at the text field opens it and focuses it.
+  // A notice that points at the text field focuses it.
   useEffect(() => {
-    if (state.focusField > 0) {
-      setOpen(true);
-      input.current?.focus({ preventScroll: true });
-    }
+    if (state.focusField > 0) input.current?.focus({ preventScroll: true });
   }, [state.focusField]);
 
   const talk = () => {
@@ -36,94 +36,99 @@ export function Dock({ session, state, light, privacy, voiceTotal }: Props) {
     }
     session?.toggleMic();
   };
-  const submit = (e: React.FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     const v = text.trim();
     if (!v || !session) return;
     setText('');
-    setOpen(false);
     input.current?.blur();
     void session.submit(v);
   };
   const left = state.spokenLeft;
-  const showLeft = (state.on || busy) && left !== null && state.voice !== false;
-  const active = state.stage ? state.stage.kind : null;
 
   return (
     <footer className="iv-dock">
-      <div className="iv-slot">
-        {label ? (
-          <div className="iv-sbar" data-phase={state.phase}>
-            <span className="pulse" aria-hidden="true" />
-            <span className="sl">{label}</span>
-            <button type="button" className="stop" data-cursor="End" onClick={() => session?.end()} aria-label="End conversation">
-              End
-            </button>
-          </div>
-        ) : (
-          <div className="iv-chips" role="group" aria-label="Topics">
-            {TOPICS.map((t, i) => (
-              <button key={t.topic} type="button" className="iv-chip" data-cursor="Ask" aria-pressed={active === t.topic ? true : undefined} onClick={() => void session?.showTopic(t.topic)}>
-                <b>{String(i + 1).padStart(2, '0')}</b>
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <p className="iv-left" aria-hidden={!showLeft} data-on={showLeft || undefined}>
-        {showLeft ? `${left} of ${voiceTotal} voice question${left === 1 ? '' : 's'} left` : ''}
-      </p>
-      <div className="iv-micwrap" ref={(el) => void (light.current = el)}>
-        <button type="button" className="iv-mic" data-cursor={state.on ? 'End' : 'Talk'} aria-pressed={state.on} aria-label={state.on ? 'End conversation' : 'Talk to Aayush'} onClick={talk}>
-          <svg className="i-mic" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor" />
-            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <svg className="i-stop" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-            <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
-          </svg>
+      {state.on && (
+        <div className="iv-session">
+          {left !== null && state.voice !== false && <p className="iv-left">{`${left} voice question${left === 1 ? '' : 's'} left`}</p>}
+          <button type="button" className="iv-textbtn" onClick={() => session?.stop()}>
+            End session
+          </button>
+        </div>
+      )}
+      <div className="iv-row">
+        <button type="button" className="iv-mic" ref={(el) => void (light.current = el)} data-icon={face.icon} aria-label={face.label} onClick={talk}>
+          {face.icon === 'mic' && <Icon name="mic" />}
+          {face.icon === 'stop' && <i className="iv-stop" aria-hidden="true" />}
+          {face.icon === 'dots' && (
+            <i className="iv-dots" aria-hidden="true">
+              <b />
+              <b />
+              <b />
+            </i>
+          )}
+          <span>{face.word}</span>
         </button>
-        <span className="iv-taphint" aria-hidden="true">
-          <i />
-          Tap to talk
-        </span>
+        <form className="iv-ask" onSubmit={submit} autoComplete="off">
+          <label className="iv-sr" htmlFor="iv-input">
+            Type a question for Aayush
+          </label>
+          <input
+            id="iv-input"
+            ref={input}
+            type="text"
+            value={text}
+            placeholder="Or type a question"
+            enterKeyHint="send"
+            maxLength={280}
+            onChange={(e) => {
+              setText(e.target.value);
+              session?.cut();
+            }}
+            onFocus={() => session?.cut()}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setText('');
+                input.current?.blur();
+              }
+            }}
+          />
+          <button type="submit" className="send" aria-label="Send question" data-ready={text.trim() ? true : undefined} disabled={!text.trim()}>
+            <Icon name="send" />
+          </button>
+        </form>
       </div>
-      {!used && !busy && <p className="iv-privacy">{privacy}</p>}
-      <form className={`iv-ask ${open || text ? 'open' : ''}`} onSubmit={submit} autoComplete="off">
-        <label className="iv-sr" htmlFor="iv-input">
-          Type a question for Aayush
-        </label>
-        <input
-          id="iv-input"
-          ref={input}
-          type="text"
-          value={text}
-          placeholder="or type a question"
-          enterKeyHint="send"
-          maxLength={280}
-          onChange={(e) => {
-            setText(e.target.value);
-            session?.cut();
-          }}
-          onFocus={() => {
-            setOpen(true);
-            session?.cut();
-          }}
-          onBlur={() => setOpen(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              setText('');
-              input.current?.blur();
-            }
-          }}
-        />
-        <button type="submit" className="send" aria-label="Send question" data-cursor="Send" disabled={!text.trim()}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      </form>
+      {!used && state.phase === 'idle' && !state.stage && <p className="iv-privacy">{PRIVACY}</p>}
+      <TopicKeys session={session} topic={state.topic} />
     </footer>
+  );
+}
+
+function TopicKeys({ session, topic }: { session: Session | null; topic: SessionState['topic'] }) {
+  const row = useRef<HTMLDivElement>(null);
+  // The marker slides under the active key; it is measured, so it fits the word at any size.
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const place = () => {
+      const key = el.querySelector<HTMLElement>('[aria-pressed="true"] span');
+      el.toggleAttribute('data-marked', key !== null);
+      if (!key) return;
+      el.style.setProperty('--mx', `${key.getBoundingClientRect().left - el.getBoundingClientRect().left}px`);
+      el.style.setProperty('--mw', String(key.offsetWidth));
+    };
+    place();
+    addEventListener('resize', place);
+    return () => removeEventListener('resize', place);
+  }, [topic]);
+  return (
+    <div ref={row} className="iv-keys" role="group" aria-label="Topics">
+      {TOPICS.map((t) => (
+        <button key={t.topic} type="button" className="iv-key" aria-pressed={topic === t.topic} onClick={() => void session?.showTopic(t.topic)}>
+          <span>{t.label}</span>
+        </button>
+      ))}
+      <i className="iv-marker" aria-hidden="true" />
+    </div>
   );
 }

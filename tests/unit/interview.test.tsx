@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readEvents } from '../../src/features/interview/client.ts';
+import { InterviewHeader } from '../../src/features/interview/InterviewHeader.tsx';
 import { Interview } from '../../src/features/interview/Interview.tsx';
 import { contactInfo, milestones, skillGroups, stageProjects, TITLE, ROLE } from '../../src/features/interview/facts.ts';
 import { setSuspended } from '../../src/features/interview/lifecycle.ts';
+import { ALL, createSession, type Deps } from '../../src/features/interview/session.ts';
 import { answerOffline, mockAsk } from '../../src/features/interview/offline.ts';
 
 afterEach(() => {
@@ -61,9 +63,13 @@ describe('the offline brain and the stream reader', () => {
 });
 
 describe('the landing page', () => {
+  it('keeps "AI version of Aayush" in the header, its one fixed place', () => {
+    render(<InterviewHeader />);
+    expect(within(screen.getByRole('banner')).getByText('AI version of Aayush')).toBeTruthy();
+  });
+
   it('shows the label, title, role, topic keys, text field and a quiet world link before anything loads', () => {
     render(<Interview />);
-    expect(screen.getByText('AI version of Aayush')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe("Hi, I'm Aayush. Ask me anything.");
     for (const k of ['Projects', 'Skills', 'Journey', 'About me']) expect(screen.getByRole('button', { name: new RegExp(k) })).toBeTruthy();
     expect(screen.getByRole('textbox', { name: /Type a question/ })).toBeTruthy();
@@ -105,5 +111,80 @@ describe('covering the landing', () => {
     expect(raf).not.toHaveBeenCalled();
     expect(document.querySelector('.iv-sr[role="status"]')).toBeNull();
     expect(document.querySelector('[data-stage]')).toBeNull();
+  });
+});
+
+/** The state machine on its own, with stand-ins for the network, the microphone and the voice. */
+function machine(over: Partial<Deps> = {}, left = 5) {
+  let heard: Parameters<Deps['listener']['start']>[0] | null = null;
+  const deps: Deps = {
+    ask: vi.fn(async (_req, on) => {
+      on({ t: 'text', v: 'Hello there.' });
+      on({ t: 'done', source: 'answer', quota: { spokenLeft: left - 1, voice: true } });
+      return { offline: false };
+    }),
+    quota: async () => ({ spokenLeft: left, voice: true }),
+    tts: vi.fn(async () => ({ ok: false as const, why: 'voice-unavailable' as const })),
+    clip: async () => null,
+    listener: { start: (h) => void (heard = h), stop: () => {}, level: () => 0 },
+    speaker: { unlock: () => {}, play: async () => null, stop: () => {}, level: () => 0, destroy: () => {} },
+    canListen: () => true,
+    reduced: true,
+    storage: sessionStorage,
+    ...over,
+  };
+  const session = createSession(deps);
+  return { session, deps, say: (t: string) => heard?.onEnd(t), problem: (p: 'blocked' | 'unsupported') => heard?.onProblem(p as never), start: () => heard?.onStart(), s: () => session.store.getState() };
+}
+
+describe('the conversation', () => {
+  it('counts voice questions only in a voice session, and ends the last one with the text field in focus', async () => {
+    const m = machine({}, 1);
+    await m.session.init();
+    expect(m.s().on).toBe(false);
+    m.session.toggleMic();
+    m.start();
+    expect(m.s()).toMatchObject({ on: true, phase: 'listening' });
+    m.say('what do you do');
+    await vi.waitFor(() => expect(m.s().notice).toBe('limit'));
+    expect(m.s()).toMatchObject({ on: false, phase: 'idle', focusField: 1 });
+  });
+
+  it('a blocked microphone says so and points at the text field', () => {
+    const m = machine();
+    m.session.toggleMic();
+    m.problem('blocked');
+    expect(m.s()).toMatchObject({ notice: 'mic-blocked', on: false, focusField: 1 });
+  });
+
+  it('the talk button stops him, keeps the stage, and lights the whole timeline', () => {
+    const m = machine();
+    void m.session.showTopic('journey');
+    expect(m.s()).toMatchObject({ phase: 'speaking', topic: 'journey', stage: { kind: 'journey', step: 0 } });
+    m.session.toggleMic();
+    expect(m.s()).toMatchObject({ phase: 'idle', stage: { kind: 'journey', step: ALL } });
+  });
+
+  it('goes from one topic to another without closing the stage', () => {
+    const m = machine();
+    void m.session.showTopic('projects');
+    void m.session.showTopic('skills');
+    expect(m.s()).toMatchObject({ topic: 'skills', stage: { kind: 'skills' } });
+  });
+});
+
+describe('the controls', () => {
+  it('the talk button always shows an icon, and all four topic keys stay when a stage is open', async () => {
+    render(<Interview />);
+    const user = userEvent.setup();
+    expect(screen.getByRole('button', { name: 'Talk to Aayush' }).querySelector('svg')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Journey' }));
+    await screen.findByRole('region', { name: 'Timeline' });
+    expect(screen.getByRole('button', { name: 'Stop speaking' }).querySelector('.iv-stop')).toBeTruthy();
+    for (const k of ['Projects', 'Skills', 'Journey', 'About me']) expect(screen.getByRole('button', { name: k })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Journey' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText(/voice questions? left/)).toBeNull();
+    // the whole road is there from the start
+    expect(document.querySelectorAll('.iv-journey li')).toHaveLength(milestones().length);
   });
 });

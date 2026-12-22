@@ -8,7 +8,7 @@ import { reducedMotion } from './env.ts';
 import { createStore } from 'zustand/vanilla';
 import { type AskEvent, type AskRequest, type ProjectSlug, type Quota, type Show, type Topic } from './contract.ts';
 import * as client from './client.ts';
-import { milestones, STAGE_SLUGS, stageProjects, topicLine } from './facts.ts';
+import { milestones, skillGroups, STAGE_SLUGS, stageProjects, topicLine } from './facts.ts';
 import { canListen as canListenNow, createListener, type Listener } from './listener.ts';
 import { createSpeaker, type Speaker } from './speaker.ts';
 import { fallbackQuota } from './client.ts';
@@ -16,7 +16,7 @@ import { fallbackQuota } from './client.ts';
 export type Phase = 'idle' | 'asking' | 'listening' | 'thinking' | 'speaking';
 /** Each notice has its own look and a next step in the UI. */
 export type Notice = 'mic-blocked' | 'no-speech' | 'limit' | 'budget' | 'offline' | 'error' | 'unheard';
-export type Stage = { kind: 'projects'; index: number } | { kind: 'skills' } | { kind: 'journey'; step: number } | { kind: 'contact' } | null;
+export type Stage = { kind: 'projects'; index: number } | { kind: 'skills'; step: number } | { kind: 'journey'; step: number } | { kind: 'contact' } | null;
 
 export interface SessionState {
   phase: Phase;
@@ -27,6 +27,8 @@ export interface SessionState {
   caption: string;
   revealed: number;
   stage: Stage;
+  /** The topic key that is lit; it stays lit after he stops speaking. */
+  topic: Topic | null;
   /** A voice session is on: after each reply he listens again, until End. */
   on: boolean;
   spokenLeft: number | null;
@@ -62,6 +64,8 @@ export const defaultDeps = (): Deps => ({
   storage: sessionStorage,
 });
 
+/** Every entry of a stage lit. */
+export const ALL = 99;
 const WORDS_PER_SECOND = 4.3;
 const HISTORY_KEY = 'iv:history';
 const VISIT_KEY = 'iv:visit';
@@ -69,7 +73,7 @@ type Turn = AskRequest['history'][number];
 
 export function createSession(deps: Deps) {
   const store = createStore<SessionState>(() => ({
-    phase: 'idle', notice: null, heard: '', caption: '', revealed: 0, stage: null, on: false,
+    phase: 'idle', notice: null, heard: '', caption: '', revealed: 0, stage: null, topic: null, on: false,
     spokenLeft: null, voice: null, announce: '', focusField: 0,
   }));
   const set = (p: Partial<SessionState>) => {
@@ -148,9 +152,19 @@ export function createSession(deps: Deps) {
     wake();
   }
 
+  /** A timeline that was still lighting up shows complete once he stops talking about it. */
+  const lit = (stage: Stage): Stage => (stage?.kind === 'journey' || stage?.kind === 'skills' ? { ...stage, step: ALL } : stage);
+
+  /** Stops the voice session or the current line. What is on the stage stays. */
+  function stop() {
+    const speaking = get().phase === 'speaking';
+    interrupt();
+    set({ phase: 'idle', on: false, heard: '', stage: lit(get().stage), ...(speaking ? { revealed: words() } : { caption: '', revealed: 0 }) });
+  }
+
   function end() {
     interrupt();
-    set({ phase: 'idle', notice: null, heard: '', caption: '', revealed: 0, stage: null, on: false, announce: '' });
+    set({ phase: 'idle', notice: null, heard: '', caption: '', revealed: 0, stage: null, topic: null, on: false, announce: '' });
   }
 
   async function init() {
@@ -164,14 +178,15 @@ export function createSession(deps: Deps) {
 
   /** Opens the stage a `show` event (or a topic key) names. Returns the lines to speak for it. */
   function open(show: Show): void {
+    set({ topic: show.topic });
     switch (show.topic) {
       case 'projects': {
         const i = show.slug ? STAGE_SLUGS.indexOf(show.slug) : 0;
         set({ stage: { kind: 'projects', index: Math.max(0, i) } });
         return;
       }
-      case 'skills': set({ stage: { kind: 'skills' } }); return;
-      case 'journey': set({ stage: { kind: 'journey', step: milestones().length } }); return;
+      case 'skills': set({ stage: { kind: 'skills', step: ALL } }); return;
+      case 'journey': set({ stage: { kind: 'journey', step: ALL } }); return;
       case 'contact': set({ stage: { kind: 'contact' } }); return;
       case 'about': set({ stage: null });
     }
@@ -194,7 +209,7 @@ export function createSession(deps: Deps) {
     interrupt();
     const my = turn;
     const ac = (abort = new AbortController());
-    set({ phase: 'speaking', heard: '' });
+    set({ phase: 'speaking', heard: '', notice: null });
     for (const line of lines) {
       if (my !== turn) return;
       line.at?.();
@@ -220,7 +235,7 @@ export function createSession(deps: Deps) {
     }
     if (my !== turn) return;
     window.clearInterval(revealTimer);
-    set({ announce: lines[lines.length - 1]?.text ?? '' });
+    set({ stage: lit(get().stage), announce: lines[lines.length - 1]?.text ?? '' });
     afterReply(false);
   }
 
@@ -327,15 +342,16 @@ export function createSession(deps: Deps) {
     /** Loudness right now (0..1): the visitor's mic while listening, his voice while speaking. */
     levels: () => ({ mic: deps.listener.level(), voice: deps.speaker.level() }),
     end,
+    stop,
     destroy() {
       end();
       dead = true;
     },
-    /** The talk button. */
+    /** The talk button: starts listening; stops listening; stops him; in a voice session, cuts in and listens again. */
     toggleMic() {
       deps.speaker.unlock();
-      const p = get().phase;
-      if (p === 'listening' || p === 'asking') return end();
+      const { phase: p, on } = get();
+      if (p === 'listening' || p === 'asking' || (p !== 'idle' && !on)) return stop();
       interrupt();
       set({ caption: '', revealed: 0 });
       listen();
@@ -351,13 +367,20 @@ export function createSession(deps: Deps) {
       if (topic === 'projects') return api.openProject(0, true);
       if (topic === 'journey') {
         const ms = milestones();
-        set({ stage: { kind: 'journey', step: 0 } });
+        set({ topic, stage: { kind: 'journey', step: 0 } });
         return sayLines([
           { id: 'topic-journey', text: topicLine('journey') },
           ...ms.map((m, i) => ({ text: `${m.title}${m.where ? ` at ${m.where}` : ''}.${m.years ? ` ${m.years}.` : ''}`, at: () => set({ stage: { kind: 'journey', step: i + 1 } }) })),
         ]);
       }
-      set({ stage: topic === 'skills' ? { kind: 'skills' } : topic === 'contact' ? { kind: 'contact' } : null });
+      if (topic === 'skills') {
+        set({ topic, stage: { kind: 'skills', step: 0 } });
+        return sayLines([
+          { id: 'topic-skills', text: topicLine('skills') },
+          ...skillGroups().map((g, i) => ({ text: `${g.title}: ${g.skills.map((s) => s.name.replace(/ & /g, ' and ')).join(', ')}.`, at: () => set({ stage: { kind: 'skills', step: i + 1 } }) })),
+        ]);
+      }
+      set({ topic, stage: topic === 'contact' ? { kind: 'contact' } : null });
       return sayLines([{ id: `topic-${topic}`, text: topicLine(topic) }]);
     },
     /** Opens project `index` (0 to 3) and says its line; `first` adds the lead-in. */
@@ -366,20 +389,22 @@ export function createSession(deps: Deps) {
       const list = stageProjects();
       const i = ((index % list.length) + list.length) % list.length;
       const p = list[i]!;
-      set({ stage: { kind: 'projects', index: i } });
+      set({ topic: 'projects', stage: { kind: 'projects', index: i } });
       return sayLines([...(first ? [{ id: 'topic-projects', text: topicLine('projects') }] : []), { id: `project-${p.slug}`, text: p.line }]);
     },
     openProjectBySlug(slug: ProjectSlug) {
       return api.openProject(Math.max(0, STAGE_SLUGS.indexOf(slug)));
     },
     closeStage() {
-      set({ stage: null });
+      // the line he was saying belonged to the stage, so it goes too; a voice session carries on
+      if (get().on) set({ stage: null, topic: null });
+      else end();
     },
     /** Visitor tapped the field or started typing while he speaks: he stops at once. */
     cut() {
       if (get().phase === 'speaking' || get().phase === 'thinking') {
         interrupt();
-        set({ phase: 'idle' });
+        set({ phase: 'idle', on: false, revealed: words(), stage: lit(get().stage) });
       }
     },
     dismissNotice() {

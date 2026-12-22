@@ -29,7 +29,7 @@ export function createDust(cv: HTMLCanvasElement, reduced: boolean): Dust {
   let tx = 0;
   let ty = 0;
   const seed = () => {
-    const n = innerWidth < 720 ? 46 : 90;
+    const n = innerWidth < 720 ? 22 : 44;
     P = Array.from({ length: n }, () => {
       const z = 0.2 + Math.random() * 0.8;
       return { x: Math.random(), y: Math.random(), z, r: (0.5 + Math.random() * 1.3) * (0.4 + z), a: 0.12 + Math.random() * 0.5 * z, vy: -(0.004 + Math.random() * 0.01) * z, vx: (Math.random() - 0.5) * 0.004 * z, ph: Math.random() * 6.28, warm: Math.random() < 0.14 };

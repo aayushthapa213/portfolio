@@ -1,14 +1,13 @@
 import { media } from './env.ts';
 /**
  * The custom cursor: a dot and a lagging ring (mix-blend-mode difference) for fine pointers only. The ring is small over the
- * face (about 48 px), fills with a label over controls, pulses on a click, and gives way to the native cursor in text
+ * face (about 48 px), tightens over controls, pulses on a click, and gives way to the native cursor in text
  * fields. Reduced motion: a dot, no ring, no lag. Touch: nothing at all.
  */
 export function createCursor(root: HTMLElement, reduced: boolean, overFace: (x: number, y: number) => boolean): () => void {
   if (!media('(pointer:fine) and (hover:hover)')) return () => {};
   const dot = root.querySelector<HTMLElement>('.iv-cur-dot')!;
   const ring = root.querySelector<HTMLElement>('.iv-cur-ring')!;
-  const label = root.querySelector<HTMLElement>('.iv-cur-label')!;
   document.body.classList.add('iv-cursor-on');
   root.classList.toggle('simple', reduced);
   let x = innerWidth / 2;
@@ -18,12 +17,11 @@ export function createCursor(root: HTMLElement, reduced: boolean, overFace: (x: 
   let seen = false;
   let kind = '';
   let raf = 0;
-  const set = (k: string, text = '') => {
+  const set = (k: string) => {
     if (k !== kind) {
       kind = k;
       root.dataset.kind = k;
     }
-    label.textContent = text;
   };
   const onMove = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -36,9 +34,9 @@ export function createCursor(root: HTMLElement, reduced: boolean, overFace: (x: 
       root.classList.add('on');
     }
     const t = e.target instanceof Element ? e.target : document.body;
-    const ctl = t.closest<HTMLElement>('[data-cursor],button,a');
+    const ctl = t.closest('button,a');
     if (t.closest('input,textarea')) set('field');
-    else if (ctl && ctl.closest('.iv')) set('ctl', ctl.dataset.cursor ?? '');
+    else if (ctl) set('ctl');
     else if (overFace(x, y)) set('face');
     else set('');
   };

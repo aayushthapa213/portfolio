@@ -29,8 +29,8 @@ export interface StageProject {
   line: string;
   /** Slot for approved text about his own part. Always null for now: it is never invented. */
   did: string | null;
-  /** Demo screenshots by convention (Track B supplies them); the page shows a designed frame while one is missing. */
-  image: { wide: string; narrow: string };
+  /** A real screenshot, 1440x900. The wide one is used on phones too: it shows the whole page, not only its menu. */
+  image: string;
   video: string | null;
 }
 
@@ -54,7 +54,7 @@ export function stageProjects(): StageProject[] {
         url: valueOf(p.liveUrl),
         line: `${name}. ${summary}${CAVEAT[slug] ?? ''}`,
         did: null,
-        image: { wide: `/images/demo/${slug}-1440.webp`, narrow: `/images/demo/${slug}-390.webp` },
+        image: `/images/demos/${slug}-desktop.webp`,
         video: null,
       },
     ];
@@ -97,11 +97,12 @@ export interface Milestone {
   where: string;
   /** Empty when the years are not approved. */
   years: string;
+  kind: 'education' | 'work';
 }
 
 /** Education and work, oldest first so the newest is last. Track B owns the list; an empty fact renders as nothing. */
 export function milestones(): Milestone[] {
-  return journey.filter((e) => e.title).map((e) => ({ id: e.id, title: e.title, where: [e.org, e.place].filter(Boolean).join(', '), years: e.when }));
+  return journey.filter((e) => e.title).map((e) => ({ id: e.id, title: e.title, where: [e.org, e.place].filter(Boolean).join(', '), years: e.when, kind: e.kind }));
 }
 
 export interface ContactInfo {

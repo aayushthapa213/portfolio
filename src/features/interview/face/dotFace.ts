@@ -18,6 +18,8 @@ export interface FaceHandle {
   swirl(ms: number): void;
   setMouth(v: number): void;
   setRipple(v: number): void;
+  /** Turn the head towards [x, y] in -1..1 (right and down are positive), or null to follow the pointer again. */
+  lookAt(to: [number, number] | null): void;
   screenPoint(name: 'chest' | 'mouth'): { x: number; y: number };
   overFace(x: number, y: number): boolean;
   /** True while a frame callback is scheduled. */
@@ -26,26 +28,37 @@ export interface FaceHandle {
 }
 
 const VS = `
-attribute vec2 aPos; attribute vec2 aSA; attribute vec3 aCol; attribute vec2 aMisc; attribute vec2 aOff;
-uniform vec2 uRes; uniform vec4 uRect; uniform float uCell, uDpr, uTime, uAsm, uLife, uMouth, uRipple, uSwirl, uPtrS, uPtrR; uniform vec2 uLook, uMouthP, uPtr;
+attribute vec2 aPos; attribute vec2 aSA; attribute vec3 aCol; attribute vec2 aMisc; attribute vec2 aOff; attribute vec2 aTurn;
+uniform vec2 uTurn, uPivot, uNeck; uniform float uPivotZ;
+uniform vec2 uRes; uniform vec4 uRect; uniform float uCell, uDpr, uTime, uAsm, uLife, uMouth, uRipple, uSwirl, uPtrS, uPtrR; uniform vec2 uMouthP, uPtr;
 varying vec3 vCol; varying float vA;
 vec2 rot(vec2 v, float a){ float c=cos(a), s=sin(a); return vec2(c*v.x-s*v.y, s*v.x+c*v.y); }
 void main(){
-  float seed = aMisc.y, depth = aMisc.x;
-  vec2 f = aPos*uRect.zw + uRect.xy;
+  float seed = aMisc.y;
+  // The head turns about a vertical and a level axis behind the face; the weight fades to 0 down the neck.
+  float held = 1.0 - smoothstep(uNeck.x, uNeck.y, aPos.y);
+  float yaw = uTurn.x*held, pitch = uTurn.y*held;
+  vec2 p = (aPos - uPivot)*uRect.zw;
+  float z = (aTurn.x - uPivotZ)*uRect.z;
+  float z1 = -p.x*sin(yaw) + z*cos(yaw);
+  vec2 f = uRect.xy + uPivot*uRect.zw + vec2(p.x*cos(yaw) + z*sin(yaw), p.y*cos(pitch) + z1*sin(pitch));
+  float stretch = cos(yaw) + aTurn.y*sin(yaw);
   vec2 c = uRect.xy + uRect.zw*vec2(0.5,0.55);
   float size = aSA.x, alpha = aSA.y;
-  float fade = smoothstep(1.0, 0.84, aPos.y); alpha *= fade; size *= mix(0.5, 1.0, fade);
-  f += vec2(sin(uTime*0.8+seed*40.0), cos(uTime*0.9+seed*31.0))*uCell*0.2*uLife;
+  // the shirt fades out downwards and towards the sides of the picture, so no straight edge shows
+  float side = smoothstep(0.0, 0.16, min(aPos.x, 1.0-aPos.x));
+  float fade = smoothstep(1.0, 0.8, aPos.y)*side; alpha *= fade; size *= mix(0.5, 1.0, fade);
+  // spread-out dots grow so no holes open; dots folded behind the cheek or ear fade out
+  size *= clamp(stretch, 1.0, 1.4); alpha *= smoothstep(-0.35, 0.2, stretch);
+  f += vec2(sin(uTime*0.8+seed*40.0), cos(uTime*0.9+seed*31.0))*uCell*0.07*uLife;
   f.y += sin(uTime*1.25 + aPos.y*2.5)*uRect.w*0.0035*uLife;
   f += (f-c)*sin(uTime*1.25)*0.0045*uLife;
-  f += uLook*(0.35+depth)*uRect.w*0.03*uLife;
-  vec2 mp = uMouthP + uLook*uRect.w*0.03*0.9*uLife;
-  float md = distance(f, mp)/uRect.w;
-  float w = smoothstep(0.085, 0.0, md);
-  f.y += w*uMouth*(uCell*1.6 + sin(uTime*19.0+seed*6.0)*uCell*0.9) * (f.y>mp.y?1.0:0.35);
-  f.x += w*uMouth*sin(uTime*14.0+seed*9.0)*uCell*0.5;
-  size *= 1.0 + w*uMouth*0.9;
+  vec2 mp = uMouthP;
+  // speaking: the lower lip and chin drop a little, the upper lip lifts a hair; no change of colour or size
+  vec2 md = (f - mp)/uRect.w;
+  float lower = smoothstep(-0.004, 0.012, md.y);
+  float w = smoothstep(1.0, 0.2, length(md/vec2(0.075, mix(0.03, 0.12, lower))));
+  f.y += w*uMouth*uRect.w*mix(-0.0022, 0.0095, lower);
   float dr = distance(f, c)/uRect.w;
   float wave = sin(dr*22.0 - uTime*6.5)*uRipple;
   f += normalize(f-c+0.001)*wave*uCell*(1.2+dr*5.0);
@@ -64,15 +77,17 @@ void main(){
   vCol = aCol; vA = alpha;
 }`;
 const FS = `precision mediump float; varying vec3 vCol; varying float vA;
-void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,0.36,d)*vA; gl_FragColor = vec4(vCol*a, a); }`;
+void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,0.4,d)*vA; gl_FragColor = vec4(vCol*a, a); }`;
 
 const K = 55;
 const C = 6.2;
+const MAX_YAW = (14 * Math.PI) / 180;
+const MAX_PITCH = (6 * Math.PI) / 180;
 
 export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: FacePoints, opts: FaceOptions): FaceHandle {
   const { meta, data, count: N } = pts;
   const reduce = opts.reduced;
-  const state = { mouth: 0, ripple: 0, look: [0, 0] as [number, number], lookT: [0, 0] as [number, number], asm: reduce ? 1 : 0, t0: performance.now(), hold: opts.intro && !reduce, swirlStart: 0, swirlMs: 800 };
+  const state = { mouth: 0, ripple: 0, look: [0, 0] as [number, number], lookT: [0, 0] as [number, number], aim: null as [number, number] | null, asm: reduce ? 1 : 0, t0: performance.now(), hold: opts.intro && !reduce, swirlStart: 0, swirlMs: 800 };
   const ptr = { x: -9999, y: -9999, active: false, s: 0 };
   let raf = 0;
   let dead = false;
@@ -87,7 +102,23 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     canvas.height = Math.round(H * dpr);
   };
 
+  const turn = meta.turn;
+  /** The shader's turn, for one point, so the pointer lens and the mouth stay with the turned head. */
+  function turned(u: number, v: number, z: number, r: { left: number; top: number; width: number; height: number }): [number, number] {
+    if (!turn) return [r.left + u * r.width, r.top + v * r.height];
+    const t = Math.max(0, Math.min(1, (v - turn.neck[0]) / (turn.neck[1] - turn.neck[0])));
+    const held = 1 - t * t * (3 - 2 * t);
+    const yaw = state.look[0] * MAX_YAW * held;
+    const pitch = state.look[1] * MAX_PITCH * held;
+    const px = (u - turn.centreX) * r.width;
+    const py = (v - turn.pivotY) * r.height;
+    const pz = (z - turn.pivotZ) * r.width;
+    const z1 = -px * Math.sin(yaw) + pz * Math.cos(yaw);
+    return [r.left + turn.centreX * r.width + px * Math.cos(yaw) + pz * Math.sin(yaw), r.top + turn.pivotY * r.height + py * Math.cos(pitch) + z1 * Math.sin(pitch)];
+  }
+
   const handle: FaceHandle = {
+    lookAt: (to) => void (state.aim = to),
     assemble() {
       state.hold = false;
       state.asm = reduce ? 1 : 0;
@@ -126,7 +157,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     },
   };
 
-  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
   const onResize = () => {
     resize();
     if (!gl) drawStill();
@@ -164,9 +195,9 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     c.clearRect(0, 0, W, H);
     const cell = r.width * (meta.spacing / meta.cropW);
     for (let i = 0; i < N; i++) {
-      const o = i * 9;
+      const o = i * 11;
       const v = data[o + 1]!;
-      const fade = Math.max(0, Math.min(1, (1 - v) / 0.16));
+      const fade = Math.max(0, Math.min(1, (1 - v) / 0.2)) * Math.min(1, Math.min(data[o]!, 1 - data[o]!) / 0.16);
       c.globalAlpha = data[o + 3]! * fade;
       c.fillStyle = `rgb(${Math.round(data[o + 4]! * 255)},${Math.round(data[o + 5]! * 255)},${Math.round(data[o + 6]! * 255)})`;
       c.beginPath();
@@ -203,11 +234,12 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       ['aSA', 2, 2],
       ['aCol', 3, 4],
       ['aMisc', 2, 7],
+      ['aTurn', 2, 9],
     ] as const
   ).forEach(([n, s, off]) => {
     const l = gl.getAttribLocation(pr, n);
     gl.enableVertexAttribArray(l);
-    gl.vertexAttribPointer(l, s, gl.FLOAT, false, 36, off * 4);
+    gl.vertexAttribPointer(l, s, gl.FLOAT, false, 44, off * 4);
   });
   const OFF = new Float32Array(N * 2);
   const VEL = new Float32Array(N * 2);
@@ -220,7 +252,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
   }
   const U: Record<string, WebGLUniformLocation | null> = {};
-  ['uRes', 'uRect', 'uCell', 'uDpr', 'uTime', 'uAsm', 'uLife', 'uMouth', 'uRipple', 'uSwirl', 'uLook', 'uMouthP', 'uPtr', 'uPtrS', 'uPtrR'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+  ['uRes', 'uRect', 'uCell', 'uDpr', 'uTime', 'uAsm', 'uLife', 'uMouth', 'uRipple', 'uSwirl', 'uTurn', 'uPivot', 'uNeck', 'uPivotZ', 'uMouthP', 'uPtr', 'uPtrS', 'uPtrR'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0, 0, 0, 0);
@@ -234,20 +266,42 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
 
+  /** The rectangle the head is drawn in: it glides to the box, so a change of layout never makes him jump. */
+  const at = { left: 0, top: 0, width: 0, height: 0 };
+  const glide = (dt: number) => {
+    const b = box.getBoundingClientRect();
+    const k = reduce || !at.width ? 1 : 1 - Math.exp(-dt * 5.5);
+    at.left += (b.left - at.left) * k;
+    at.top += (b.top - at.top) * k;
+    at.width += (b.width - at.width) * k;
+    at.height += (b.height - at.height) * k;
+  };
+
   let last = performance.now();
   let settled = true;
+  /** How much of the turn each dot takes: 1 on the head, 0 below the neck. */
+  const heldAt = new Float32Array(N);
+  if (turn)
+    for (let i = 0; i < N; i++) {
+      const t = Math.max(0, Math.min(1, (data[i * 11 + 1]! - turn.neck[0]) / (turn.neck[1] - turn.neck[0])));
+      heldAt[i] = 1 - t * t * (3 - 2 * t);
+    }
   const cell0 = () => meta.spacing / meta.cropW;
   function frame(now: number) {
     if (dead) return;
     const dt = Math.min(0.033, (now - last) / 1000);
     last = now;
-    const r = box.getBoundingClientRect();
+    glide(dt);
+    const r = at;
     const bw = r.width;
     const bh = r.height;
     if (!reduce) {
       state.asm = state.hold ? 0 : Math.min(1, (now - state.t0) / 1500);
-      state.look[0] += (state.lookT[0] - state.look[0]) * Math.min(1, dt * 3);
-      state.look[1] += (state.lookT[1] - state.look[1]) * Math.min(1, dt * 3);
+      // slow and calm: about half a second to get most of the way
+      const to = state.aim ?? state.lookT;
+      const ease = 1 - Math.exp(-dt * 2.2);
+      state.look[0] += (to[0] - state.look[0]) * ease;
+      state.look[1] += (to[1] - state.look[1]) * ease;
     }
     ptr.s += ((ptr.active ? 1 : 0) - ptr.s) * Math.min(1, dt * 10);
     const R = Math.min(70, Math.max(50, bw * 0.095));
@@ -255,11 +309,31 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       const A = 2000 * Math.max(0.6, Math.min(1.2, bw / 700));
       const R2 = R * R;
       let energy = 0;
+      const yaw = turn ? state.look[0] * MAX_YAW : 0;
+      const pitch = turn ? state.look[1] * MAX_PITCH : 0;
+      const pivotZ = turn?.pivotZ ?? 0;
+      const cxp = r.left + (turn?.centreX ?? 0.5) * bw;
+      const cyp = r.top + (turn?.pivotY ?? 0.5) * bh;
       for (let i = 0; i < N; i++) {
         const ix = i * 2;
         const iy = ix + 1;
-        const bx = r.left + data[i * 9]! * bw;
-        const by = r.top + data[i * 9 + 1]! * bh;
+        const o = i * 11;
+        const u = data[o]!;
+        const v = data[o + 1]!;
+        let bx = r.left + u * bw;
+        let by = r.top + v * bh;
+        const held = heldAt[i]!;
+        if (held > 0) {
+          // small angles (14 degrees at most): sin and cos by series, no allocation
+          const ya = yaw * held;
+          const pa = pitch * held;
+          const sy = ya - (ya * ya * ya) / 6;
+          const cy = 1 - (ya * ya) / 2;
+          const pz = (data[o + 9]! - pivotZ) * bw;
+          const px = bx - cxp;
+          bx = cxp + px * cy + pz * sy;
+          by = cyp + (by - cyp) * (1 - (pa * pa) / 2) + (pz * cy - px * sy) * pa;
+        }
         let ax = -K * OFF[ix]! - C * VEL[ix]!;
         let ay = -K * OFF[iy]! - C * VEL[iy]!;
         if (ptr.active) {
@@ -300,7 +374,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       g.clear(g.COLOR_BUFFER_BIT);
       g.uniform2f(U.uRes!, W, H);
       g.uniform4f(U.uRect!, r.left, r.top, bw, bh);
-      g.uniform1f(U.uCell!, bw * cell0());
+      g.uniform1f(U.uCell!, bw * cell0() * 1.14);
       g.uniform1f(U.uDpr!, dpr);
       g.uniform1f(U.uTime!, now / 1000);
       g.uniform1f(U.uAsm!, state.asm);
@@ -308,8 +382,11 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       g.uniform1f(U.uMouth!, reduce ? 0 : state.mouth);
       g.uniform1f(U.uRipple!, reduce ? 0 : state.ripple);
       g.uniform1f(U.uSwirl!, reduce ? 0 : sw);
-      g.uniform2f(U.uLook!, state.look[0], state.look[1]);
-      g.uniform2f(U.uMouthP!, r.left + (meta.mouth[0] / 1000) * bw, r.top + (meta.mouth[1] / 1000) * bh);
+      g.uniform2f(U.uTurn!, turn ? state.look[0] * MAX_YAW : 0, turn ? state.look[1] * MAX_PITCH : 0);
+      g.uniform2f(U.uPivot!, turn?.centreX ?? 0.5, turn?.pivotY ?? 0.5);
+      g.uniform2f(U.uNeck!, turn?.neck[0] ?? 2, turn?.neck[1] ?? 3);
+      g.uniform1f(U.uPivotZ!, turn?.pivotZ ?? 0);
+      g.uniform2f(U.uMouthP!, ...turned(meta.mouth[0] / 1000, meta.mouth[1] / 1000, turn?.mouthZ ?? 0, r));
       g.uniform2f(U.uPtr!, ptr.x, ptr.y);
       g.uniform1f(U.uPtrS!, reduce ? 0 : ptr.s);
       g.uniform1f(U.uPtrR!, R);

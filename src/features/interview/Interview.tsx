@@ -1,29 +1,29 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { enterWorld } from '../../components/navigation/enterWorld.ts';
-import { TITLE, ROLE, LABEL, GREETING, PRIVACY } from './facts.ts';
-import { VOICE_QUESTIONS } from './contract.ts';
+import { Atmosphere } from './Atmosphere.tsx';
+import { Dock } from './Dock.tsx';
+import { ROLE, TITLE } from './facts.ts';
 import { useLandingLife } from './lifecycle.ts';
 import { NOTICES } from './notices.ts';
 import { preloadWorldImages } from './preload.ts';
-import type { Session, SessionState } from './session.ts';
-import { useSession } from './useSession.ts';
-import { Atmosphere } from './Atmosphere.tsx';
-import { Dock } from './Dock.tsx';
+import type { Notice, SessionState } from './session.ts';
 import { useEngine } from './useEngine.ts';
+import { useSession } from './useSession.ts';
 import './interview.css';
 
 const Stage = lazy(() => import('./stages/Stage.tsx'));
 
 /**
- * The landing: his AI version. The shell (text, controls) is plain DOM and is there before the face loads. While the world or a
- * case study covers the page nothing in <Live> runs; the shell stays so focus has somewhere to come back to.
+ * The landing: his AI version. One grid (interview.css) places the face, his words, the stage and the controls, so nothing
+ * can lie on anything else. The shell is plain DOM and is there before the face loads. While the world or a case study
+ * covers the page nothing here runs; the shell stays so focus has somewhere to come back to.
  */
 export function Interview() {
   const suspended = useLandingLife((s) => s.suspended);
   const intro = useLandingLife((s) => s.intro);
   const { session, state } = useSession(!suspended);
   const root = useRef<HTMLDivElement>(null);
-  const engine = useEngine(root, session, state, !suspended, intro);
+  const engine = useEngine(session, state, !suspended, intro);
 
   // The keyboard must not cover the field: follow the visible viewport (iOS does not shrink the layout viewport).
   useEffect(() => {
@@ -39,110 +39,110 @@ export function Interview() {
     };
   }, [suspended]);
 
-  // Escape ends the session; hiding the tab stops the mic and the voice.
+  // Escape stops him or the mic first, then closes the stage; hiding the tab stops the mic and the voice.
   useEffect(() => {
     if (suspended || !session) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && (state.on || state.phase !== 'idle' || state.stage)) session.end();
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (state.phase !== 'idle' || state.on) session.stop();
+      else session.end();
     };
-    const onHide = () => document.hidden && state.phase !== 'idle' && session.end();
+    const onHide = () => document.hidden && state.phase !== 'idle' && session.stop();
     addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onHide);
     return () => {
       removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onHide);
     };
-  }, [suspended, session, state.on, state.phase, state.stage]);
+  }, [suspended, session, state.on, state.phase]);
 
   const notice = state.notice ? NOTICES[state.notice] : null;
-  const live = notice ? `${notice.title}. ${notice.text}` : state.announce;
-  const stageOpen = state.stage !== null;
-  const talking = state.phase === 'thinking' || state.phase === 'speaking' || state.phase === 'listening' || state.phase === 'asking';
-  const showCaption = state.caption !== '' || state.phase === 'listening' || state.phase === 'asking';
+  const staged = state.stage !== null;
+  const saying = state.phase !== 'idle' || state.caption !== '';
+  // A notice that needs a decision takes the headline's place; "offline" sits under the answer it explains.
+  const blocking = notice !== null && state.notice !== 'offline' && state.phase === 'idle';
+  const greeting = !staged && !saying && !blocking;
 
   return (
-    <div ref={root} className="iv" data-phase={state.phase} data-mode={stageOpen ? 'stage' : 'idle'} data-notice={state.notice ?? undefined} data-intro={intro || undefined} data-suspended={suspended || undefined}>
+    <div ref={root} className="iv" data-phase={state.phase} data-mode={staged ? 'stage' : 'idle'} data-on={state.on || undefined} data-intro={intro || undefined} data-suspended={suspended || undefined}>
       <Atmosphere active={!suspended} grain={engine.grain} />
       <canvas ref={engine.canvas} className="iv-face" aria-hidden="true" />
       <div ref={engine.box} className="iv-facebox" role="img" aria-label="Portrait of Aayush drawn with small dots" />
-      <div className="iv-halo" aria-hidden="true" />
-      <p className="iv-label">
-        <i aria-hidden="true" />
-        {LABEL}
-      </p>
 
       <section className="iv-talk" aria-label="Conversation">
-        <h1 className={`iv-greet ${talking || stageOpen ? 'iv-away' : ''}`}>{GREETING}</h1>
-        <p className="iv-title">{TITLE}</p>
-        <p className="iv-role">{ROLE}</p>
-        {showCaption && <Caption key={captionKey(state)} state={state} />}
-        {state.phase === 'idle' && state.heard && !state.caption && <p className="iv-heard">{state.heard}</p>}
-        {notice && session && <NoticeCard state={state} session={session} />}
-        {state.phase !== 'idle' && state.heard && state.caption && state.heard !== state.caption && <p className="iv-heard">You asked: {state.heard}</p>}
+        <h1 className={greeting ? 'iv-greet' : 'iv-sr'}>
+          <span>Hi, I&apos;m Aayush.</span> <span>Ask me anything.</span>
+        </h1>
+        {greeting && (
+          <div className="iv-intro">
+            <p className="iv-title">{TITLE}</p>
+            <p className="iv-role">{ROLE}</p>
+          </div>
+        )}
+        {!blocking && saying && <Words state={state} />}
+        {state.notice && (blocking || state.notice === 'offline') && <NoticeText kind={state.notice} />}
       </section>
 
-      {stageOpen && session && (
-        <Suspense fallback={<div className="iv-stage iv-stage-wait" />}>
-          <Stage stage={state.stage!} session={session} />
+      {state.stage && session && (
+        <Suspense fallback={<div className="iv-stage" />}>
+          <Stage stage={state.stage} session={session} />
         </Suspense>
       )}
 
-      <Dock session={session} state={state} light={engine.light} privacy={PRIVACY} voiceTotal={VOICE_QUESTIONS} />
+      <Dock session={session} state={state} light={engine.light} />
 
-      <a className="iv-world" href="#journey" data-enter-world data-cursor="Open" onClick={enterWorld} onPointerEnter={preloadWorldImages} onFocus={preloadWorldImages} onTouchStart={preloadWorldImages}>
+      <a className="iv-world" href="#journey" data-enter-world onClick={enterWorld} onPointerEnter={preloadWorldImages} onFocus={preloadWorldImages} onTouchStart={preloadWorldImages}>
         Explore my world
       </a>
       {!suspended && (
         <div className="iv-sr" role="status" aria-live="polite">
-          {live}
+          {notice ? `${notice.title} ${notice.text}` : state.announce}
         </div>
       )}
       <div className="iv-cur" ref={engine.cursor} aria-hidden="true">
         <i className="iv-cur-dot" />
-        <b className="iv-cur-ring">
-          <span className="iv-cur-label" />
-        </b>
+        <b className="iv-cur-ring" />
       </div>
     </div>
   );
 }
 
-/** A new line of text swaps in with a small blur and rise; the words of one reply do not re-key it. */
-const captionKey = (s: SessionState) => (s.phase === 'listening' || s.phase === 'asking' ? 'listen' : s.phase === 'thinking' ? 'think' : 'say');
-
-function Caption({ state }: { state: SessionState }) {
-  const listening = state.phase === 'listening' || state.phase === 'asking';
-  const words = state.caption.trim().split(/\s+/).filter(Boolean);
-  const text = listening && !state.heard ? (state.phase === 'asking' ? 'Waiting for your microphone' : 'Go ahead, I am listening') : null;
+/** What he is saying, or what he hears. A new kind of line swaps in with a small blur and rise; words of one reply do not. */
+function Words({ state }: { state: SessionState }) {
+  const { phase, heard, caption } = state;
+  if (phase === 'asking' || (phase === 'listening' && !heard))
+    return (
+      <p key="wait" className="iv-caption iv-hint" aria-hidden="true">
+        {phase === 'asking' ? 'Allow the microphone to talk to me.' : "I'm listening."}
+      </p>
+    );
+  if (phase === 'thinking')
+    return (
+      <p key="think" className="iv-caption iv-long iv-hint" aria-hidden="true">
+        {heard}
+      </p>
+    );
+  const words = caption.trim().split(/\s+/).filter(Boolean);
   return (
-    <p className={`iv-caption ${listening ? 'iv-say' : ''} ${text ? 'iv-hint' : ''} ${words.length > 10 ? 'iv-long' : ''}`} aria-hidden="true">
-      {text ??
-        words.map((w, i) => (
-          <span key={i} className={listening || i < state.revealed ? 'w on' : 'w'}>
+    <div key={phase === 'listening' ? 'hear' : 'say'} className="iv-said">
+      {heard && phase !== 'listening' && <p className="iv-heard">You asked: {heard}</p>}
+      <p className={`iv-caption ${words.length > 9 || state.stage ? 'iv-long' : ''} ${words.length > 14 ? 'iv-xlong' : ''}`} aria-hidden="true">
+        {words.map((w, i) => (
+          <span key={i} className={phase === 'listening' || i < state.revealed ? 'w on' : 'w'}>
             {w}{' '}
           </span>
         ))}
-    </p>
+      </p>
+    </div>
   );
 }
 
-function NoticeCard({ state, session }: { state: SessionState; session: Session }) {
-  const n = NOTICES[state.notice!];
+function NoticeText({ kind }: { kind: Notice }) {
+  const n = NOTICES[kind];
   return (
-    <aside className="iv-notice" data-notice={state.notice} aria-label={n.title}>
+    <aside className="iv-notice" data-notice={kind} aria-label={n.title}>
       <p className="iv-notice-title">{n.title}</p>
-      <p>{n.text}</p>
-      <div className="iv-notice-act">
-        {n.action === 'retry' && (
-          <button type="button" className="iv-btn" onClick={() => session.toggleMic()}>
-            Try again
-          </button>
-        )}
-        <button type="button" className="iv-btn iv-btn-quiet" onClick={() => session.dismissNotice()}>
-          Dismiss
-        </button>
-      </div>
+      {n.text && <p>{n.text}</p>}
     </aside>
   );
 }
-

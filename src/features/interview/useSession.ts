@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createSession, defaultDeps, type Session, type SessionState } from './session.ts';
 
-const INITIAL: SessionState = { phase: 'idle', notice: null, heard: '', caption: '', revealed: 0, stage: null, on: false, spokenLeft: null, voice: null, announce: '', focusField: 0 };
+const INITIAL: SessionState = { phase: 'idle', notice: null, heard: '', caption: '', revealed: 0, stage: null, topic: null, on: false, spokenLeft: null, voice: null, announce: '', focusField: 0 };
 const none = () => () => {};
 
 /** One session for as long as the landing is live (not covered by the world or a case study). */
