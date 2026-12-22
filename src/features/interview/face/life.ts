@@ -105,9 +105,10 @@ export function createLife(random: () => number = Math.random) {
           nextGaze = 0.7 + random() * 2.4;
         }
       } else if (!thinking && since < dt * 1.5) gaze = [0, 0];
-      const look = thinking ? 0 : 0.35; // the eyes lead the head a little when it turns
-      pose.gazeX += (gaze[0]! + (input.aim[0] - head[0]!) * look - pose.gazeX) * ease(20);
-      pose.gazeY += (gaze[1]! + (input.aim[1] - head[1]!) * look - pose.gazeY) * ease(20);
+      // the head turns only a little, so the eyes do most of the looking, and they get there first
+      const see = (i: 0 | 1) => (thinking ? gaze[i]! : Math.max(-1, Math.min(1, gaze[i]! * 0.7 + input.aim[i] * 0.72 + (input.aim[i] - head[i]!) * 0.25)));
+      pose.gazeX += (see(0) - pose.gazeX) * ease(20);
+      pose.gazeY += (see(1) - pose.gazeY) * ease(20);
 
       // stress: his voice rises clearly above its own recent average
       average += (input.level - average) * ease(2.5);

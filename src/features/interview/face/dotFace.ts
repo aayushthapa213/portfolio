@@ -138,8 +138,9 @@ export function rgb(css: string): [number, number, number] | null {
 
 const K = 55;
 const C = 6.2;
-const MAX_YAW = (14 * Math.PI) / 180;
-const MAX_PITCH = (6 * Math.PI) / 180;
+/** One photo with depth cannot show the side of a head: past these angles his far cheek folds. The eyes do the rest of the looking. */
+const MAX_YAW = (5 * Math.PI) / 180;
+const MAX_PITCH = (3 * Math.PI) / 180;
 
 export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: FacePoints, opts: FaceOptions): FaceHandle {
   const { meta, data, count: N } = pts;
@@ -455,7 +456,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       g.uniform1f(U.uBrow!, pose.brow);
       g.uniform1f(U.uBlink!, pose.blink);
       g.uniform1f(U.uBreath!, pose.breath);
-      g.uniform2f(U.uGaze!, pose.gazeX * 0.0058, pose.gazeY * 0.0026);
+      g.uniform2f(U.uGaze!, pose.gazeX * 0.012, pose.gazeY * 0.0028);
       g.uniform1f(U.uFlow!, pose.flow);
       g.uniform1fv(U.uLoose!, pose.loose);
       g.uniform1f(U.uRipple!, reduce || state.phase !== 'listening' ? (ripple *= 0.9) : (ripple += (state.level * 0.07 - ripple) * 0.2));
