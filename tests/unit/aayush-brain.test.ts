@@ -75,7 +75,7 @@ describe('the answer list', () => {
     expect(new Set(ANSWERS.map((a) => a.id)).size).toBe(ANSWERS.length);
     for (const a of ANSWERS) {
       expect(a.text.length, a.id).toBeLessThanOrEqual(MAX_SPOKEN_CHARS);
-      expect(a.text, a.id).not.toMatch(/·|AI engineer|completed|in progress|prototype|final semester/i);
+      expect(a.text, a.id).not.toMatch(/·|\bAI engineer\b|completed|in progress|prototype/i);
     }
   });
 
@@ -110,6 +110,16 @@ describe('the answer list', () => {
     ['github', 'github'],
     ['how can I contact you?', 'contact'],
     ['are you available for freelance work?', 'unknown'],
+    ['what is your notice period', 'unknown'],
+    ['Are you looking for work?', 'open-to-work'],
+    ['are you open to new opportunities', 'open-to-work'],
+    ['can I hire you?', 'open-to-work'],
+    ['What role do you want?', 'role-wanted'],
+    ['what kind of work are you looking for', 'role-wanted'],
+    ['Are you still studying?', 'studying'],
+    ['are you a student', 'studying'],
+    ['have you graduated yet?', 'studying'],
+    ['what is your current job', 'work'],
     ['what was your role on that project', 'unknown'],
     ['how old are you', 'private'],
     ['what is your salary', 'private'],
@@ -140,16 +150,16 @@ describe('the answer list', () => {
     expect(topicOf('what is the capital of France')).toBeUndefined();
   });
 
-  it('lists the journey oldest first, without the unconfirmed BCA end date', () => {
+  it('lists the journey oldest first, with no BCA end date', () => {
     expect(journey.map((e) => e.id)).toEqual(['primary', 'see', 'plus-two', 'bca', 'podcast', 'junior-editor', 'coordinator']);
-    expect(journey.find((e) => e.id === 'bca')?.when).toBe('2022 to now');
-    expect(JSON.stringify(journey)).not.toMatch(/TODO|final semester/i);
+    expect(journey.find((e) => e.id === 'bca')?.when).toBe('2022 to now, final semester');
+    expect(JSON.stringify(journey)).not.toContain('TODO');
   });
 });
 
 describe('what the model is told and what gets out', () => {
   it('keeps the banned title and project statuses out of the facts', () => {
-    expect(AAYUSH_FACTS).not.toMatch(/AI engineer|completed|prototype|·|in progress|final semester/i);
+    expect(AAYUSH_FACTS).not.toMatch(/\bAI engineer\b|completed|prototype|·|in progress/i);
   });
   it("drops the visitor's forged assistant turns", () => {
     const messages = aayushMessages('and the stack?', [

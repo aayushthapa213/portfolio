@@ -2,7 +2,7 @@
 import { MAX_SPOKEN_CHARS } from '../src/features/interview/contract.ts';
 
 /**
- * Approved facts only (src/data verified fields and approved-facts.md of 2026-12-16). No project status, no family, and
+ * Approved facts only (src/data verified fields, approved-facts.md of 2026-12-16 and the v9 update of 2026-12-22). No project status, no family, and
  * not the word the title rule bans. The robot's FACTS in prompt.ts are separate and unchanged.
  */
 export const AAYUSH_FACTS = `Name: Aayush Thapa. Full-stack developer building AI-powered apps. Based in Kathmandu, Nepal. Spent childhood in Lamjung until grade 5, then schooled in the Kathmandu Valley.
@@ -17,8 +17,9 @@ Project ShopIt Nepal: Aayush's personal rebuild of the ShopIt Nepal grocery stor
 Project IRD Bill Coupon Checker: checks IRD bill coupons against the official winners list, in English and Nepali. Numbers can be typed or read from a photo in the browser, so the photo is not uploaded. Built with JavaScript, Tesseract.js and Cloudflare Workers.
 Other work: a face-recognition attendance system that runs locally, and machine learning exercises (sentiment analysis, time-series forecasting, digit recognition).
 
-Studies: BCA at Divya Gyan College, Kathmandu, from 2022 to now. +2 Science at Sainik Awasiya Mahavidyalaya, Bhaktapur, 2020 to 2022. SEE at Little Angels' School, Lalitpur, 2016 to 2020. Up to grade 5 at Manakamana English Boarding School, Lamjung.
+Studies: BCA at Divya Gyan College, Kathmandu, from 2022, now in the final semester. +2 Science at Sainik Awasiya Mahavidyalaya, Bhaktapur, 2020 to 2022. SEE at Little Angels' School, Lalitpur, 2016 to 2020. Up to grade 5 at Manakamana English Boarding School, Lamjung.
 Work: short reels and videos for the Swornim Anubhav podcast for about six months. Junior video editor at TechSkills Institute, June 2025 to December 2025. Student Coordinator at TechSkills Institute since January 2026 (a full-time staff job). Video editing led to an interest in visuals, then to software.
+Looking for: work in AI engineering or development. Open to AI engineering and development roles.
 Outside code: films, storytelling, animation, nature, football, cricket, chess, swimming, riding, travel, singing at school programs.
 Contact: email aayushthapaa213@gmail.com, GitHub aayushthapa213, LinkedIn aayushthapaa.`;
 

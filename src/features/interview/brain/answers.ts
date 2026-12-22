@@ -100,8 +100,11 @@ export const ANSWERS: Answer[] = [
     /^(skills?|(show( me)? )?(your |the )?(skills?|tech( stack)?|stack)|what(s| is| are)?( your)? (skills|tech stack|stack)|what (technologies|tech|languages|tools|stack) (do|can) you (use|know|work with)|what can you do|what are you good at)$/,
   ], { topic: 'skills' }),
 
-  line('education', 'I’ve been studying BCA at Divya Gyan College in Kathmandu since 2022. Before that, +2 Science at Sainik Awasiya in Bhaktapur, and SEE at Little Angels’.', [
-    /^(education|studies|(tell me about )?(your )?(education|studies|qualifications?)|what (did|do) you study|where (did|do) you (study|go to (school|college))|(are you|you are) a student|what is your degree|which college .*)$/,
+  line('studying', 'Yes, I’m in the final semester of BCA at Divya Gyan College in Kathmandu.', [
+    /^((are you|you are) (still |currently )?(a )?(student|studying|in (college|school))( .*)?|have you (graduated|finished (studying|college|your (degree|studies|bca)))( yet)?|(which|what) semester .*|when (do|will) you (graduate|finish( your)? (degree|studies|bca|college)))$/,
+  ], { topic: 'journey' }),
+  line('education', 'I’m in the final semester of BCA at Divya Gyan College in Kathmandu. Before that, +2 Science at Sainik Awasiya in Bhaktapur, and SEE at Little Angels’.', [
+    /^(education|studies|(tell me about )?(your )?(education|studies|qualifications?)|what (did|do) you study|where (did|do) you (study|go to (school|college))|what is your degree|which college .*)$/,
   ], { topic: 'journey' }),
   line('editing', 'I started with video editing: about six months of reels and videos for the Swornim Anubhav podcast. It got me into turning ideas into visuals, then into software.', [
     /\b(video edit(ing|or)?|swornim|podcast|how did you (start|get (started|into))|why (did you (switch|move)|software)|before techskills)\b/,
@@ -129,7 +132,13 @@ export const ANSWERS: Answer[] = [
   line('contact', 'Email is the best way to reach me. You’ll also find my LinkedIn and GitHub right here.', [
     /^(contact|(how (can|do) (i|we) )?(contact|reach|message|email)( you| him| aayush)?|(your )?(email|e mail|linkedin|contact)( address| id| details| info)?|what is your (email|linkedin)( address)?|whats your (email|linkedin)|get in touch|lets (talk|connect))$/,
   ], { topic: 'contact' }),
-  // Missing facts: availability, contribution per project, lessons learned.
+  line('open-to-work', 'Yes, I’m open to AI engineering and development roles. Email is the best way to reach me.', [
+    /^((are you )?(currently |still )?(looking for|seeking|open to) (a |any )?(new )?(work|jobs?|roles?|opportunit(y|ies)|offers?)( right now| at the moment)?|are you (currently )?(available|hireable)( for (work|hire))?|are you available to hire|can (i|we) hire you|are you open to being hired|do you (want|need) (a )?(job|work))$/,
+  ], { topic: 'contact' }),
+  line('role-wanted', 'I want to work in AI engineering or development, building AI-powered apps. If that fits your team, email me.', [
+    /^((what|which) (kind of |type of |sort of )?(role|job|work|position)s? (do you want|are you (looking for|after|interested in|seeking|open to))|what do you want to (do|work (on|as))|(your )?(dream|ideal|preferred) (job|role))( next)?$/,
+  ], { topic: 'contact' }),
+  // Missing facts: freelance, notice and rates, contribution per project, lessons learned.
   line('unknown', 'I don’t have that yet, but you can email me.', [
     /\b(hire|hiring|available|availability|open to|looking for (a )?(job|work)|freelance|internship|notice period|rate)\b/,
     /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|did you (build|make) (it|this|that) (alone|yourself)|lessons?|what did you learn|certificates?|certifications?)\b/,

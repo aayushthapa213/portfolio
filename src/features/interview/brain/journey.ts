@@ -38,8 +38,8 @@ export const journey: JourneyEntry[] = [
   school('primary'),
   school('see'),
   school('plus-two'),
-  // src/data says "Now (final semester)"; the end date is not confirmed, so the landing shows only "to now".
-  school('bca', '2022 to now'),
+  // Final semester, confirmed 2026-12-22. No end date until he gives one.
+  school('bca', '2022 to now, final semester'),
   work('podcast', 'Video editor, short reels and videos', 'Swornim Anubhav (podcast)', 'About six months, before TechSkills'),
   work('junior-editor', 'Junior video editor', 'TechSkills Institute', 'Jun 2025 to Dec 2025'),
   work('coordinator', 'Student Coordinator', 'TechSkills Institute', 'Jan 2026 to now'),
