@@ -1,15 +1,17 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { enterWorld } from '../../components/navigation/enterWorld.ts';
 import { Atmosphere } from './Atmosphere.tsx';
 import { Dock } from './Dock.tsx';
 import { ROLE, TITLE } from './facts.ts';
 import { useLandingLife } from './lifecycle.ts';
 import { NOTICES } from './notices.ts';
+import { reducedMotion } from './env.ts';
 import { preloadWorldImages } from './preload.ts';
 import type { Notice, SessionState } from './session.ts';
 import { useEngine } from './useEngine.ts';
 import { useSession } from './useSession.ts';
 import './interview.css';
+import './motion.css';
 
 const loadStage = () => import('./stages/Stage.tsx');
 const Stage = lazy(loadStage);
@@ -123,33 +125,70 @@ export function Interview() {
   );
 }
 
-/** What he is saying, or what he hears. A new kind of line swaps in with a small blur and rise; words of one reply do not. */
+/** What he is saying, or what he hears. The question keeps one line from the moment it is sent until the answer is over. */
 function Words({ state }: { state: SessionState }) {
   const { phase, heard, caption } = state;
+  const live = useRef<HTMLParagraphElement>(null);
+  const spoken = useRef<DOMRect | null>(null);
+  // Where the live words stand while he listens: a spoken question leaves from there, a typed one from the text field.
+  useLayoutEffect(() => {
+    if (phase === 'listening' && heard) spoken.current = live.current?.getBoundingClientRect() ?? null;
+    else if (phase !== 'thinking') spoken.current = null;
+  });
   if (phase === 'asking' || (phase === 'listening' && !heard))
     return (
       <p key="wait" className="iv-caption iv-hint" aria-hidden="true">
         {phase === 'asking' ? 'Allow the microphone to talk to me.' : "I'm listening."}
       </p>
     );
-  if (phase === 'thinking')
+  if (phase === 'listening')
     return (
-      <p key="think" className="iv-caption iv-long iv-hint" aria-hidden="true">
+      <p key="hear" ref={live} className={`iv-caption ${heard.split(/\s+/).length > 9 || state.stage ? 'iv-long' : ''}`} aria-hidden="true">
         {heard}
       </p>
     );
   const words = caption.trim().split(/\s+/).filter(Boolean);
   return (
-    <div key={phase === 'listening' ? 'hear' : 'say'} className="iv-said">
-      {heard && phase !== 'listening' && <p className="iv-heard">You asked: {heard}</p>}
-      <p className={`iv-caption ${words.length > 9 || state.stage ? 'iv-long' : ''}`} aria-hidden="true">
-        {words.map((w, i) => (
-          <span key={i} className={phase === 'listening' || i < state.revealed ? 'w on' : 'w'}>
-            {w}{' '}
-          </span>
-        ))}
-      </p>
+    <div key="say" className="iv-said">
+      {heard && <Asked key={heard} text={heard} from={() => spoken.current ?? document.getElementById('iv-input')?.getBoundingClientRect()} />}
+      {phase !== 'thinking' && (
+        <p className={`iv-caption ${words.length > 9 || state.stage ? 'iv-long' : ''}`} aria-hidden="true">
+          {words.map((w, i) => (
+            <Fragment key={i}>
+              <span className={i < state.revealed ? 'w on' : 'w'}>{w}</span>{' '}
+            </Fragment>
+          ))}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** The question in its line. It travels there from where it was asked, and glides on when the answer makes room for itself. */
+function Asked({ text, from }: { text: string; from: () => DOMRect | undefined }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  const was = useRef<{ x: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = line.current;
+    if (!el?.animate || reducedMotion()) return;
+    // offsets, not the drawn place: a glide that is still running must not count as a move
+    const home = el.getBoundingClientRect();
+    const shift = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    const now = { x: home.left - shift.e, y: home.top - shift.f };
+    const first = was.current === null;
+    const start = first ? from() : null;
+    const before = first ? start && { x: start.left + (start === undefined ? 0 : 20), y: start.top + start.height / 2 - home.height / 2 } : was.current;
+    was.current = now;
+    if (!before) return;
+    const dx = before.x - now.x + (first ? 0 : shift.e);
+    const dy = before.y - now.y + (first ? 0 : shift.f);
+    if (Math.abs(dx - shift.e) < 1.5 && Math.abs(dy - shift.f) < 1.5) return;
+    el.animate([{ transform: `translate(${dx}px, ${dy}px)`, opacity: first ? 0.35 : 1 }, { transform: 'none', opacity: 1 }], { duration: first ? 420 : 320, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+  });
+  return (
+    <p ref={line} className="iv-heard">
+      You asked: {text}
+    </p>
   );
 }
 

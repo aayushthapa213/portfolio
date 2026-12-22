@@ -2,6 +2,8 @@
 export interface Playback {
   /** Seconds, known as soon as the audio is decoded. */
   duration: number;
+  /** How much of the speech is out, 0..1. Silence does not count, so words can wait through his pauses. */
+  spoken?(): number;
   /** Resolves when it ends or is stopped. */
   ended: Promise<void>;
 }
@@ -15,7 +17,27 @@ export interface Speaker {
   stop(): void;
   /** 0..1 loudness right now. */
   level(): number;
+  /** True while something plays, also in its silent parts. */
+  sounding?(): boolean;
   destroy(): void;
+}
+
+const STEP = 0.02;
+/** For every 20 ms: the share of all voiced time that has passed by then. */
+export function voicedShare(samples: Float32Array, rate: number): Float32Array {
+  const size = Math.max(1, Math.round(rate * STEP));
+  const loud = new Float32Array(Math.max(1, Math.ceil(samples.length / size)));
+  let top = 0;
+  for (let i = 0; i < loud.length; i++) {
+    let sum = 0;
+    let n = 0;
+    for (let j = i * size; j < Math.min(samples.length, (i + 1) * size); j += 4, n++) sum += samples[j]! ** 2;
+    loud[i] = Math.sqrt(sum / Math.max(1, n));
+    top = Math.max(top, loud[i]!);
+  }
+  let all = 0;
+  const share = loud.map((v) => (all += v > top * 0.08 ? 1 : 0));
+  return all ? share.map((v) => v / all) : share.map((_, i) => (i + 1) / share.length);
 }
 
 export function createSpeaker(): Speaker {
@@ -67,14 +89,20 @@ export function createSpeaker(): Speaker {
         source.disconnect();
         analyser = null;
       });
+      const share = voicedShare(decoded.getChannelData(0), decoded.sampleRate);
       source.start();
-      return { duration: decoded.duration, ended };
+      const t0 = c.currentTime;
+      let over = false;
+      void ended.then(() => (over = true));
+      const spoken = () => (over ? 1 : (share[Math.min(share.length - 1, Math.floor((c.currentTime - t0) / STEP))] ?? 1));
+      return { duration: decoded.duration, ended, spoken };
     },
     stop() {
       const s = stopCurrent;
       stopCurrent = null;
       s?.();
     },
+    sounding: () => analyser !== null,
     level() {
       if (!analyser || !buf) return 0;
       analyser.getByteTimeDomainData(buf);

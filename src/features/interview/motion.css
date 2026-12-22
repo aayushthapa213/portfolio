@@ -1,0 +1,17 @@
+/*
+ * How his words and the stage come and go. The look of things is in interview.css; this file only holds movement, and is loaded
+ * after it. The face's own motion is in face/life.ts. Reduced motion is handled at the end of interview.css: plain fades.
+ */
+.iv .iv-heard { animation: none; }
+.iv[data-mode='stage'][data-phase='thinking'] .iv-heard { display: block; }
+
+/* a word arrives with his voice: it rises a little and stands */
+.iv .iv-said .iv-caption { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .iv .iv-caption .w { display: inline-block; transform: translateY(0.28em); transition: opacity 200ms linear, transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .iv .iv-caption .w.on { transform: none; }
+
+  /* a topic opens: his dots draw the edge first (face/trace.ts), then the content comes in; it can be used from the first moment */
+  .iv .iv-stage { animation: iv-open 340ms 170ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+@keyframes iv-open { from { opacity: 0; } }

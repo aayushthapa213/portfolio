@@ -67,9 +67,25 @@ export const defaultDeps = (): Deps => ({
 /** Every entry of a stage lit. */
 export const ALL = 99;
 const WORDS_PER_SECOND = 4.3;
+/** A spoken answer waits for his voice this long after its text is ready; then the words come without it. */
+const VOICE_WAIT_MS = 2500;
 const HISTORY_KEY = 'iv:history';
 const VISIT_KEY = 'iv:visit';
 type Turn = AskRequest['history'][number];
+
+/** How many words are out when `share` (0..1) of the speech is; long words take longer. */
+export function wordsAt(caption: string, share: number): number {
+  const list = caption.trim().split(/\s+/).filter(Boolean);
+  const weight = (w: string) => 2 + w.replace(/[^\p{L}\p{N}]/gu, '').length;
+  const all = list.reduce((sum, w) => sum + weight(w), 0);
+  let start = 0;
+  let n = 0;
+  for (const w of list) {
+    if (share >= 1 || start / all < share) n++;
+    start += weight(w);
+  }
+  return n;
+}
 
 export function createSession(deps: Deps) {
   const store = createStore<SessionState>(() => ({
@@ -86,6 +102,10 @@ export function createSession(deps: Deps) {
   let revealTimer = 0;
   let rate = WORDS_PER_SECOND;
   let revealF = 0;
+  /** The voice that sets the pace of the words, when there is one. */
+  let spoken: (() => number) | null = null;
+  /** Words wait for the voice until this moment (Date.now). */
+  let hold = 0;
   const waiters: (() => void)[] = [];
 
   const visit = (() => {
@@ -116,6 +136,8 @@ export function createSession(deps: Deps) {
   function startReveal() {
     window.clearInterval(revealTimer);
     revealF = 0;
+    spoken = null;
+    hold = 0;
     set({ revealed: 0 });
     if (deps.reduced) {
       revealTimer = window.setInterval(() => {
@@ -125,11 +147,19 @@ export function createSession(deps: Deps) {
       return;
     }
     revealTimer = window.setInterval(() => {
+      if (Date.now() < hold) return;
       const n = words();
-      revealF = Math.min(n, revealF + rate * 0.06);
+      revealF = spoken ? Math.max(revealF, wordsAt(get().caption, spoken())) : Math.min(n, revealF + rate * 0.06);
       set({ revealed: Math.floor(revealF + 0.0001) });
       wake();
     }, 60);
+  }
+  /** From here on the words keep time with the voice; without one they run at the reading pace. */
+  function follow(pb: Awaited<ReturnType<Speaker['play']>>) {
+    hold = 0;
+    if (!pb) return;
+    rate = Math.max(2, words() / Math.max(0.5, pb.duration - 0.2));
+    spoken = pb.spoken ?? null;
   }
   const caughtUp = () => get().revealed >= words();
   const untilRevealed = (streamDone: () => boolean) =>
@@ -216,6 +246,7 @@ export function createSession(deps: Deps) {
       set({ caption: line.text, revealed: 0 });
       startReveal();
       rate = WORDS_PER_SECOND;
+      hold = Date.now() + 400; // a recorded line starts together with its voice
       let audio: ArrayBuffer | null;
       try {
         audio = line.id ? await deps.clip(line.id, ac.signal) : null;
@@ -225,7 +256,7 @@ export function createSession(deps: Deps) {
       if (my !== turn) return;
       const pb = audio ? await deps.speaker.play(audio) : null;
       if (my !== turn) return;
-      if (pb) rate = Math.max(2, words() / Math.max(0.5, pb.duration - 0.2));
+      follow(pb);
       await Promise.all([pb?.ended, untilRevealed(() => true)]);
       if (my !== turn) return;
       await new Promise<void>((r) => {
@@ -249,6 +280,13 @@ export function createSession(deps: Deps) {
     set({ phase: 'thinking', heard: message, caption: '', revealed: 0, notice: null });
     rate = WORDS_PER_SECOND;
     startReveal();
+    // A spoken answer: he goes on thinking until his voice is there, so words and voice start together.
+    const voiced = viaEff === 'voice' && get().voice === true && !deps.reduced;
+    if (voiced) hold = Infinity;
+    const speak = () => {
+      hold = 0;
+      if (my === turn && get().phase === 'thinking') set({ phase: 'speaking' });
+    };
     let reply = '';
     let done: Extract<AskEvent, { t: 'done' }> | null = null;
     const req: AskRequest = { persona: 'aayush', message, history: history.slice(-8), visit, via: viaEff };
@@ -261,7 +299,7 @@ export function createSession(deps: Deps) {
           if (my !== turn) return;
           if (e.t === 'text') {
             reply += e.v;
-            set({ caption: reply, phase: 'speaking' });
+            set(voiced ? { caption: reply } : { caption: reply, phase: 'speaking' });
           } else if (e.t === 'show') open(e.show);
           else done = e;
         },
@@ -283,6 +321,7 @@ export function createSession(deps: Deps) {
 
     // Voice: a recorded clip first; AI speech only for a voice question with a permission slip; otherwise captions.
     let pb: Awaited<ReturnType<Speaker['play']>>;
+    const late = window.setTimeout(speak, VOICE_WAIT_MS);
     try {
       let audio: ArrayBuffer | null = null;
       if (d?.clip) audio = await deps.clip(d.clip.replace(/^\/audio\/me\//, '').replace(/\.mp3$/, ''), ac.signal);
@@ -296,9 +335,12 @@ export function createSession(deps: Deps) {
       pb = audio ? await deps.speaker.play(audio) : null;
     } catch {
       return;
+    } finally {
+      window.clearTimeout(late);
     }
     if (my !== turn) return;
-    if (pb) rate = Math.max(2, words() / Math.max(0.5, pb.duration - 0.2));
+    speak();
+    follow(pb);
     await Promise.all([pb?.ended, untilRevealed(() => true)]);
     if (my !== turn) return;
     window.clearInterval(revealTimer);
@@ -342,7 +384,7 @@ export function createSession(deps: Deps) {
     /** Ahead of the first tap, when the page is quiet. */
     warm: () => deps.speaker.warm?.(),
     /** Loudness right now (0..1): the visitor's mic while listening, his voice while speaking. */
-    levels: () => ({ mic: deps.listener.level(), voice: deps.speaker.level() }),
+    levels: () => ({ mic: deps.listener.level(), voice: deps.speaker.level(), sounding: deps.speaker.sounding?.() ?? false }),
     end,
     stop,
     destroy() {

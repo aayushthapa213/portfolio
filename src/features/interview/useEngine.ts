@@ -5,6 +5,15 @@ import { grainTile } from './dust.ts';
 import type { FaceHandle } from './face/dotFace.ts';
 import { loadPoints } from './face/points.ts';
 import type { Session, SessionState } from './session.ts';
+import { signals } from './signals.ts';
+import { speechOf, wordLevel } from './speech.ts';
+
+/** Changes whenever another word is out. */
+const wordKey = (s: SessionState) => (s.phase === 'speaking' ? s.revealed : 0);
+const middle = (el: HTMLElement | null) => {
+  const r = el?.getBoundingClientRect();
+  return r ? { x: r.left + r.width * 0.48, y: r.top + r.height * 0.6 } : { x: 0, y: 0 };
+};
 
 /** Everything that runs per frame or owns a GPU or audio resource. All of it is torn down when `live` goes false. */
 export function useEngine(session: Session | null, state: SessionState, live: boolean, intro: boolean) {
@@ -14,12 +23,8 @@ export function useEngine(session: Session | null, state: SessionState, live: bo
   const light = useRef<HTMLElement | null>(null);
   const face = useRef<FaceHandle | null>(null);
   const introRef = useRef(intro);
-  const phase = useRef(state.phase);
-  const revealed = useRef(state.revealed);
-  phase.current = state.phase;
-  const staged = useRef(false);
-  staged.current = state.stage !== null;
-  revealed.current = state.revealed;
+  const latest = useRef(state);
+  latest.current = state;
   const grain = useMemo(() => (typeof document === 'undefined' ? '' : grainTile()), []);
 
   // The face: fetched and built after first paint, so the text and controls never wait for it.
@@ -46,46 +51,63 @@ export function useEngine(session: Session | null, state: SessionState, live: bo
     if (!intro) face.current?.assemble();
   }, [intro]);
 
-  // Bars, mouth and ripples follow the real loudness: the mic while listening, his voice while he speaks.
+  // What he does now goes to the face, and to `signals` for the talk control and the background.
   useEffect(() => {
     if (!live || !session) return;
-    let level = 0;
+    let shown = 0;
     let raf = 0;
-    let lastPhase = phase.current;
-    let lastWords = revealed.current;
-    let kick = 0;
+    let last = performance.now();
+    let words = wordKey(latest.current);
+    signals.phase = latest.current.phase;
+    signals.level = 0;
+    const word = { at: -9999, ms: 1, beats: 1, force: 0 };
     const tick = (now: number) => {
-      const p = phase.current;
-      const { mic, voice } = session.levels();
-      if (revealed.current !== lastWords) {
-        lastWords = revealed.current;
-        kick = 1;
+      const s = latest.current;
+      const p = s.phase;
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+      last = now;
+      const { mic, voice, sounding } = session.levels();
+      const seen = wordKey(s);
+      if (seen !== words) {
+        words = seen;
+        const w = p === 'speaking' ? (s.caption.trim().split(/\s+/)[s.revealed - 1] ?? '') : '';
+        if (w) Object.assign(word, speechOf(w), { at: now });
       }
-      kick *= 0.9;
-      let v = 0.1;
+      let v = 0;
       if (p === 'listening') v = mic > 0 ? mic : 0.25 + 0.2 * Math.abs(Math.sin(now / 260));
-      else if (p === 'speaking') v = voice > 0.02 ? voice : 0.2 + 0.5 * kick;
-      else if (p === 'thinking' || p === 'asking') v = 0.14 + 0.1 * Math.sin(now / 140);
-      face.current?.setMouth(p === 'speaking' ? Math.min(1, v * 1.3) : 0);
-      face.current?.setRipple(p === 'listening' ? v * 0.07 : 0);
+      else if (p === 'speaking') v = sounding ? voice : wordLevel(word, now - word.at);
+      shown += (v - shown) * (1 - Math.exp(-dt * (v > shown ? 30 : 14)));
+      const f = face.current;
       // Front while he listens; towards the stage when one is open (below on a phone, to the right on desktop).
-      face.current?.lookAt(p === 'listening' ? [0, 0] : staged.current ? (innerWidth < 900 ? [0.25, 0.8] : [0.8, 0.1]) : null);
-      if (p !== lastPhase) {
-        if (p === 'thinking') face.current?.swirl(600);
-        lastPhase = p;
+      f?.drive(p, shown, p === 'listening' ? [0, 0] : s.stage ? (innerWidth < 900 ? [0.25, 0.8] : [0.8, 0.1]) : null);
+      if (signals.phase !== p) {
+        signals.phase = p;
+        signals.pulse = now;
       }
-      // One light, on the talk control only: it follows the mic, circles while he thinks, follows his voice.
-      level += (Math.min(1, v * 1.25) - level) * 0.25;
+      signals.level = shown;
+      const at = f ? f.mouth() : middle(box.current);
+      signals.faceX = at.x;
+      signals.faceY = at.y;
       const el = light.current;
       if (el && p !== 'idle') {
-        el.style.setProperty('--lv', level.toFixed(3));
+        el.style.setProperty('--lv', Math.min(1, p === 'thinking' || p === 'asking' ? 0.18 + 0.12 * Math.sin(now / 140) : shown * 1.25).toFixed(3));
         el.style.setProperty('--lang', `${((now / 1800) % 1) * 360}deg`);
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      signals.phase = 'idle';
+      signals.level = 0;
+    };
   }, [live, session]);
+
+  // A topic opens: his dots draw the edge of the stage.
+  const kind = state.stage?.kind;
+  useEffect(() => {
+    if (live && kind) face.current?.trace(() => document.querySelector('.iv-stage'));
+  }, [live, kind]);
 
   useEffect(() => {
     if (!live || !cursor.current) return;
