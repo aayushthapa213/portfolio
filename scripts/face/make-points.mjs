@@ -10,7 +10,7 @@ const argv = process.argv.slice(2), flags = Object.fromEntries(argv.filter(a => 
 const [src, out, flag] = pos; const LIGHT = flag === "light";
 const T = { desk: +(flags.desk || 9000), phone: +(flags.phone || 4500), shoulder: +(flags.shoulder || 0.7), white: +(flags.white || 214), bgChroma: +(flags.bgchroma || 34), bgLum: +(flags.bglum || 0.4), bgGrad: +(flags.bggrad || 0.1), edge: +(flags.edge ?? 3), blur: +(flags.blur || 3), gamma: +(flags.gamma || 0.8), sat: +(flags.sat || 1.75), dim: +(flags.dim || 0.72), hi: +(flags.hi || 1.0), cap: +(flags.cap || 212), wfloor: (flags.wfloor || "124,84,70").split(",").map(Number), floor: (flags.floor || "96,108,146").split(',').map(Number), contrast: +(flags.contrast || 3.6), min: +(flags.min || 0.42), max: +(flags.max || 0.82) };
 const CROP = (flags.crop || '36,0,446,335').split(',').map(Number);
-const LM = { mouth: [243, 157], eyeL: [209, 105], eyeR: [259, 103], nose: [233, 132], chest: [240, 280] }; // default: dark-page palette (round 2)
+const LM = flags.lm ? JSON.parse(flags.lm) : { mouth: [243, 157], eyeL: [209, 105], eyeR: [259, 103], nose: [233, 132], chest: [240, 280] }; // default: dark-page palette (round 2)
 const img = PNG.sync.read(fs.readFileSync(src));
 const W = img.width, H = img.height;
 const px = (x, y) => { const i = (y * W + x) * 4; return [img.data[i], img.data[i + 1], img.data[i + 2]]; };

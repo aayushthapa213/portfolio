@@ -1,23 +1,49 @@
-import { useState } from 'react';
-import { contactInfo, milestones, skillGroups, stageProjects, STAGE_SLUGS, type StageProject } from '../facts.ts';
-import type { Session, Stage as StageState } from '../session.ts';
+import { useState } from "react";
+import {
+  contactInfo,
+  milestones,
+  skillGroups,
+  stageProjects,
+  STAGE_SLUGS,
+  type StageProject,
+} from "../facts.ts";
+import type { Session, Stage as StageState } from "../session.ts";
 
 /** The stage beside (desktop) or over the lower part of (phone) the face. Loaded on first use. */
-export default function Stage({ stage, session }: { stage: NonNullable<StageState>; session: Session }) {
-  const title = { projects: 'Projects', skills: 'Skills', journey: 'Journey', contact: 'Contact' }[stage.kind];
+export default function Stage({
+  stage,
+  session,
+}: {
+  stage: NonNullable<StageState>;
+  session: Session;
+}) {
+  const title = {
+    projects: "Projects",
+    skills: "Skills",
+    journey: "Journey",
+    contact: "Contact",
+  }[stage.kind];
   return (
     <section className="iv-stage" aria-label={title} data-kind={stage.kind}>
       <header className="iv-stage-bar">
         <h2>{title}</h2>
-        <button type="button" className="iv-btn iv-btn-quiet" data-cursor="Close" onClick={() => session.closeStage()} aria-label={`Close ${title}`}>
+        <button
+          type="button"
+          className="iv-btn iv-btn-quiet"
+          data-cursor="Close"
+          onClick={() => session.closeStage()}
+          aria-label={`Close ${title}`}
+        >
           Close
         </button>
       </header>
       <div className="iv-stage-body">
-        {stage.kind === 'projects' && <Projects index={stage.index} session={session} />}
-        {stage.kind === 'skills' && <Skills session={session} />}
-        {stage.kind === 'journey' && <Journey step={stage.step} />}
-        {stage.kind === 'contact' && <Contact />}
+        {stage.kind === "projects" && (
+          <Projects index={stage.index} session={session} />
+        )}
+        {stage.kind === "skills" && <Skills session={session} />}
+        {stage.kind === "journey" && <Journey step={stage.step} />}
+        {stage.kind === "contact" && <Contact />}
       </div>
     </section>
   );
@@ -25,15 +51,28 @@ export default function Stage({ stage, session }: { stage: NonNullable<StageStat
 
 function Demo({ p }: { p: StageProject }) {
   const [missing, setMissing] = useState(false);
-  const host = p.url ? new URL(p.url).host : '';
+  const host = p.url ? new URL(p.url).host : "";
   return (
     <div className="iv-demo" key={p.slug}>
       {p.video ? (
-        <video src={p.video} muted loop playsInline autoPlay poster={p.image.wide} />
+        <video
+          src={p.video}
+          muted
+          loop
+          playsInline
+          autoPlay
+          poster={p.image.wide}
+        />
       ) : !missing ? (
         <picture>
           <source media="(max-width: 600px)" srcSet={p.image.narrow} />
-          <img src={p.image.wide} alt={`${p.name} home page`} loading="lazy" decoding="async" onError={() => setMissing(true)} />
+          <img
+            src={p.image.wide}
+            alt={`${p.name} home page`}
+            loading="lazy"
+            decoding="async"
+            onError={() => setMissing(true)}
+          />
         </picture>
       ) : (
         <div className="iv-demo-frame" aria-hidden="true">
@@ -56,34 +95,61 @@ function Projects({ index, session }: { index: number; session: Session }) {
   if (!p) return null;
   return (
     <article className="iv-project" key={p.slug}>
-      <Demo p={p} />
-      <div className="iv-project-text">
-        <h3>{p.name}</h3>
-        <p>{p.summary}</p>
-        {p.slug === 'shopit-nepal' && <p className="iv-fine">A personal rebuild, not the official site.</p>}
-        {p.did && (
-          <p className="iv-did">
-            <b>What I did</b> {p.did}
-          </p>
-        )}
-        <ul className="iv-stack" aria-label="Stack">
-          {p.stack.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
+      <div className="iv-project-main">
+        <Demo p={p} />
+        <div className="iv-project-text">
+          <h3>{p.name}</h3>
+          <p>{p.summary}</p>
+          {p.slug === "shopit-nepal" && (
+            <p className="iv-fine">
+              A personal rebuild, not the official site.
+            </p>
+          )}
+          {p.did && (
+            <p className="iv-did">
+              <b>What I did</b> {p.did}
+            </p>
+          )}
+          <ul className="iv-stack" aria-label="Stack">
+            {p.stack.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
       </div>
       <nav className="iv-project-nav" aria-label="Project navigation">
-        <button type="button" className="iv-btn" data-cursor="Back" onClick={() => void session.openProject(index - 1)} aria-label="Previous project">
+        <button
+          type="button"
+          className="iv-btn"
+          data-cursor="Back"
+          onClick={() => void session.openProject(index - 1)}
+          aria-label="Previous project"
+        >
           Previous
         </button>
-        <span className="pos" aria-label={`Project ${index + 1} of ${STAGE_SLUGS.length}`}>
+        <span
+          className="pos"
+          aria-label={`Project ${index + 1} of ${STAGE_SLUGS.length}`}
+        >
           {index + 1} of {STAGE_SLUGS.length}
         </span>
-        <button type="button" className="iv-btn" data-cursor="Next" onClick={() => void session.openProject(index + 1)} aria-label="Next project">
+        <button
+          type="button"
+          className="iv-btn"
+          data-cursor="Next"
+          onClick={() => void session.openProject(index + 1)}
+          aria-label="Next project"
+        >
           Next
         </button>
         {p.url && (
-          <a className="iv-btn iv-btn-solid" href={p.url} target="_blank" rel="noopener noreferrer" data-cursor="Visit">
+          <a
+            className="iv-btn iv-btn-solid"
+            href={p.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor="Visit"
+          >
             Visit site
           </a>
         )}
@@ -109,11 +175,25 @@ function Skills({ session }: { session: Session }) {
                 <span className="p">
                   {s.projects.map((pr) =>
                     pr.stage ? (
-                      <button key={pr.slug} type="button" className="iv-pill" data-cursor="Open" onClick={() => void session.openProjectBySlug(pr.slug as (typeof STAGE_SLUGS)[number])}>
+                      <button
+                        key={pr.slug}
+                        type="button"
+                        className="iv-pill"
+                        data-cursor="Open"
+                        onClick={() =>
+                          void session.openProjectBySlug(
+                            pr.slug as (typeof STAGE_SLUGS)[number],
+                          )
+                        }
+                      >
                         {pr.name}
                       </button>
                     ) : (
-                      <a key={pr.slug} className="iv-pill" href={`#projects/${pr.slug}`}>
+                      <a
+                        key={pr.slug}
+                        className="iv-pill"
+                        href={`#projects/${pr.slug}`}
+                      >
                         {pr.name}
                       </a>
                     ),
@@ -133,7 +213,11 @@ function Journey({ step }: { step: number }) {
   return (
     <ol className="iv-journey">
       {ms.map((m, i) => (
-        <li key={m.id} className={i < step ? 'on' : ''} aria-hidden={i < step ? undefined : true}>
+        <li
+          key={m.id}
+          className={i < step ? "on" : ""}
+          aria-hidden={i < step ? undefined : true}
+        >
           <span className="node" aria-hidden="true" />
           {m.years && <span className="yr">{m.years}</span>}
           <strong>{m.title}</strong>
@@ -159,7 +243,12 @@ function Contact() {
       {c.linkedin && (
         <li>
           <span>LinkedIn</span>
-          <a className="iv-link" href={c.linkedin} target="_blank" rel="noopener noreferrer">
+          <a
+            className="iv-link"
+            href={c.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Aayush Thapa
           </a>
         </li>
@@ -167,7 +256,12 @@ function Contact() {
       {c.github && (
         <li>
           <span>GitHub</span>
-          <a className="iv-link" href={c.github} target="_blank" rel="noopener noreferrer">
+          <a
+            className="iv-link"
+            href={c.github}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             aayushthapa213
           </a>
         </li>

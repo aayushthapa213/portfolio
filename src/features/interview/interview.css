@@ -35,8 +35,9 @@
 .iv-bar a:focus-visible { outline: 2px solid var(--iv-signal); outline-offset: 2px; border-radius: 6px; }
 
 .iv {
-  --bar: 60px; --dock-h: 210px;
-  --fw: min(58vw, calc(72vh * 1.224)); --fl: calc(50% - var(--fw) / 2); --ft: calc(var(--bar) - 10px);
+  --far: 0.9506;
+  --bar: 60px; --dock-h: 282px;
+  --fw: min(44vw, calc(47vh * var(--far))); --fl: calc(50% - var(--fw) / 2); --ft: calc(var(--bar) - 10px);
   position: fixed; inset: 0; z-index: 10; height: var(--iv-vvh, 100dvh); overflow: hidden;
   background: var(--iv-bg); color: var(--iv-text); font: 400 var(--iv-body) / 1.5 var(--iv-fb); -webkit-font-smoothing: antialiased;
 }
@@ -69,7 +70,7 @@
 
 /* the face */
 .iv-face { position: fixed; inset: 0; width: 100vw; height: 100%; z-index: 4; pointer-events: none; }
-.iv-facebox { position: absolute; left: var(--fl); top: var(--ft); width: var(--fw); aspect-ratio: 410 / 335; z-index: 5; pointer-events: none; transition: width 0.9s var(--iv-ease), left 0.9s var(--iv-ease), top 0.9s var(--iv-ease); }
+.iv-facebox { position: absolute; left: var(--fl); top: var(--ft); width: var(--fw); aspect-ratio: 520 / 547; z-index: 5; pointer-events: none; transition: width 0.9s var(--iv-ease), left 0.9s var(--iv-ease), top 0.9s var(--iv-ease); }
 .iv-halo { position: absolute; z-index: 1; left: 50%; top: calc(var(--ft) + var(--fw) * 0.36); width: calc(var(--fw) * 1.15); height: calc(var(--fw) * 0.95); transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(92 225 230 / 0.2), rgb(40 80 200 / 0.1) 55%, rgb(6 9 18 / 0)); pointer-events: none; transition: all 0.9s var(--iv-ease); }
 .iv-orbit { position: absolute; z-index: 3; left: 50%; top: calc(var(--ft) + var(--fw) * 0.36); width: calc(var(--fw) * 0.86); height: calc(var(--fw) * 0.86); transform: translate(-50%, -50%); fill: none; stroke: var(--iv-signal); overflow: visible; opacity: 0.55; pointer-events: none; transition: opacity 0.6s; }
 .iv-orbit circle { stroke-width: 0.35; opacity: 0.55; } .iv-orbit .tk { stroke-width: 2.2; stroke-dasharray: 0.35 6.6; opacity: 0.8; } .iv-orbit .dash { stroke-dasharray: 3 5; opacity: 0.35; }
@@ -149,14 +150,14 @@
 .iv-taphint { position: absolute; left: calc(100% + 26px); top: 50%; transform: translateY(-50%); white-space: nowrap; display: flex; align-items: center; gap: 10px; font: 500 var(--iv-small) / 1 var(--iv-fm); letter-spacing: 0.12em; text-transform: uppercase; color: var(--iv-muted); pointer-events: none; transition: opacity 0.3s; }
 .iv-taphint i { width: 22px; height: 1px; background: var(--iv-signal); }
 .iv:not([data-phase='idle']) .iv-taphint, .iv[data-mode='stage'] .iv-taphint { opacity: 0; }
-.iv-privacy { position: absolute; bottom: calc(100% + 6px); margin: 0; width: min(92vw, 420px); text-align: center; font: 400 var(--iv-small) / 1.4 var(--iv-fb); color: var(--iv-muted); }
+.iv-privacy { order: 9; margin: 0; width: min(92vw, 640px); text-align: center; font: 400 var(--iv-small) / 1.4 var(--iv-fb); color: var(--iv-muted); }
 .iv-ask { display: flex; align-items: center; height: 44px; margin: 5px 0; width: 230px; border-radius: 999px; border: 1px solid var(--iv-line2); background: rgb(14 22 40 / 0.4); padding: 0 6px 0 18px; overflow: hidden; transition: width 0.4s var(--iv-ease), height 0.4s var(--iv-ease), margin 0.4s var(--iv-ease), background 0.3s, border-color 0.3s, box-shadow 0.3s; }
 .iv-ask:hover { border-color: var(--iv-signal); }
 .iv-ask:focus-within, .iv-ask.open { width: min(94vw, 560px); height: 54px; margin: 0; background: var(--iv-surface); border-color: var(--iv-signal); box-shadow: 0 12px 40px -12px rgb(0 0 0 / 0.8), 0 0 0 3px rgb(92 225 230 / 0.14); }
 .iv-ask input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; min-height: 44px; font: 400 var(--iv-body) / 1.2 var(--iv-fb); color: var(--iv-text); }
 .iv-ask input::placeholder { color: var(--iv-muted); }
 .iv-ask:focus-within :focus-visible { outline: none; }
-.iv-ask .send { width: 0; height: 42px; border-radius: 50%; border: 0; background: var(--iv-signal); color: var(--iv-bg); display: grid; place-items: center; flex: none; opacity: 0; overflow: hidden; transition: width 0.35s var(--iv-ease), opacity 0.25s; }
+.iv-ask .send { width: 0; height: 44px; border-radius: 50%; border: 0; background: var(--iv-signal); color: var(--iv-bg); display: grid; place-items: center; flex: none; opacity: 0; overflow: hidden; transition: width 0.35s var(--iv-ease), opacity 0.25s; }
 .iv-ask:focus-within .send, .iv-ask.open .send { width: 44px; opacity: 1; } .iv-ask .send:disabled { opacity: 0.45; }
 
 /* explore the world: quiet and secondary */
@@ -205,7 +206,7 @@
 .iv[data-mode='stage'] { --dock-h: 124px; --fw: clamp(220px, 30vw, 440px); --fl: 4vw; --ft: calc(var(--bar) + 36px); }
 .iv[data-mode='stage'] .iv-halo { left: calc(var(--fl) + var(--fw) / 2); top: calc(var(--ft) + var(--fw) * 0.4); width: calc(var(--fw) * 1.6); height: calc(var(--fw) * 1.3); opacity: 0.8; }
 .iv[data-mode='stage'] .iv-orbit, .iv[data-mode='stage'] .iv-telem, .iv[data-mode='stage'] .iv-title { display: none; }
-.iv[data-mode='stage'] .iv-talk { left: 4vw; transform: none; bottom: auto; top: calc(var(--ft) + var(--fw) / 1.224 + 6px); width: min(36vw, 480px); align-items: flex-start; text-align: left; }
+.iv[data-mode='stage'] .iv-talk { left: 4vw; transform: none; bottom: auto; top: calc(var(--ft) + var(--fw) / var(--far) + 6px); width: min(36vw, 480px); align-items: flex-start; text-align: left; }
 .iv[data-mode='stage'] .iv-talk::before { display: none; }
 .iv[data-mode='stage'] .iv-caption, .iv[data-mode='stage'] .iv-greet { font: 500 var(--iv-heading) / 1.3 var(--iv-fd); max-width: 36ch; }
 .iv[data-mode='stage'] .iv-dock { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 8px; width: min(94vw, 940px); }
@@ -234,7 +235,7 @@ body.iv-cursor-on .iv input { cursor: text !important; }
 
 /* phone: 390x844 is the main design */
 @media (max-width: 719px) {
-  .iv { --bar: 52px; --dock-h: 198px; --fw: min(146vw, calc(55vh * 1.224)); }
+  .iv { --bar: 52px; --dock-h: 262px; --fw: min(100vw, calc(40vh * var(--far))); --ft: calc(var(--bar) + 30px); }
   .iv-bar { --iv-barh: 52px; }
   .iv-telem, .iv-taphint, .iv-atmos .cm.bl, .iv-atmos .cm.br { display: none; }
   .iv-orbit { width: calc(var(--fw) * 0.5); height: calc(var(--fw) * 0.5); top: calc(var(--ft) + var(--fw) * 0.27); }
@@ -243,7 +244,7 @@ body.iv-cursor-on .iv input { cursor: text !important; }
   .iv-greet, .iv-caption { max-width: 14ch; } .iv-caption.iv-long, .iv-caption.iv-say { max-width: 22ch; }
   .iv-chip { padding: 0 12px; gap: 7px; } .iv-chip b { display: none; } .iv-chips { gap: 6px; }
   .iv-ask { width: 200px; }
-  .iv-world { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); right: 12px; padding: 0 8px; }
+  .iv-world { padding: 0 8px; right: 6px; }
   .iv-world::after { display: none; }
   .iv-sbar { gap: 8px; padding-left: 14px; } .iv-sbar .bars i:nth-child(n + 19) { display: none; }
   .iv-label { left: 14px; top: 48px; }
@@ -252,7 +253,7 @@ body.iv-cursor-on .iv input { cursor: text !important; }
   .iv[data-mode='stage'] .iv-talk { left: 138px; right: 12px; width: auto; top: calc(var(--bar) + 18px); }
   .iv[data-mode='stage'] .iv-caption, .iv[data-mode='stage'] .iv-greet { font: 500 var(--iv-body) / 1.35 var(--iv-fb); max-width: none; }
   .iv[data-mode='stage'] .iv-halo { display: none; }
-  .iv[data-mode='stage'] .iv-label { top: calc(var(--ft) + var(--fw) / 1.224 + 4px); left: 14px; }
+  .iv[data-mode='stage'] .iv-label { top: calc(var(--ft) + var(--fw) / var(--far) + 4px); left: 14px; }
   .iv-stage { left: 8px; right: 8px; top: calc(var(--bar) + 150px); bottom: calc(var(--dock-h) + 6px); border-radius: 16px; }
   .iv-skills { grid-template-columns: 1fr; }
   .iv-demo { max-height: 30vh; }
@@ -261,7 +262,7 @@ body.iv-cursor-on .iv input { cursor: text !important; }
   .iv[data-mode='stage'] .iv-dock { width: calc(100vw - 16px); }
 }
 @media (max-height: 520px) and (min-width: 720px) {
-  .iv { --dock-h: 176px; --bar: 52px; --fw: min(42vw, calc(66vh * 1.224)); --fl: calc(100% - var(--fw) - 7vw); }
+  .iv { --dock-h: 176px; --bar: 52px; --fw: min(42vw, calc(66vh * var(--far))); --fl: calc(100% - var(--fw) - 7vw); }
   .iv[data-mode='idle'] .iv-talk { left: max(24px, 5vw); transform: none; width: 40vw; bottom: auto; top: calc(var(--bar) + 36px); align-items: flex-start; text-align: left; }
   .iv-greet, .iv-caption { font: 500 var(--iv-heading) / 1.2 var(--iv-fd); max-width: 22ch; }
   .iv-telem, .iv-taphint, .iv-orbit, .iv-title { display: none; }
@@ -279,7 +280,8 @@ body.iv-cursor-on .iv input { cursor: text !important; }
 .iv-role { margin: 0; font: 400 var(--iv-small) / 1.4 var(--iv-fm); letter-spacing: 0.04em; color: var(--iv-signal); text-shadow: 0 0 10px #000; }
 .iv[data-mode='stage'] .iv-role, .iv:not([data-phase='idle']) .iv-title, .iv:not([data-phase='idle']) .iv-role { display: none; }
 .iv[data-mode='stage'] .iv-title { display: none; }
-.iv-greet { max-width: 16ch; font-size: clamp(2.1rem, 1.2rem + 3.6vw, 4.25rem); letter-spacing: -0.035em; }
+.iv-greet { max-width: 16ch; font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.5rem); letter-spacing: -0.035em; }
+@media (min-width: 720px) { .iv-greet { max-width: none; white-space: nowrap; } }
 .iv-halo { opacity: 0.7; }
 /* text states swap with a small blur and rise */
 .iv-caption, .iv-notice { animation: iv-swap var(--iv-t2) var(--iv-e) both; }
@@ -295,7 +297,7 @@ body.iv-cursor-on .iv input { cursor: text !important; }
 .iv-stage { transform-origin: 50% 100%; animation: iv-grow var(--iv-t2) var(--iv-e) both; }
 @keyframes iv-grow { from { opacity: 0; transform: translateY(24px) scale(0.97); filter: blur(4px); } }
 /* media is the work: large, edge to edge in a quiet frame; text is small */
-.iv-demo { max-height: 56vh; border-radius: 10px; border-color: var(--iv-line); }
+.iv-demo { max-height: 44vh; border-radius: 10px; border-color: var(--iv-line); }
 .iv-project-text p { font-size: var(--iv-small); color: var(--iv-muted); }
 .iv-project-text h3 { font-size: var(--iv-heading); }
 /* the one light: it sits on the talk control; --lv is the live level, --lang the thinking angle */
@@ -311,4 +313,19 @@ body.iv-cursor-on .iv input { cursor: text !important; }
 @media (prefers-reduced-motion: reduce) {
   .iv-caption, .iv-notice, .iv-stage { animation: iv-fade 160ms linear both !important; }
   @keyframes iv-fade { from { opacity: 0; } }
+}
+
+@media (max-width: 1099px) { .iv-world { bottom: auto; top: calc(var(--bar) - 8px); right: max(10px, 2vw); } }
+/* project navigation stays in view; the media and text scroll under it */
+.iv[data-mode='stage'] { --dock-h: 140px; }
+@media (max-width: 719px) { .iv[data-mode='stage'] { --dock-h: 140px; } }
+.iv-stage[data-kind='projects'] .iv-stage-body { overflow: hidden; display: flex; padding-bottom: 12px; }
+.iv-project { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.iv-project-main { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 12px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--iv-line2) transparent; }
+.iv-project-nav { flex: none; }
+@media (max-width: 719px) {
+  .iv[data-mode='stage'] { --fw: 150px; }
+  .iv[data-mode='stage'] .iv-talk { left: 176px; }
+  .iv-stage { top: calc(var(--bar) + 226px); }
+  .iv-demo { max-height: 26vh; }
 }
