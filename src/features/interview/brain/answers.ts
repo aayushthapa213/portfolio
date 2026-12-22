@@ -90,13 +90,13 @@ export const ANSWERS: Answer[] = [
     /\b((ai|coding) (agents?|tools?|assistants?)|agentic|multi ?agent|how do you (work|code)|your (workflow|process|approach)|do you use (ai|claude|chatgpt|copilot))\b/,
   ], { topic: 'skills' }),
   line('frontend', 'On the front end I build with TypeScript, React, Next.js and Tailwind CSS, and I’ve used Three.js for 3D.', [
-    /^(do you (know|use) (react|next ?js|typescript|tailwind)|(your )?front ?end( skills| stack| experience)?|what front ?end .*)$/,
+    /^(do you (know|use) (react|next ?js|typescript|tailwind)|(your )?front ?end( skills| stack| experience)?|what front ?end .*\byou(r)?\b.*)$/,
   ], { topic: 'skills' }),
   line('backend', 'On the back end I’ve built with Node.js, Express and NestJS, using PostgreSQL and MongoDB, and deployed on Cloudflare Workers and Vercel.', [
-    /^(do you (know|use) (node( ?js)?|nest ?js|express|postgres(ql)?|mongo ?db|sql)|(your )?(back ?end|database)s?( skills| stack| experience)?|what (back ?end|databases?) .*)$/,
+    /^(do you (know|use) (node( ?js)?|nest ?js|express|postgres(ql)?|mongo ?db|sql)|(your )?(back ?end|database)s?( skills| stack| experience)?|what (back ?end|databases?) (do|did|have) you .*)$/,
   ], { topic: 'skills' }),
   line('skills', 'Mostly TypeScript, React, Next.js and Node, with PostgreSQL or MongoDB, deployed on Cloudflare or Vercel. Each skill here links to a project that shows it.', [
-    /^(skills?|(show( me)? )?(your |the )?(skills?|tech( stack)?|stack)|what (are )?your (skills|tech stack|stack)|what (technologies|tech|languages|tools|stack) (do|can) you (use|know|work with)|what can you do|what are you good at)$/,
+    /^(skills?|(show( me)? )?(your |the )?(skills?|tech( stack)?|stack)|what(s| is| are)?( your)? (skills|tech stack|stack)|what (technologies|tech|languages|tools|stack) (do|can) you (use|know|work with)|what can you do|what are you good at)$/,
   ], { topic: 'skills' }),
 
   line('education', 'I’ve been studying BCA at Divya Gyan College in Kathmandu since 2022. Before that, +2 Science at Sainik Awasiya in Bhaktapur, and SEE at Little Angels’.', [

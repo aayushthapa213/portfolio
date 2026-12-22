@@ -8,7 +8,7 @@ import { MAX_SPOKEN_CHARS } from '../src/features/interview/contract.ts';
 export const AAYUSH_FACTS = `Name: Aayush Thapa. Full-stack developer building AI-powered apps. Based in Kathmandu, Nepal. Spent childhood in Lamjung until grade 5, then schooled in the Kathmandu Valley.
 
 Skills used in projects: TypeScript, React, Next.js, Tailwind CSS, Node.js, Express, NestJS, PostgreSQL, MongoDB, Cloudflare Workers, Vercel, Three.js with React Three Fiber, a Blender asset pipeline, browser OCR with Tesseract.js, Zustand.
-Skills practised in learning exercises and a prototype: Python, Pandas, NumPy, scikit-learn, TensorFlow and Keras, Statsmodels, Streamlit, face recognition with OpenCV and Flask.
+Skills practised in learning exercises and a local attendance system: Python, Pandas, NumPy, scikit-learn, TensorFlow and Keras, Statsmodels, Streamlit, face recognition with OpenCV and Flask.
 Way of working: agentic workflows and multi-agent orchestration. "Agents write the first draft. I make the calls."
 
 Project BuildMyPC: a PC-building website with component compatibility checks by explicit rules, a 3D view of the build, and dated price snapshots in Nepali rupees (prices are not live). Built with Astro, React, TypeScript, Three.js and Cloudflare Workers.
