@@ -54,7 +54,7 @@ export const ANSWERS: Answer[] = [
     /\b(write|generate|compose|draft) (me )?(a |an |some )?(poem|story|essay|song|code|script|function|email|joke)\b/,
     /^(tell me a joke|translate .*|solve .*|whats the weather.*|what is the weather.*)$/,
   ]),
-  line('is-ai', 'I’m an AI version of Aayush. I answer from facts he has approved, so email me for anything I don’t cover.', [
+  line('is-ai', 'I’m an AI version of Aayush. I only answer from approved facts, so email me for anything I don’t cover.', [
     /^(are you|is this) (an? )?(ai|bot|robot|real|human|a real person|really aayush|actually aayush|aayush)( or .*)?$/,
     /^(are you real|am i talking to (a )?(real )?(aayush|person|human|bot|ai).*)$/,
   ]),
