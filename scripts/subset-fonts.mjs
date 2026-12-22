@@ -3,7 +3,7 @@
 //   https://github.com/google/fonts/raw/main/ofl/fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf  -> <dir>/fraunces.ttf
 //   https://github.com/google/fonts/raw/main/ofl/figtree/Figtree%5Bwght%5D.ttf                    -> <dir>/figtree.ttf
 // Usage: node scripts/subset-fonts.mjs <dir with the two TTFs>
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import subsetFont from 'subset-font';
 
@@ -14,6 +14,7 @@ const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => Stri
 const LATIN = range(0x20, 0x7e) + range(0xa0, 0xff) + '‘’“”–—…•→←↗';
 
 async function cut(source, target, variationAxes) {
+  if (!existsSync(join(dir, source))) return console.log(`${source}: not in ${dir}, skipped`);
   const out = await subsetFont(readFileSync(join(dir, source)), LATIN, { targetFormat: 'woff2', variationAxes });
   writeFileSync(`src/styles/fonts/${target}`, out);
   console.log(`${target}: ${(out.length / 1024).toFixed(1)} KB`);
@@ -24,3 +25,10 @@ async function cut(source, target, variationAxes) {
 await cut('fraunces.ttf', 'fraunces-display.woff2', { wght: { min: 500, max: 700 }, opsz: { min: 24, max: 144 }, SOFT: 100, WONK: 0 });
 // Figtree, the text face: 400 to 700.
 await cut('figtree.ttf', 'figtree.woff2', { wght: { min: 400, max: 700 } });
+
+// v9 landing ("Night Signal"): Space Grotesk (display), DM Sans (text), JetBrains Mono (small labels). Sources:
+//   github.com/google/fonts/raw/main/ofl/spacegrotesk/SpaceGrotesk[wght].ttf -> sg.ttf, dmsans/DMSans[opsz,wght].ttf -> dm.ttf,
+//   jetbrainsmono/JetBrainsMono[wght].ttf -> jb.ttf (all SIL OFL 1.1). Fewer glyphs than the world faces: the landing is English only.
+await cut('sg.ttf', 'space-grotesk.woff2', { wght: { min: 400, max: 600 } });
+await cut('dm.ttf', 'dm-sans.woff2', { wght: { min: 400, max: 700 }, opsz: 14 });
+await cut('jb.ttf', 'jetbrains-mono.woff2', { wght: { min: 400, max: 500 } });

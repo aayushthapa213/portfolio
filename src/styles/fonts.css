@@ -17,3 +17,26 @@
   font-display: swap;
   src: url(./fonts/figtree.woff2) format('woff2-variations');
 }
+
+/* The landing's "Night Signal" faces (v9). Only fetched where text uses them, so the world never loads them. */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(./fonts/space-grotesk.woff2) format('woff2-variations');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(./fonts/dm-sans.woff2) format('woff2-variations');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url(./fonts/jetbrains-mono.woff2) format('woff2-variations');
+}
