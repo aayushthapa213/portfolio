@@ -1,4 +1,7 @@
 import { LABEL } from './facts.ts';
+import { applySkin } from './skin.ts';
+
+if (typeof document !== 'undefined') applySkin();
 
 /** The header on the landing. "AI version of Aayush" lives here, under the name: one fixed place in every state. */
 export function InterviewHeader() {

@@ -18,18 +18,48 @@
   src: url(./fonts/figtree.woff2) format('woff2-variations');
 }
 
-/* The landing's "Night Signal" faces (v9). Only fetched where text uses them, so the world never loads them. */
+/* The landing (v9): Bricolage Grotesque with Instrument Sans. Only fetched where text uses them, so the world never loads them. */
 @font-face {
-  font-family: 'Space Grotesk';
+  font-family: 'Bricolage Grotesque';
   font-style: normal;
-  font-weight: 400 600;
+  font-weight: 500 700;
   font-display: swap;
-  src: url(./fonts/space-grotesk.woff2) format('woff2-variations');
+  src: url(./fonts/bricolage.woff2) format('woff2-variations');
 }
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Instrument Sans';
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url(./fonts/dm-sans.woff2) format('woff2-variations');
+  src: url(./fonts/instrument-sans.woff2) format('woff2-variations');
+}
+
+/* Two other pairs for comparison (?font=b, ?font=c). They sit in public/, so they are no part of the shipped font set. */
+@font-face {
+  font-family: 'Funnel Display';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('/fonts/alt/funnel-display.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Funnel Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/alt/funnel-sans.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Familjen Grotesk';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('/fonts/alt/familjen.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/alt/hanken.woff2') format('woff2-variations');
 }

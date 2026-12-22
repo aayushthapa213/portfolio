@@ -1,22 +1,23 @@
-import { reducedMotion } from './env.ts';
 import { useEffect, useRef } from 'react';
-import { createDust } from './dust.ts';
+import { reducedMotion } from './env.ts';
+import { createWeave } from './weave.ts';
 
-/** Aurora, dust, grain, vignette. Decorative only; the loops stop when the landing is covered. */
+/** The coloured ground, the Dhaka weave, grain and vignette. Decorative only; the weave stops when the landing is covered. */
 export function Atmosphere({ active, grain }: { active: boolean; grain: string }) {
-  const dust = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!active || !dust.current) return;
-    const d = createDust(dust.current, reducedMotion());
-    return () => d.destroy();
+    if (!active) return;
+    // after first paint: the words and controls never wait for the GPU to start
+    let weave: ReturnType<typeof createWeave> | null = null;
+    const timer = window.setTimeout(() => canvas.current && (weave = createWeave(canvas.current, reducedMotion())), 80);
+    return () => {
+      window.clearTimeout(timer);
+      weave?.destroy();
+    };
   }, [active]);
   return (
     <div className="iv-atmos" aria-hidden="true">
-      <div className="iv-aurora">
-        <i className="b1" />
-        <i className="b2" />
-      </div>
-      <canvas ref={dust} className="iv-dust" />
+      <canvas ref={canvas} className="iv-weave" />
       <div className="iv-grain" style={grain ? { backgroundImage: `url(${grain})` } : undefined} />
       <div className="iv-vig" />
     </div>

@@ -26,8 +26,11 @@ await cut('fraunces.ttf', 'fraunces-display.woff2', { wght: { min: 500, max: 700
 // Figtree, the text face: 400 to 700.
 await cut('figtree.ttf', 'figtree.woff2', { wght: { min: 400, max: 700 } });
 
-// v9 landing ("Night Signal"): Space Grotesk (display), DM Sans (text). Sources:
-//   github.com/google/fonts/raw/main/ofl/spacegrotesk/SpaceGrotesk[wght].ttf -> sg.ttf, dmsans/DMSans[opsz,wght].ttf -> dm.ttf,
-//   All SIL OFL 1.1. Fewer glyphs than the world faces: the landing is English only.
-await cut('sg.ttf', 'space-grotesk.woff2', { wght: { min: 400, max: 600 } });
-await cut('dm.ttf', 'dm-sans.woff2', { wght: { min: 400, max: 700 }, opsz: 14 });
+// v9 landing, same source repository: bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf -> bricolage.ttf,
+//   instrumentsans/InstrumentSans[wdth,wght].ttf -> instrument.ttf. The comparison pairs in public/fonts/alt/ were cut the same way from
+//   funneldisplay -> funneld.ttf, funnelsans -> funnels.ttf, familjengrotesk -> familjen.ttf, hankengrotesk -> hanken.ttf.
+// All SIL OFL 1.1. One optical size (48) keeps the shipped display face inside the font budget.
+await cut('bricolage.ttf', 'bricolage.woff2', { wght: { min: 500, max: 700 }, opsz: 48, wdth: 100 });
+await cut('instrument.ttf', 'instrument-sans.woff2', { wght: { min: 400, max: 700 }, wdth: 100 });
+for (const [src, out, min] of [['funneld', 'funnel-display', 500], ['funnels', 'funnel-sans', 400], ['familjen', 'familjen', 500], ['hanken', 'hanken', 400]])
+  await cut(`${src}.ttf`, `../../../public/fonts/alt/${out}.woff2`, { wght: { min, max: 700 } });

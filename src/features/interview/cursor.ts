@@ -1,4 +1,5 @@
 import { media } from './env.ts';
+import { onFrame } from './frame.ts';
 /**
  * The custom cursor: a dot and a lagging ring (mix-blend-mode difference) for fine pointers only. The ring is small over the
  * face (about 48 px), tightens over controls, pulses on a click, and gives way to the native cursor in text
@@ -16,7 +17,6 @@ export function createCursor(root: HTMLElement, reduced: boolean, overFace: (x: 
   let ry = y;
   let seen = false;
   let kind = '';
-  let raf = 0;
   const set = (k: string) => {
     if (k !== kind) {
       kind = k;
@@ -61,16 +61,15 @@ export function createCursor(root: HTMLElement, reduced: boolean, overFace: (x: 
       ry += (y - ry) * 0.16;
       ring.style.transform = `translate(${rx}px,${ry}px)`;
     }
-    raf = requestAnimationFrame(loop);
   };
   addEventListener('pointermove', onMove, { passive: true });
   addEventListener('pointerdown', onDown);
   addEventListener('pointerup', onUp);
   document.documentElement.addEventListener('pointerleave', onOut);
   document.documentElement.addEventListener('pointerenter', onIn);
-  raf = requestAnimationFrame(loop);
+  const stop = onFrame(loop);
   return () => {
-    cancelAnimationFrame(raf);
+    stop();
     removeEventListener('pointermove', onMove);
     removeEventListener('pointerdown', onDown);
     removeEventListener('pointerup', onUp);
