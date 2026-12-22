@@ -2,6 +2,7 @@
 // Usage: node scripts/face/pack-points.mjs <points.js from scripts/face/make-points.mjs> [out dir, default public/face]
 // File layout (little endian): u32 metaLength, meta JSON (utf8, landmarks and spacing), u32 count, count x 9 bytes:
 //   x u16 (0..1000), y u16 (0..1000), size u8 (percent), alpha u8 (percent), r u8, g u8, b u8.
+import { Buffer } from 'node:buffer';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

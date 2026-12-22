@@ -9,6 +9,7 @@ import type { Project } from '../../data/types.ts';
 import type { ProjectSlug, Topic } from './contract.ts';
 
 export const TITLE = 'Full-stack developer building AI-powered apps';
+export const ROLE = 'Open to AI engineering and development roles';
 export const LABEL = 'AI version of Aayush';
 export const GREETING = "Hi, I'm Aayush. Ask me anything.";
 export const PRIVACY = "This is an AI. Your browser's speech service hears the mic. Don't share private details.";
@@ -141,7 +142,7 @@ export function topicLine(topic: Topic): string {
     case 'skills':
       return 'This is what I work with. Each skill points to the projects that prove it.';
     case 'journey':
-      return 'I study BCA in Kathmandu. Here is the road so far.';
+      return 'I study BCA in Kathmandu, and I am in my final semester. Here is the road so far.';
     case 'contact':
       return 'You can reach me by email, on LinkedIn or on GitHub.';
     case 'about':

@@ -60,7 +60,7 @@ function build(spacing) {
       // dark page: brightness drives dot size and opacity, colour is the photo's, lifted and saturated so hair and blazer stay visible
       // dark page: tone (local-contrast luminance, gamma-lifted) drives size and opacity; colour is the photo's own, saturated, dimmed in the shadows
       // and floored at a dark slate so hair and eye sockets stay a visible mass instead of vanishing
-      const tone = Math.pow(Math.min(1, l / 0.9), T.gamma), bright = tone;
+      const tone = Math.pow(Math.min(1, l / 0.9), T.gamma);
       const m = (r + g + b) / 3; const cc = [r, g, b].map(v => m + (v - m) * T.sat); const k2 = T.dim + (T.hi - T.dim) * tone;
       const fl = (r > b + 12) ? T.wfloor : T.floor; c = cc.map((v, i) => Math.round(Math.min(T.cap, Math.max(fl[i], v * k2))));
       size = T.min + (T.max - T.min) * tone; alpha = 0.58 + 0.4 * tone;

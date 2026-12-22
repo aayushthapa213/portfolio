@@ -10,6 +10,7 @@ import { useRoute } from '../hooks/useRoute.ts';
 import { useExperience } from '../stores/experienceStore.ts';
 import { uiStore } from '../stores/uiStore.ts';
 import { parseHash, type Route } from '../utils/nav.ts';
+import { setSuspended } from '../features/interview/lifecycle.ts';
 import { SoundProvider } from '../features/sound/index.ts';
 import { ChatHost } from '../features/chat/index.ts';
 import { ExperienceHost } from './ExperienceHost.tsx';
@@ -39,6 +40,10 @@ export function App() {
   const project = route.view === 'projects' && route.slug ? findProject(content.projects, route.slug) : undefined;
   const main = useRef<HTMLElement>(null);
   const previous = useRef(page);
+
+  // The landing runs nothing (mic, voice, frame loops, listeners) while the world or a case study covers it.
+  const covered = world || project !== undefined;
+  useEffect(() => setSuspended(covered), [covered]);
 
   // A new view starts at the top with focus on its heading.
   useEffect(() => {
@@ -72,18 +77,19 @@ export function App() {
 
   return (
     <SoundProvider>
-      <div className={`relative flex min-h-dvh flex-col ${page.view === 'home' ? 'theme-paper' : ''} ${world ? 'invisible' : ''}`} inert={world || project !== undefined}>
+      <div className={`relative flex min-h-dvh flex-col ${world ? 'invisible' : ''}`} inert={world || project !== undefined}>
         <SkipLink target={main} />
         <SiteHeader route={page} />
         <main id="content" ref={main} tabIndex={-1} className="flex-1">
           <WorldNotice />
           <RouteView route={page} />
         </main>
-        <SiteFooter />
+        {page.view !== 'home' && <SiteFooter />}
       </div>
       <ExperienceHost route={route} open={world} covered={project !== undefined} />
       {project && <CaseStudy key={project.slug} project={project} />}
-      {!project && <ChatHost place={world ? 'world' : page.view === 'home' ? 'home' : 'page'} />}
+      {/* The landing is the talk: no robot launcher on it. */}
+      {!project && (world || page.view !== 'home') && <ChatHost place={world ? 'world' : 'page'} />}
     </SoundProvider>
   );
 }

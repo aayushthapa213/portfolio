@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { SoundSlot } from './SoundSlot.tsx';
 import { uiStore, useUi } from '../../stores/uiStore.ts';
+import { InterviewHeader } from '../../features/interview/InterviewHeader.tsx';
 import type { Route } from '../../utils/nav.ts';
 
 const NAV_ITEMS = [
@@ -39,6 +40,9 @@ export function SiteHeader({ route }: { route: Route }) {
     target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     target.focus({ preventScroll: true });
   };
+
+  // The landing has its own, smaller header (aayush04, Projects, Résumé, Contact).
+  if (home) return <InterviewHeader />;
 
   const place = home ? 'absolute inset-x-0 top-0' : 'sticky top-0 border-b border-hairline bg-void';
   return (

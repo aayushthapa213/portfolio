@@ -4,6 +4,7 @@
  * microphone, a request, audio, the caption timer) is owned here and stopped by interrupt(), end() and destroy(), so a
  * visitor can always cut him off and the world underneath never hears the landing.
  */
+import { reducedMotion } from './env.ts';
 import { createStore } from 'zustand/vanilla';
 import { type AskEvent, type AskRequest, type ProjectSlug, type Quota, type Show, type Topic } from './contract.ts';
 import * as client from './client.ts';
@@ -57,7 +58,7 @@ export const defaultDeps = (): Deps => ({
   listener: createListener(),
   speaker: createSpeaker(),
   canListen: canListenNow,
-  reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  reduced: reducedMotion(),
   storage: sessionStorage,
 });
 
@@ -81,7 +82,7 @@ export function createSession(deps: Deps) {
   let revealTimer = 0;
   let rate = WORDS_PER_SECOND;
   let revealF = 0;
-  let waiters: (() => void)[] = [];
+  const waiters: (() => void)[] = [];
 
   const visit = (() => {
     let id = deps.storage.getItem(VISIT_KEY);
@@ -200,7 +201,7 @@ export function createSession(deps: Deps) {
       set({ caption: line.text, revealed: 0 });
       startReveal();
       rate = WORDS_PER_SECOND;
-      let audio: ArrayBuffer | null = null;
+      let audio: ArrayBuffer | null;
       try {
         audio = line.id ? await deps.clip(line.id, ac.signal) : null;
       } catch {
@@ -237,7 +238,7 @@ export function createSession(deps: Deps) {
     let done: Extract<AskEvent, { t: 'done' }> | null = null;
     const req: AskRequest = { persona: 'aayush', message, history: history.slice(-8), visit, via: viaEff };
     remember({ role: 'user', content: message });
-    let offline = false;
+    let offline: boolean;
     try {
       const result = await deps.ask(
         req,
@@ -266,7 +267,7 @@ export function createSession(deps: Deps) {
     else if (d && !d.quota.voice && viaEff === 'voice') set({ notice: 'budget' });
 
     // Voice: a recorded clip first; AI speech only for a voice question with a permission slip; otherwise captions.
-    let pb: Awaited<ReturnType<Speaker['play']>> = null;
+    let pb: Awaited<ReturnType<Speaker['play']>>;
     try {
       let audio: ArrayBuffer | null = null;
       if (d?.clip) audio = await deps.clip(d.clip.replace(/^\/audio\/me\//, '').replace(/\.mp3$/, ''), ac.signal);
@@ -323,6 +324,8 @@ export function createSession(deps: Deps) {
     store,
     visit,
     init,
+    /** Loudness right now (0..1): the visitor's mic while listening, his voice while speaking. */
+    levels: () => ({ mic: deps.listener.level(), voice: deps.speaker.level() }),
     end,
     destroy() {
       end();
