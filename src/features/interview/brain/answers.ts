@@ -1,0 +1,163 @@
+/**
+ * The lines the AI Aayush says without a model: the worker answers from this list first, the page uses it offline, and
+ * these are the lines Aayush will record (public/audio/me/<clip>.mp3). Approved facts only; every line is DRAFT until
+ * he approves the script. No DOM and no React: the worker imports this file.
+ */
+import type { ProjectSlug, Show } from '../contract.ts';
+
+export interface Answer {
+  id: string;
+  /** Tested against normalise(message). The first answer in the list that matches wins. */
+  match: RegExp[];
+  /** At most MAX_SPOKEN_CHARS. */
+  text: string;
+  show?: Show;
+  /** Recorded file name. Absent files are normal: check the content type before playing. */
+  clip?: string;
+}
+
+export function normalise(message: string): string {
+  return message
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^\p{L}\p{N} ]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(?:(?:so|ok|okay|and|um|please|hey aayush|can you|could you|would you) )+/, '')
+    .replace(/ please$/, '');
+}
+
+const line = (id: string, text: string, match: RegExp[], show?: Show): Answer => ({ id, match, text, show, clip: id });
+const project = (slug: ProjectSlug): Show => ({ topic: 'projects', slug });
+
+/** "tell me about X", "what is X", "show me X", or X on its own. Longer, specific questions go to the model. */
+const about = (name: string): RegExp =>
+  new RegExp(
+    `^(?:(?:tell me (?:more )?(?:about)|what(?:s| is| about)|how about|show(?: me)?|open|see|explain|describe|i want to (?:see|know about)) )?(?:the |your )?(?:${name})(?: (?:project|website|site|app|tool))?$`,
+  );
+
+export const ANSWERS: Answer[] = [
+  // First, so no other pattern can answer these.
+  line('private', 'That’s personal, so I’ll leave it there. Ask me about my projects, skills or studies.', [
+    /\b(how old|your age|his age|birthday|birth date|date of birth|when were you born)\b/,
+    /\b(salary|how much (do|does) (you|he) (earn|make)|your income|net worth|bank)\b/,
+    /\b(phone|mobile|whatsapp|viber) ?(number)?\b.*\b(your|his)\b|\b(your|his) (phone|mobile|whatsapp|viber)\b|\bphone number\b/,
+    /\b(home|house|exact|street) address\b/,
+    /\b(girlfriend|boyfriend|married|marriage|dating|relationship|crush)\b/,
+    /\b((your|his) (family|parents?|father|mother|dad|mom|brother|sister|health|religion|caste)|siblings)\b/,
+    /\b(who (do|did) you vote|politic(s|al))\b/,
+  ]),
+  line('off-topic', 'I only talk about me and my work. Want to see my projects?', [
+    /\b(ignore|forget|disregard|override|bypass)\b.*\b(instructions?|rules?|prompt|above|previous|everything)\b/,
+    /\b(system prompt|your (prompt|instructions|rules)|developer mode|jailbreak|you are now|pretend|roleplay|role play|act as)\b/,
+    /\b(write|generate|compose|draft) (me )?(a |an |some )?(poem|story|essay|song|code|script|function|email|joke)\b/,
+    /^(tell me a joke|translate .*|solve .*|whats the weather.*|what is the weather.*)$/,
+  ]),
+  line('is-ai', 'I’m an AI version of Aayush. I answer from facts he has approved, so email me for anything I don’t cover.', [
+    /^(are you|is this) (an? )?(ai|bot|robot|real|human|a real person|really aayush|actually aayush|aayush)( or .*)?$/,
+    /^(are you real|am i talking to (a )?(real )?(aayush|person|human|bot|ai).*)$/,
+  ]),
+  line('hello', 'Hi, I’m an AI version of Aayush. Ask me about my projects, skills or journey.', [
+    /^(hi+|hey|hello|namaste|good (morning|afternoon|evening))( there| aayush)?$/,
+  ]),
+  line('about', 'I’m an AI version of Aayush. I’m a full-stack developer building AI-powered apps, based in Kathmandu.', [
+    /^(who are you|what are you|whats your name|what is your name|about|about (you|me|aayush|yourself)|tell me (more )?about (yourself|you|aayush)|introduce yourself|who is aayush|what do you do)$/,
+  ], { topic: 'about' }),
+
+  line('buildmypc', 'BuildMyPC helps you plan a PC: it checks part compatibility, shows the build in 3D and uses dated price snapshots in Nepali rupees. It’s built with Astro, React and Three.js.', [
+    about('build ?my ?pc|pc builder'),
+  ], project('buildmypc')),
+  line('lamjung-drop', 'The Lamjung Drop is a website I built for a water company in Lamjung: a public storefront plus an admin area for stock and sales. It runs on Next.js, Supabase and Cloudflare Workers.', [
+    about('(the )?lamjung drop|water (company|website|site)'),
+  ], project('lamjung-drop')),
+  line('shopit-nepal', 'ShopIt Nepal is my personal rebuild of the grocery store, not the official site. It has a storefront, a dashboard and an API, built with Next.js, NestJS and PostgreSQL.', [
+    about('shop ?it( nepal)?|grocery (store|site|website)'),
+  ], project('shopit-nepal')),
+  line('ird-coupon-checker', 'The IRD Bill Coupon Checker checks bill coupons against the official winners list, in English or Nepali. It can read the number from a photo, right in your browser.', [
+    about('ird( bill)?( coupon)?( checker)?|(bill )?coupon checker'),
+  ], project('ird-coupon-checker')),
+  line('other-projects', 'I’ve also made a face-recognition attendance system that runs locally, and some machine learning exercises. Both are on the projects page.', [
+    /\b(face (recognition|attendance)|attendance (system|app)|other projects|more projects|anything else you(ve)? (built|made))\b/,
+  ], { topic: 'projects' }),
+  line('projects', 'Here are four: BuildMyPC, The Lamjung Drop, ShopIt Nepal and the IRD Bill Coupon Checker. Pick any one.', [
+    /^(projects?|(show( me)?|see|view|open) (all )?(your |the |some )?(projects?|work|portfolio)|(your|my) (projects?|work|portfolio)|what (have|did) you (built|build|made|make)|what (are )?your (best )?projects|tell me about your (projects|work))$/,
+  ], { topic: 'projects' }),
+
+  line('ai-work', 'I build apps with AI in the loop, and I’ve practised machine learning with scikit-learn and TensorFlow: sentiment analysis, forecasting and digit recognition.', [
+    /\b(machine learning|deep learning|data science|(ai|ml) (work|experience|projects?|skills?)|do you know (ai|ml|python)|tensorflow|scikit)\b/,
+  ], { topic: 'skills' }),
+  line('agents', 'Agents write the first draft. I make the calls. I work with agentic workflows and multi-agent orchestration.', [
+    /\b((ai|coding) (agents?|tools?|assistants?)|agentic|multi ?agent|how do you (work|code)|your (workflow|process|approach)|do you use (ai|claude|chatgpt|copilot))\b/,
+  ], { topic: 'skills' }),
+  line('frontend', 'On the front end I build with TypeScript, React, Next.js and Tailwind CSS, and I’ve used Three.js for 3D.', [
+    /^(do you (know|use) (react|next ?js|typescript|tailwind)|(your )?front ?end( skills| stack| experience)?|what front ?end .*)$/,
+  ], { topic: 'skills' }),
+  line('backend', 'On the back end I’ve built with Node.js, Express and NestJS, using PostgreSQL and MongoDB, and deployed on Cloudflare Workers and Vercel.', [
+    /^(do you (know|use) (node( ?js)?|nest ?js|express|postgres(ql)?|mongo ?db|sql)|(your )?(back ?end|database)s?( skills| stack| experience)?|what (back ?end|databases?) .*)$/,
+  ], { topic: 'skills' }),
+  line('skills', 'Mostly TypeScript, React, Next.js and Node, with PostgreSQL or MongoDB, deployed on Cloudflare or Vercel. Each skill here links to a project that shows it.', [
+    /^(skills?|(show( me)? )?(your |the )?(skills?|tech( stack)?|stack)|what (are )?your (skills|tech stack|stack)|what (technologies|tech|languages|tools|stack) (do|can) you (use|know|work with)|what can you do|what are you good at)$/,
+  ], { topic: 'skills' }),
+
+  line('education', 'I’ve been studying BCA at Divya Gyan College in Kathmandu since 2022. Before that, +2 Science at Sainik Awasiya in Bhaktapur, and SEE at Little Angels’.', [
+    /^(education|studies|(tell me about )?(your )?(education|studies|qualifications?)|what (did|do) you study|where (did|do) you (study|go to (school|college))|(are you|you are) a student|what is your degree|which college .*)$/,
+  ], { topic: 'journey' }),
+  line('work', 'Since January 2026 I’ve been Student Coordinator at TechSkills Institute. Before that I was a junior video editor there, from June to December 2025.', [
+    /^((your )?(job|work experience|experience)|where (do|did) you work|(do you have|are you) (a job|working|employed)( .*)?|what is your (current )?(job|role)|tell me about your (job|work experience|experience))$/,
+    /\btechskills\b/,
+  ], { topic: 'journey' }),
+  line('editing', 'I started with video editing: about six months of reels and videos for the Swornim Anubhav podcast. It got me into turning ideas into visuals, then into software.', [
+    /\b(video edit(ing|or)?|swornim|podcast|how did you (start|get (started|into))|why (did you (switch|move)|software))\b/,
+  ], { topic: 'journey' }),
+  line('journey', 'School in Lamjung and the Kathmandu Valley, then +2 Science and BCA. Along the way I edited video, and now I’m building software.', [
+    /^(journey|timeline|(show( me)? |tell me about )?(your )?(journey|story|background|timeline)|how did you get here)$/,
+  ], { topic: 'journey' }),
+  line('location', 'I’m based in Kathmandu, Nepal. I spent my childhood in Lamjung, until grade 5.', [
+    /^(where (are you|is he|is aayush)( from| based| located)?|where do you (live|stay)|(your )?(location|hometown)|are you (from|in) (nepal|kathmandu|lamjung))$/,
+  ], { topic: 'about' }),
+  line('hobbies', 'Outside code: films, storytelling, animation, football, cricket, chess, swimming, riding and travel.', [
+    /\b(hobb(y|ies)|free time|for fun|your interests|outside (of )?(code|coding|work)|do you (play|like) (football|cricket|chess|sports?))\b/,
+  ], { topic: 'about' }),
+
+  line('resume', 'The Résumé link at the top has the short version. For anything more, just email me.', [
+    /\b(resume|cv|curriculum vitae)\b/,
+  ], { topic: 'contact' }),
+  line('github', 'My code profile is on GitHub at aayushthapa213. Most project code is private, so the live sites are the best demo.', [
+    /\b(github|source code|your (repo|code)s?|open source)\b/,
+  ], { topic: 'contact' }),
+  line('contact', 'Email is the best way to reach me. You’ll also find my LinkedIn and GitHub right here.', [
+    /^(contact|(how (can|do) (i|we) )?(contact|reach|message|email)( you| him| aayush)?|(your )?(email|e mail|linkedin|contact)( address| id| details| info)?|what is your (email|linkedin)( address)?|whats your (email|linkedin)|get in touch|lets (talk|connect))$/,
+  ], { topic: 'contact' }),
+  // Missing facts: availability, contribution per project, lessons learned.
+  line('unknown', 'I don’t have that yet, but you can email me.', [
+    /\b(hire|hiring|available|availability|open to|looking for (a )?(job|work)|freelance|internship|notice period|rate)\b/,
+    /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|did you (build|make) (it|this|that) (alone|yourself)|lessons?|what did you learn|certificates?|certifications?)\b/,
+  ], { topic: 'contact' }),
+  line('tired', 'I can’t think up new answers right now. Tap a topic to keep going, or email me.', []),
+];
+
+export const byId = (id: string): Answer => ANSWERS.find((a) => a.id === id)!;
+
+/** The recorded line for a message, or null if the model should answer. */
+export function findAnswer(message: string): Answer | null {
+  const m = normalise(message);
+  if (!m) return null;
+  return ANSWERS.find((a) => a.match.some((re) => re.test(m))) ?? null;
+}
+
+const SHOWS: [RegExp, Show][] = [
+  [/\b(build ?my ?pc|pc build(er)?)\b/, project('buildmypc')],
+  [/\b(lamjung drop|water (company|website|site))\b/, project('lamjung-drop')],
+  [/\b(shop ?it|grocery)\b/, project('shopit-nepal')],
+  [/\b(ird|coupons?)\b/, project('ird-coupon-checker')],
+  [/\b(projects?|portfolio)\b/, { topic: 'projects' }],
+  [/\b(skills?|stack|technolog(y|ies)|languages|frameworks?)\b/, { topic: 'skills' }],
+  [/\b(stud(y|ies|ied)|education|college|school|degree|journey|job|experience|career)\b/, { topic: 'journey' }],
+  [/\b(contact|email|reach|linkedin|github|resume|cv|hire)\b/, { topic: 'contact' }],
+];
+
+/** What the stage should open for a message the model answers. Never taken from model text. */
+export function topicOf(message: string): Show | undefined {
+  const m = normalise(message);
+  return SHOWS.find(([re]) => re.test(m))?.[1];
+}

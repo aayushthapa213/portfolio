@@ -51,3 +51,55 @@ export function markerFilter() {
     },
   };
 }
+
+export function sse<E>(run: (send: (e: E) => void) => Promise<void>): Response {
+  const enc = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (e: E) => {
+        try {
+          controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`));
+        } catch {
+          /* the visitor left */
+        }
+      };
+      await run(send);
+      try {
+        controller.close();
+      } catch {
+        /* already closed */
+      }
+    },
+  });
+  return new Response(body, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
+/** Text deltas out of a Workers AI event stream. */
+export async function* deltas(stream: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const reader = stream.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    buf += done ? dec.decode() + '\n' : dec.decode(value, { stream: true });
+    let nl: number;
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') return;
+      try {
+        const chunk = JSON.parse(data) as { response?: unknown; choices?: { delta?: { content?: unknown } }[] };
+        const text = chunk.response ?? chunk.choices?.[0]?.delta?.content;
+        if (typeof text === 'string' || typeof text === 'number') yield String(text);
+      } catch {
+        /* a partial or unknown event */
+      }
+    }
+    if (done) return;
+  }
+}
+
+/** The account's daily free allowance is gone (error 4006). Capacity and other errors do not count. */
+export const isQuotaError = (message: unknown): boolean => /\b4006\b|daily free allocation|used up your.{0,40}neurons/i.test(String(message));
