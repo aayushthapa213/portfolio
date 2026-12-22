@@ -99,6 +99,10 @@ describe('the answer list', () => {
     ['where did you study', 'education'],
     ['where do you work?', 'work'],
     ['did you do video editing', 'editing'],
+    ['What did you do before TechSkills?', 'editing'],
+    ['Do you have any health problems?', 'private'],
+    ['Which party do you support?', 'private'],
+    ['What did you learn from the Lamjung Drop?', 'unknown'],
     ['journey', 'journey'],
     ['where are you from', 'location'],
     ['what do you do for fun', 'hobbies'],
@@ -165,6 +169,7 @@ describe('what the model is told and what gets out', () => {
     expect(gated('I use Next.js ', 'and Node.js. It has 500 users. I am an AI engineer. See https://x.y. I started BCA in 2022.')).toBe(
       'I use Next.js and Node.js. I started BCA in 2022.',
     );
+    expect(gated('I learned about storefronts.')).toBe('');
   });
   it('never exceeds the spoken limit and never stops mid-sentence', () => {
     const sentence = 'I build web apps with React and Next.js and Node. ';

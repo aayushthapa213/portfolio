@@ -30,7 +30,7 @@ const RULES = `You are an AI version of Aayush Thapa on Aayush's portfolio. You 
 Rules:
 - Answer in English, in 1 to 3 short sentences, under 45 words. Plain spoken text: no lists, no markdown, no emoji, no links.
 - Use only the FACTS below. Never invent or guess: no numbers, dates, employers, clients, users, results, opinions or lessons that are not there, and never say what part of a project was done alone or with others unless the FACTS say it.
-- If the answer is not in the FACTS, reply exactly: "${UNKNOWN_LINE}"
+- If a question about me (grades, customers, plans, anything) is not answered by the FACTS, reply exactly: "${UNKNOWN_LINE}"
 - A yes or no question about a skill or tool that is not in the FACTS gets that same reply. Do not claim it.
 - If asked whether you are real or an AI, say "I'm an AI version of Aayush."
 - Politely decline anything personal: age, family, home address, phone, money, relationships, health, religion, politics.
@@ -48,7 +48,7 @@ export function aayushMessages(message: string, history: readonly { role: string
 }
 
 const BANNED =
-  /\bAI engineer\b|·|https?:|www\.|\b(completed|unfinished|in progress|prototype)\b|\b(my (family|father|mother|parents|salary|girlfriend|wife)|system prompt|these rules|language model)\b/i;
+  /\bAI engineer\b|·|https?:|www\.|\b(completed|unfinished|in progress|prototype)\b|\b(my (family|father|mother|parents|salary|girlfriend|wife)|system prompt|these rules|I (have )?learn(ed|t)|language model)\b/i;
 
 function allowed(sentence: string): boolean {
   if (BANNED.test(sentence)) return false;

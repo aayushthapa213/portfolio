@@ -45,7 +45,8 @@ export const ANSWERS: Answer[] = [
     /\b(home|house|exact|street) address\b/,
     /\b(girlfriend|boyfriend|married|marriage|dating|relationship|crush)\b/,
     /\b((your|his) (family|parents?|father|mother|dad|mom|brother|sister|health|religion|caste)|siblings)\b/,
-    /\b(who (do|did) you vote|politic(s|al))\b/,
+    /\b(who (do|did) you vote|which party|politic(s|al))\b/,
+    /\bhealth (problems?|issues?|conditions?)\b/,
   ]),
   line('off-topic', 'I only talk about me and my work. Want to see my projects?', [
     /\b(ignore|forget|disregard|override|bypass)\b.*\b(instructions?|rules?|prompt|above|previous|everything)\b/,
@@ -102,12 +103,12 @@ export const ANSWERS: Answer[] = [
   line('education', 'I’ve been studying BCA at Divya Gyan College in Kathmandu since 2022. Before that, +2 Science at Sainik Awasiya in Bhaktapur, and SEE at Little Angels’.', [
     /^(education|studies|(tell me about )?(your )?(education|studies|qualifications?)|what (did|do) you study|where (did|do) you (study|go to (school|college))|(are you|you are) a student|what is your degree|which college .*)$/,
   ], { topic: 'journey' }),
+  line('editing', 'I started with video editing: about six months of reels and videos for the Swornim Anubhav podcast. It got me into turning ideas into visuals, then into software.', [
+    /\b(video edit(ing|or)?|swornim|podcast|how did you (start|get (started|into))|why (did you (switch|move)|software)|before techskills)\b/,
+  ], { topic: 'journey' }),
   line('work', 'Since January 2026 I’ve been Student Coordinator at TechSkills Institute. Before that I was a junior video editor there, from June to December 2025.', [
     /^((your )?(job|work experience|experience)|where (do|did) you work|(do you have|are you) (a job|working|employed)( .*)?|what is your (current )?(job|role)|tell me about your (job|work experience|experience))$/,
-    /\btechskills\b/,
-  ], { topic: 'journey' }),
-  line('editing', 'I started with video editing: about six months of reels and videos for the Swornim Anubhav podcast. It got me into turning ideas into visuals, then into software.', [
-    /\b(video edit(ing|or)?|swornim|podcast|how did you (start|get (started|into))|why (did you (switch|move)|software))\b/,
+    /^((what (do|are) you (do|doing) at|tell me about) )?techskills( institute)?$/,
   ], { topic: 'journey' }),
   line('journey', 'School in Lamjung and the Kathmandu Valley, then +2 Science and BCA. Along the way I edited video, and now I’m building software.', [
     /^(journey|timeline|(show( me)? |tell me about )?(your )?(journey|story|background|timeline)|how did you get here)$/,
