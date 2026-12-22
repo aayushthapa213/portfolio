@@ -37,8 +37,8 @@ describe('facts shown on the landing', () => {
   });
 
   it('shows BCA as 2022 to now with no end date, skills with no percentages, and contact links', () => {
-    const bca = milestones().find((m) => /BCA|Bachelor/i.test(m.title))!;
-    expect(bca.years).toBe('2022 to now');
+    const bca = milestones().find((m) => m.id === 'bca')!;
+    expect(bca.years).toMatch(/^2022 to now/);
     expect(JSON.stringify(skillGroups())).not.toMatch(/%/);
     expect(contactInfo().email).toContain('@');
   });

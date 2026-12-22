@@ -3,6 +3,7 @@
  * field that is still TODO simply is not here). Statuses are never passed on. Nothing about his own contribution is
  * written: the "What I did" slot stays empty until approved text exists.
  */
+import { journey } from './brain/journey.ts';
 import { content } from '../../data/content.ts';
 import { valueOf } from '../../data/select.ts';
 import type { Project } from '../../data/types.ts';
@@ -98,22 +99,9 @@ export interface Milestone {
   years: string;
 }
 
-/** Education, oldest first so the newest is last. BCA reads "2022 to now" until he confirms the end date. */
+/** Education and work, oldest first so the newest is last. Track B owns the list; an empty fact renders as nothing. */
 export function milestones(): Milestone[] {
-  return [...content.education]
-    .reverse()
-    .map((e) => {
-      const start = valueOf(e.start);
-      const end = valueOf(e.end);
-      const years = start ? `${start} to ${end && /^now/i.test(end) ? 'now' : (end ?? '')}`.trim() : '';
-      return {
-        id: e.id,
-        title: valueOf(e.qualification) ?? '',
-        where: [valueOf(e.institution), valueOf(e.place)].filter(Boolean).join(', '),
-        years: years.endsWith('to') ? '' : years,
-      };
-    })
-    .filter((m) => m.title);
+  return journey.filter((e) => e.title).map((e) => ({ id: e.id, title: e.title, where: [e.org, e.place].filter(Boolean).join(', '), years: e.when }));
 }
 
 export interface ContactInfo {
