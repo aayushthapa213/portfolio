@@ -1,0 +1,388 @@
+/**
+ * The conversation, as a state machine with no React in it: idle, asking for the mic, listening, thinking, speaking, with a
+ * stage (projects, skills, journey, contact) beside it. The page subscribes to `store`. Everything that can run long (the
+ * microphone, a request, audio, the caption timer) is owned here and stopped by interrupt(), end() and destroy(), so a
+ * visitor can always cut him off and the world underneath never hears the landing.
+ */
+import { createStore } from 'zustand/vanilla';
+import { type AskEvent, type AskRequest, type ProjectSlug, type Quota, type Show, type Topic } from './contract.ts';
+import * as client from './client.ts';
+import { milestones, STAGE_SLUGS, stageProjects, topicLine } from './facts.ts';
+import { canListen as canListenNow, createListener, type Listener } from './listener.ts';
+import { createSpeaker, type Speaker } from './speaker.ts';
+import { fallbackQuota } from './client.ts';
+
+export type Phase = 'idle' | 'asking' | 'listening' | 'thinking' | 'speaking';
+/** Each notice has its own look and a next step in the UI. */
+export type Notice = 'mic-blocked' | 'no-speech' | 'limit' | 'budget' | 'offline' | 'error' | 'unheard';
+export type Stage = { kind: 'projects'; index: number } | { kind: 'skills' } | { kind: 'journey'; step: number } | { kind: 'contact' } | null;
+
+export interface SessionState {
+  phase: Phase;
+  notice: Notice | null;
+  /** What the visitor is saying, live. */
+  heard: string;
+  /** The words of the current reply, streamed in; `revealed` of them are on screen. */
+  caption: string;
+  revealed: number;
+  stage: Stage;
+  /** A voice session is on: after each reply he listens again, until End. */
+  on: boolean;
+  spokenLeft: number | null;
+  /** AI speech available today; null when the server cannot say. */
+  voice: boolean | null;
+  /** One polite live region: set once per finished reply or state change, never word by word. */
+  announce: string;
+  /** Counts up whenever the text field should open and take focus. */
+  focusField: number;
+}
+
+export interface Deps {
+  ask: typeof client.ask;
+  quota: typeof client.quota;
+  tts: typeof client.tts;
+  clip: typeof client.clip;
+  listener: Listener;
+  speaker: Speaker;
+  canListen: () => boolean;
+  reduced: boolean;
+  storage: Pick<Storage, 'getItem' | 'setItem'>;
+}
+
+export const defaultDeps = (): Deps => ({
+  ask: client.ask,
+  quota: client.quota,
+  tts: client.tts,
+  clip: client.clip,
+  listener: createListener(),
+  speaker: createSpeaker(),
+  canListen: canListenNow,
+  reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  storage: sessionStorage,
+});
+
+const WORDS_PER_SECOND = 4.3;
+const HISTORY_KEY = 'iv:history';
+const VISIT_KEY = 'iv:visit';
+type Turn = AskRequest['history'][number];
+
+export function createSession(deps: Deps) {
+  const store = createStore<SessionState>(() => ({
+    phase: 'idle', notice: null, heard: '', caption: '', revealed: 0, stage: null, on: false,
+    spokenLeft: null, voice: null, announce: '', focusField: 0,
+  }));
+  const set = (p: Partial<SessionState>) => {
+    if (!dead) store.setState(p);
+  };
+  const get = store.getState;
+  let dead = false;
+  let turn = 0;
+  let abort: AbortController | null = null;
+  let revealTimer = 0;
+  let rate = WORDS_PER_SECOND;
+  let revealF = 0;
+  let waiters: (() => void)[] = [];
+
+  const visit = (() => {
+    let id = deps.storage.getItem(VISIT_KEY);
+    if (!id) {
+      id = (crypto.randomUUID?.() ?? `v${Date.now()}${Math.random().toString(36).slice(2)}`).slice(0, 36);
+      deps.storage.setItem(VISIT_KEY, id);
+    }
+    return id;
+  })();
+  const history: Turn[] = (() => {
+    try {
+      return (JSON.parse(deps.storage.getItem(HISTORY_KEY) ?? '[]') as Turn[]).slice(-8);
+    } catch {
+      return [];
+    }
+  })();
+  const remember = (t: Turn) => {
+    history.push(t);
+    if (history.length > 8) history.shift();
+    deps.storage.setItem(HISTORY_KEY, JSON.stringify(history));
+  };
+
+  const words = () => (get().caption.trim() ? get().caption.trim().split(/\s+/).length : 0);
+  const wake = () => waiters.splice(0).forEach((w) => w());
+
+  /** Reveals the caption word by word at `rate`; resolves waiters when all streamed words are out. */
+  function startReveal() {
+    window.clearInterval(revealTimer);
+    revealF = 0;
+    set({ revealed: 0 });
+    if (deps.reduced) {
+      revealTimer = window.setInterval(() => {
+        set({ revealed: words() });
+        wake();
+      }, 50);
+      return;
+    }
+    revealTimer = window.setInterval(() => {
+      const n = words();
+      revealF = Math.min(n, revealF + rate * 0.06);
+      set({ revealed: Math.floor(revealF + 0.0001) });
+      wake();
+    }, 60);
+  }
+  const caughtUp = () => get().revealed >= words();
+  const untilRevealed = (streamDone: () => boolean) =>
+    new Promise<void>((resolve) => {
+      const check = () => {
+        if (streamDone() && caughtUp()) return resolve();
+        waiters.push(check);
+      };
+      check();
+    });
+
+  /** Stops whatever he is doing, right now: voice, request, caption, microphone. */
+  function interrupt() {
+    turn++;
+    abort?.abort();
+    abort = null;
+    deps.speaker.stop();
+    deps.listener.stop();
+    window.clearInterval(revealTimer);
+    wake();
+  }
+
+  function end() {
+    interrupt();
+    set({ phase: 'idle', notice: null, heard: '', caption: '', revealed: 0, stage: null, on: false, announce: '' });
+  }
+
+  async function init() {
+    const q = await deps.quota(visit);
+    if (dead) return;
+    if (q) set({ spokenLeft: q.spokenLeft, voice: q.voice });
+    else set({ spokenLeft: fallbackQuota(visit).spokenLeft, voice: null });
+  }
+
+  const applyQuota = (q: Quota) => set({ spokenLeft: q.spokenLeft, voice: q.voice });
+
+  /** Opens the stage a `show` event (or a topic key) names. Returns the lines to speak for it. */
+  function open(show: Show): void {
+    switch (show.topic) {
+      case 'projects': {
+        const i = show.slug ? STAGE_SLUGS.indexOf(show.slug) : 0;
+        set({ stage: { kind: 'projects', index: Math.max(0, i) } });
+        return;
+      }
+      case 'skills': set({ stage: { kind: 'skills' } }); return;
+      case 'journey': set({ stage: { kind: 'journey', step: milestones().length } }); return;
+      case 'contact': set({ stage: { kind: 'contact' } }); return;
+      case 'about': set({ stage: null });
+    }
+  }
+
+  /** What happens when a reply is over: listen again, or tell the visitor how to carry on. */
+  function afterReply(viaVoice: boolean) {
+    if (dead) return;
+    const s = get();
+    set({ phase: 'idle' });
+    if (viaVoice && s.spokenLeft === 0) {
+      set({ on: false, notice: 'limit', focusField: s.focusField + 1 });
+      return;
+    }
+    if (s.on) listen();
+  }
+
+  /** Speaks fixed lines one after another (a recorded clip when the file exists, else captions). */
+  async function sayLines(lines: { id?: string; text: string; at?: () => void }[]) {
+    interrupt();
+    const my = turn;
+    const ac = (abort = new AbortController());
+    set({ phase: 'speaking', heard: '' });
+    for (const line of lines) {
+      if (my !== turn) return;
+      line.at?.();
+      set({ caption: line.text, revealed: 0 });
+      startReveal();
+      rate = WORDS_PER_SECOND;
+      let audio: ArrayBuffer | null = null;
+      try {
+        audio = line.id ? await deps.clip(line.id, ac.signal) : null;
+      } catch {
+        return;
+      }
+      if (my !== turn) return;
+      const pb = audio ? await deps.speaker.play(audio) : null;
+      if (my !== turn) return;
+      if (pb) rate = Math.max(2, words() / Math.max(0.5, pb.duration - 0.2));
+      await Promise.all([pb?.ended, untilRevealed(() => true)]);
+      if (my !== turn) return;
+      await new Promise<void>((r) => {
+        waiters.push(r);
+        window.setTimeout(wake, 350);
+      });
+    }
+    if (my !== turn) return;
+    window.clearInterval(revealTimer);
+    set({ announce: lines[lines.length - 1]?.text ?? '' });
+    afterReply(false);
+  }
+
+  async function send(text: string, via: 'voice' | 'text') {
+    const message = text.trim();
+    if (!message) return;
+    interrupt();
+    const my = turn;
+    const ac = (abort = new AbortController());
+    const viaEff = via === 'voice' && get().voice !== false ? 'voice' : 'text';
+    set({ phase: 'thinking', heard: message, caption: '', revealed: 0, notice: null });
+    rate = WORDS_PER_SECOND;
+    startReveal();
+    let reply = '';
+    let done: Extract<AskEvent, { t: 'done' }> | null = null;
+    const req: AskRequest = { persona: 'aayush', message, history: history.slice(-8), visit, via: viaEff };
+    remember({ role: 'user', content: message });
+    let offline = false;
+    try {
+      const result = await deps.ask(
+        req,
+        (e) => {
+          if (my !== turn) return;
+          if (e.t === 'text') {
+            reply += e.v;
+            set({ caption: reply, phase: 'speaking' });
+          } else if (e.t === 'show') open(e.show);
+          else done = e;
+        },
+        ac.signal,
+      );
+      offline = result.offline;
+    } catch {
+      if (my !== turn) return;
+      window.clearInterval(revealTimer);
+      set({ phase: 'idle', notice: 'error', focusField: get().focusField + 1 });
+      return;
+    }
+    if (my !== turn) return;
+    const d = done as Extract<AskEvent, { t: 'done' }> | null;
+    if (d) applyQuota(d.quota);
+    remember({ role: 'assistant', content: reply });
+    if (offline) set({ notice: 'offline' });
+    else if (d && !d.quota.voice && viaEff === 'voice') set({ notice: 'budget' });
+
+    // Voice: a recorded clip first; AI speech only for a voice question with a permission slip; otherwise captions.
+    let pb: Awaited<ReturnType<Speaker['play']>> = null;
+    try {
+      let audio: ArrayBuffer | null = null;
+      if (d?.clip) audio = await deps.clip(d.clip.replace(/^\/audio\/me\//, '').replace(/\.mp3$/, ''), ac.signal);
+      if (!audio && viaEff === 'voice' && d?.say && d.quota.voice) {
+        const r = await deps.tts(reply, visit, d.say, ac.signal);
+        if (r.ok) audio = r.audio;
+        else if (r.why === 'budget') set({ notice: 'budget', voice: false });
+        else if (r.why === 'limit') set({ spokenLeft: 0 });
+      }
+      if (my !== turn) return;
+      pb = audio ? await deps.speaker.play(audio) : null;
+    } catch {
+      return;
+    }
+    if (my !== turn) return;
+    if (pb) rate = Math.max(2, words() / Math.max(0.5, pb.duration - 0.2));
+    await Promise.all([pb?.ended, untilRevealed(() => true)]);
+    if (my !== turn) return;
+    window.clearInterval(revealTimer);
+    set({ announce: reply });
+    afterReply(viaEff === 'voice' && via === 'voice');
+  }
+
+  /** Starts (or restarts) listening. Called from a tap the first time. */
+  function listen() {
+    const s = get();
+    if (!deps.canListen()) {
+      set({ notice: 'no-speech', on: false, phase: 'idle', focusField: s.focusField + 1 });
+      return;
+    }
+    if (s.spokenLeft === 0) {
+      set({ notice: 'limit', on: false, phase: 'idle', focusField: s.focusField + 1 });
+      return;
+    }
+    const my = turn;
+    set({ phase: 'asking', on: true, notice: null, heard: '', announce: 'Listening' });
+    deps.listener.start({
+      onStart: () => my === turn && set({ phase: 'listening' }),
+      onInterim: (text) => my === turn && set({ heard: text, caption: text, revealed: text.split(/\s+/).length }),
+      onEnd: (text) => {
+        if (my !== turn) return;
+        if (text) void send(text, 'voice');
+        else set({ phase: 'idle', on: false, notice: 'unheard', heard: '', focusField: get().focusField + 1 });
+      },
+      onProblem: (problem) => {
+        if (my !== turn) return;
+        set({ phase: 'idle', on: false, heard: '', notice: problem === 'blocked' ? 'mic-blocked' : 'no-speech', focusField: get().focusField + 1 });
+      },
+    });
+  }
+
+
+  const api = {
+    store,
+    visit,
+    init,
+    end,
+    destroy() {
+      end();
+      dead = true;
+    },
+    /** The talk button. */
+    toggleMic() {
+      deps.speaker.unlock();
+      const p = get().phase;
+      if (p === 'listening' || p === 'asking') return end();
+      interrupt();
+      set({ caption: '', revealed: 0 });
+      listen();
+    },
+    /** Typed question. */
+    submit: (text: string) => {
+      deps.speaker.unlock();
+      return send(text, 'text');
+    },
+    /** A topic key: facts from the page, no model, no AI speech. */
+    showTopic(topic: Topic) {
+      deps.speaker.unlock();
+      if (topic === 'projects') return api.openProject(0, true);
+      if (topic === 'journey') {
+        const ms = milestones();
+        set({ stage: { kind: 'journey', step: 0 } });
+        return sayLines([
+          { id: 'topic-journey', text: topicLine('journey') },
+          ...ms.map((m, i) => ({ text: `${m.title}${m.where ? ` at ${m.where}` : ''}.${m.years ? ` ${m.years}.` : ''}`, at: () => set({ stage: { kind: 'journey', step: i + 1 } }) })),
+        ]);
+      }
+      set({ stage: topic === 'skills' ? { kind: 'skills' } : topic === 'contact' ? { kind: 'contact' } : null });
+      return sayLines([{ id: `topic-${topic}`, text: topicLine(topic) }]);
+    },
+    /** Opens project `index` (0 to 3) and says its line; `first` adds the lead-in. */
+    openProject(index: number, first = false) {
+      deps.speaker.unlock();
+      const list = stageProjects();
+      const i = ((index % list.length) + list.length) % list.length;
+      const p = list[i]!;
+      set({ stage: { kind: 'projects', index: i } });
+      return sayLines([...(first ? [{ id: 'topic-projects', text: topicLine('projects') }] : []), { id: `project-${p.slug}`, text: p.line }]);
+    },
+    openProjectBySlug(slug: ProjectSlug) {
+      return api.openProject(Math.max(0, STAGE_SLUGS.indexOf(slug)));
+    },
+    closeStage() {
+      set({ stage: null });
+    },
+    /** Visitor tapped the field or started typing while he speaks: he stops at once. */
+    cut() {
+      if (get().phase === 'speaking' || get().phase === 'thinking') {
+        interrupt();
+        set({ phase: 'idle' });
+      }
+    },
+    dismissNotice() {
+      set({ notice: null });
+    },
+  };
+  return api;
+}
+export type Session = ReturnType<typeof createSession>;
