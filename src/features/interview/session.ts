@@ -339,6 +339,8 @@ export function createSession(deps: Deps) {
     store,
     visit,
     init,
+    /** Ahead of the first tap, when the page is quiet. */
+    warm: () => deps.speaker.warm?.(),
     /** Loudness right now (0..1): the visitor's mic while listening, his voice while speaking. */
     levels: () => ({ mic: deps.listener.level(), voice: deps.speaker.level() }),
     end,

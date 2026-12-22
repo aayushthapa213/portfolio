@@ -26,7 +26,7 @@ const depthByte = (X, Y) => DEPTH.data[(Math.max(0, Math.min(DEPTH.height - 1, M
 const Z_MIN = -650, Z_MAX = 300, PIVOT_Z = -170, PIVOT_Y = 1050, CENTRE_X = 530, NECK = [1220, 1600];
 // --cutout=<mask.png> (scripts/face-depth, original photo pixels, 255 = him) replaces the flood fill. --inset: photo px kept clear of the outline.
 const CUT = flags.cutout ? PNG.sync.read(fs.readFileSync(flags.cutout)) : null, EDGE = +(flags.inset || 5);
-const HAIR = (flags.hair || '30,40,72;112,132,184').split(';').map((c) => c.split(',').map(Number)), FEAT = flags.features ? flags.features.split(',').map(Number) : null;
+const FEAT = flags.features ? flags.features.split(',').map(Number) : null;
 const inside = (x, y, INSET = EDGE) => { const [X, Y] = toPhoto(x, y); for (const [a, b] of [[0, 0], [INSET, 0], [-INSET, 0], [0, INSET], [0, -INSET]]) {
   const xx = Math.max(0, Math.min(CUT.width - 1, Math.round(X + a))), yy = Math.max(0, Math.min(CUT.height - 1, Math.round(Y + b))); if (CUT.data[(yy * CUT.width + xx) * 4] < 190) return false; } return true; };
 // --oval=cx,cy,rx,ry (input px): the face itself gets a finer grid (--fine, a share of the spacing), so eyes, brows and beard stay readable.
@@ -60,6 +60,83 @@ const B = blur(L, T.blur);
 const bgE = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bg[y * W + x]) { for (let a = -T.edge; a <= T.edge; a++) for (let b = -T.edge; b <= T.edge; b++) { const xx = x + a, yy = y + b; if (xx >= 0 && yy >= 0 && xx < W && yy < H) bgE[yy * W + xx] = 1; } }
 const rnd = (s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296)(7);
 const INK = [31, 42, 60];
+
+/**
+ * Hair (--hairseed=x,y, a point in it, input px; --hairlow=y, where it ends; --hairthr). Black hair on a dark page: first an opaque
+ * near-black mass, darker than the page, then strands. Strands are rows of dots that follow the hair's own direction in the photo
+ * (structure tensor), taper at their ends, take their light from the photo and break out past the outline. A thin cool rim marks the edge.
+ */
+const HT = { thr: +(flags.hairthr || 0.3), low: +(flags.hairlow || 1e9), dark: (flags.hairdark || '27,29,36').split(',').map(Number), light: (flags.hairlight || '104,110,126').split(',').map(Number), rim: (flags.hairrim || '128,148,184').split(',').map(Number) };
+const hair = flags.hairseed ? hairField(...flags.hairseed.split(',').map(Number)) : null;
+function hairField(sx, sy) {
+  const map = new Uint8Array(W * H), todo = [[sx, sy]], wall = blur(L, 12);
+  const ok = (x, y) => { const k = y * W + x, [r, , b] = px(x, y); if (y > HT.low || r - b > 26) return false; return CUT && !inside(x, y, 0) ? L[k] < wall[k] - 0.1 : L[k] < HT.thr; };
+  while (todo.length) { const [x, y] = todo.pop(); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || map[y * W + x] || !ok(x, y)) continue; map[y * W + x] = 1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) todo.push([x + a, y + b]); }
+  // direction: across the strongest change of light, averaged over a few px; light is clipped so the wall does not outvote the strands
+  const S = blur(L.map((v) => Math.min(v, 0.26)), 1), xx = new Float32Array(W * H), yy = new Float32Array(W * H), xy = new Float32Array(W * H);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x, gx = S[k + 1] - S[k - 1], gy = S[k + W] - S[k - W]; xx[k] = gx * gx; yy[k] = gy * gy; xy[k] = gx * gy; }
+  const X = blur(xx, 6), Y = blur(yy, 6), Z = blur(xy, 6), dir = new Float32Array(W * H);
+  for (let k = 0; k < W * H; k++) dir[k] = 0.5 * Math.atan2(2 * Z[k], X[k] - Y[k]) + Math.PI / 2;
+  // light averaged over hair only, so the skin and the wall beside it do not turn the edge grey
+  const own = blur(L.map((v, k) => (map[k] ? Math.min(v, 0.24) : 0)), 2), part = blur(Float32Array.from(map), 2), deep = blur(Float32Array.from(map), 5), shine = own.map((v, k) => v / Math.max(0.05, part[k])), cells = []; for (let k = 0; k < W * H; k++) if (map[k]) cells.push(k);
+  const sorted = cells.filter((k) => deep[k] > 0.95).map((k) => shine[k]).sort((a, b) => a - b), at = (p) => sorted[Math.floor(p * (sorted.length - 1))];
+  return { map, dir, shine, deep, cells, lo: at(0.25), hi: at(0.97) };
+}
+const isHair = (x, y) => { const a = Math.round(x), b = Math.round(y); return a >= 0 && b >= 0 && a < W && b < H && hair.map[b * W + a] === 1; };
+const seeded = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+function hairMass(whole) {
+  const out = [], step = whole * 1.05, r = whole * 0.9;
+  for (let row = 0, y = 0; y < Math.min(H, HT.low); row++, y += step * 0.866) for (let x = row % 2 ? step / 2 : 0; x < W; x += step) {
+    let n = 0; for (let a = 0; a < 8; a++) { const u = x + Math.cos(a * 0.785) * r, v = y + Math.sin(a * 0.785) * r; if (isHair(u, v) || (CUT && inside(u, v, 2))) n++; } // it may run on under the forehead's first dots, never past the outline
+    if (n === 8 && isHair(x, y)) out.push([x, y, 1.7, 0.94, [9, 10, 14]]);
+  }
+  return out;
+}
+function hairDots(whole) {
+  const R = seeded(11), out = [], gap = whole * 0.74, along = whole * 0.6, grid = new Map(), key = (x, y) => Math.floor(x / gap) + ',' + Math.floor(y / gap);
+  const near = (x, y, id, d) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [u, v, w] of grid.get(key(x + a * gap, y + b * gap)) ?? []) if (w !== id && Math.hypot(u - x, v - y) < d) return true; return false; };
+  const seeds = hair.cells.filter(() => R() < 0.25); for (let i = seeds.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [seeds[i], seeds[j]] = [seeds[j], seeds[i]]; }
+  seeds.forEach((k, id) => {
+    const x0 = k % W, y0 = Math.floor(k / W); if (near(x0, y0, -1, gap * 0.95)) return;
+    const half = (sign) => { const line = []; let x = x0, y = y0, px0 = Math.cos(hair.dir[k]) * sign, py0 = Math.sin(hair.dir[k]) * sign, loose = R() < 0.4 ? 1 + Math.floor(R() * 3) : 0; const max = 5 + R() * 13;
+      for (let i = 0; i < max; i++) {
+        if (isHair(x, y)) { const q = Math.round(y) * W + Math.round(x); let dx = Math.cos(hair.dir[q]), dy = Math.sin(hair.dir[q]); if (dx * px0 + dy * py0 < 0) { dx = -dx; dy = -dy; } const bend = 0.6; px0 += (dx - px0) * bend; py0 += (dy - py0) * bend; const n = Math.hypot(px0, py0) || 1; px0 /= n; py0 /= n; }
+        x += px0 * along; y += py0 * along;
+        const free = !isHair(x, y); if (free && (loose-- <= 0 || y > HT.low - 60)) break; // a few strands end past the outline, or lie over the forehead
+        if (near(x, y, id, gap * 0.8)) break;
+        line.push([x, y, free && (CUT && inside(x, y, 0) ? 'skin' : 'wall')]);
+      } return line; };
+    const line = [...half(-1).reverse(), [x0, y0, false], ...half(1)], own = 0.55 + R() * 0.75;
+    line.forEach(([x, y, free], i) => {
+      const at = key(x, y); grid.set(at, [...(grid.get(at) ?? []), [x, y, id]]);
+      const q = Math.min(H - 1, Math.round(y)) * W + Math.min(W - 1, Math.round(x)), taper = line.length < 3 ? 0.6 : Math.min(1, 0.45 + 0.3 * Math.min(i, line.length - 1 - i));
+      const shine = Math.max(0, Math.min(1, (hair.shine[q] - hair.lo) / (hair.hi - hair.lo))) * Math.max(0, Math.min(1, (hair.deep[q] - 0.62) / 0.33)), // the outline's own pixels are mixed with the wall
+        w = free === 'skin' ? 0.05 : free ? 0.4 : Math.min(1, (0.08 + 0.62 * shine * shine * Math.max(0.25, Math.min(1, (HT.low - 40 - y) / 60))) * own);
+      const rim = free === 'skin' ? 0 : free ? 0.45 : CUT && y < HT.low - 30 && !inside(x, y, 5) ? 0.42 * own : CUT && !inside(x, y, 12) ? 0.12 : 0;
+      const c = HT.dark.map((v, n) => Math.round((v + (HT.light[n] - v) * w) * (1 - rim) + HT.rim[n] * rim * (0.7 + 0.3 * own)));
+      out.push([x, y, (rim > 0.2 ? 0.42 : 0.44 + 0.4 * w) * taper + 0.08, free === 'skin' ? 0.9 : free ? 0.55 : 0.8 + 0.18 * w, c]);
+    });
+  });
+  return out;
+}
+/** The fringe: thin dark wisps that leave the hairline and lie over the forehead. Drawn last, over the skin. */
+function hairWisps(whole) {
+  const R = seeded(5), out = [], roots = [];
+  for (const k of hair.cells) { const x = k % W, y = Math.floor(k / W); if (y > HT.low - 70 || !inside(x, y + 7, 12) || isHair(x, y + 3) || L[k + 6 * W] < 0.3) continue; if (roots.every(([u, v]) => Math.hypot(u - x, v - y) > whole * 1.5)) roots.push([x, y]); }
+  for (const [x0, y0] of roots) {
+    if (R() < 0.25) continue;
+    const q = Math.max(0, y0 - 4) * W + x0; let a = hair.dir[q]; if (Math.sin(a) < 0 || (Math.abs(Math.sin(a)) < 0.2 && Math.cos(a) > 0 && x0 < W * 0.55)) a += Math.PI;
+    const down = Math.cos(a) < 0 ? -1 : 1, n = 5 + Math.floor(R() * 9); a += down * (0.3 + R() * 0.45);
+    let x = x0 - Math.cos(a) * whole, y = y0 - Math.sin(a) * whole;
+    for (let i = 0; i < n; i++) { a += down * 0.03; x += Math.cos(a) * whole * 0.5; y += Math.sin(a) * whole * 0.5; if (!inside(x, y, 4)) break; out.push([x, y, 0.8 - (0.4 * i) / n, 0.95, [16, 16, 21]]); }
+  }
+  return out;
+}
+/** One hair dot as an output row. Its depth is read a little inside the head, because the outline itself has none. */
+function row([x, y, size, alpha, c]) {
+  let ux = x, uy = y; for (let i = 0; CUT && i < 14 && !inside(ux, uy, 14); i++) { ux += (W * 0.47 - ux) * 0.06; uy += (H * 0.36 - uy) * 0.06; }
+  return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c, ...(DEPTH ? turnBytes(ux, uy) : [])];
+}
 function build(whole) {
   const pts = [], fine = new Map(), cell = (x, y) => `${Math.floor(x / whole)},${Math.floor(y / whole)}`;
   // The fine grid runs half a step past the oval, and the coarse one skips any place too close to it, so the seam shows no gap.
@@ -73,7 +150,7 @@ function build(whole) {
     if (part === 'face') { const at = cell(jx, jy); fine.set(at, [...(fine.get(at) ?? []), [jx, jy]]); }
     // drop if the 3x3 neighbourhood is mostly background (clean silhouette)
     let nb = 0; for (let a = -2; a <= 2; a += 2) for (let b = -2; b <= 2; b += 2) nb += bgE[Math.min(H - 1, Math.max(0, iy + b)) * W + Math.min(W - 1, Math.max(0, ix + a))]; if (CUT ? !inside(jx, jy) : nb > 4) continue;
-    const k = iy * W + ix; let l = L[k] + T.contrast * 0.75 * (L[k] - B[k]); l = Math.min(1, Math.max(0, l));
+    const k = iy * W + ix; if (hair && hair.map[k]) continue; let l = L[k] + T.contrast * 0.75 * (L[k] - B[k]); l = Math.min(1, Math.max(0, l));
     // shoulder: tame blown highlights (skin, white shirt) so the features inside them keep tone
     if (l > T.shoulder) l = T.shoulder + (l - T.shoulder) * 0.42;
     const [r, g, b] = px(ix, iy);
@@ -91,12 +168,10 @@ function build(whole) {
       const m = (r + g + b) / 3; const cc = [r, g, b].map(v => m + (v - m) * T.sat); const k2 = T.dim + (T.hi - T.dim) * tone;
       const fl = (r > b + 12) ? T.wfloor : T.floor; c = cc.map((v, i) => Math.round(Math.min(T.cap, Math.max(fl[i], v * k2))));
       size = T.min + (T.max - T.min) * tone; alpha = 0.58 + 0.4 * tone;
-      // Hair, brows and beard: the photo's strands, stretched, so dark hair shows its direction instead of one flat slate.
-      // --hair=dark;light;rim colours, --features=cx,cy,rx,ry (input px): inside it dark dots are brows, eyes or beard, outside it hair.
+      // Brows, eyes and beard (inside --oval): a dark neutral with the photo's own strands stretched, so they stay features and not holes.
       if (inOval(jx, jy) && L[k] < 0.32 && r - b < 24) {
-        const strand = Math.max(0, Math.min(1, L[k] * 1.5 - 0.06 + (L[k] - B[k]) * T.strand)), face = FEAT && ((jx - FEAT[0]) / FEAT[2]) ** 2 + ((jy - FEAT[1]) / FEAT[3]) ** 2 < 1;
-        const rim = !face && CUT && !inside(jx, jy, 22) ? 0.3 : 0, [lo, hi] = face ? [[34, 34, 52], [92, 86, 112]] : HAIR, w = Math.min(1, strand + rim);
-        c = lo.map((v, i) => Math.round(v + (hi[i] - v) * w)); size = 0.52 + 0.36 * w; alpha = 0.72 + 0.26 * w;
+        const w = Math.max(0, Math.min(1, L[k] * 1.5 - 0.06 + (L[k] - B[k]) * T.strand));
+        c = [34, 34, 52].map((v, i) => Math.round(v + ([92, 86, 112][i] - v) * w)); size = 0.52 + 0.36 * w; alpha = 0.72 + 0.26 * w;
       }
     }
     // The whites of the eyes, a little quieter: one bright dot there reads as a spark, not as an eye.
@@ -104,8 +179,10 @@ function build(whole) {
     pts.push([+((jx - CX0) / CW * 1000).toFixed(2), +((jy - CY0) / CH * 1000).toFixed(2), Math.round(size * share * 100), Math.round(alpha * 100), c[0], c[1], c[2], ...(DEPTH ? turnBytes(jx, jy) : [])]);
   }
   }
+  if (hair) pts.push(...hairDots(whole).map(row));
   if (DEPTH) pts.sort((a, b) => a[7] - b[7]); // back to front: the renderer has no depth test
-  return pts;
+  // the black mass behind the strands is drawn before everything else
+  return hair ? [...hairMass(whole).map(row), ...pts, ...hairWisps(whole).map(row)] : pts;
 }
 function target(n) { let lo = 2, hi = 9, best; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; const p = build(mid); if (p.length > n) lo = mid; else hi = mid; best = [mid, p]; } return best; }
 const [s1, desk] = target(T.desk), [s2, phone] = target(T.phone);

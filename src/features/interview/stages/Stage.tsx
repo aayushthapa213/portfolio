@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { contactInfo, milestones, skillGroups, stageProjects, STAGE_SLUGS, type Milestone, type StageProject } from '../facts.ts';
+import { contactInfo, milestones, proofsOf, skillGroups, stageProjects, STAGE_SLUGS, strongest, type Milestone, type SkillGroup, type StageProject } from '../facts.ts';
 import { Icon } from '../Icons.tsx';
 import type { Session, Stage as StageState } from '../session.ts';
 
@@ -37,11 +37,12 @@ function Media({ p }: { p: StageProject }) {
 }
 
 function Projects({ index, session }: { index: number; session: Session }) {
+  const box = useScroller<HTMLElement>(0, index);
   const p = stageProjects()[index];
   if (!p) return null;
   return (
     <>
-      <article className="iv-scroll iv-project" key={p.slug} tabIndex={-1}>
+      <article ref={box} className="iv-scroll iv-project" key={p.slug} tabIndex={-1}>
         <Media p={p} />
         <h3>{p.name}</h3>
         <p>
@@ -80,9 +81,12 @@ function Projects({ index, session }: { index: number; session: Session }) {
   );
 }
 
-/** Keeps the entry he is talking about in view, inside the stage only. */
-function useFollow(step: number) {
-  const box = useRef<HTMLDivElement>(null);
+/**
+ * The scrolling part of a stage. It follows the entry he is talking about, fades at an edge that hides more, and takes away any
+ * link whose middle is past that edge, so a link is either there to press or not there at all.
+ */
+function useScroller<T extends HTMLElement>(step: number, layout: unknown = null) {
+  const box = useRef<T>(null);
   useEffect(() => {
     const el = box.current;
     const now = el?.querySelector<HTMLElement>('[data-now]');
@@ -90,44 +94,102 @@ function useFollow(step: number) {
     const top = now.offsetTop - el.offsetTop;
     if (top < el.scrollTop || top + now.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTo?.({ top: top - 12, behavior: 'smooth' });
   }, [step]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const look = () => {
+      const more = el.scrollHeight - el.clientHeight - el.scrollTop > 4;
+      const above = el.scrollTop > 4;
+      el.toggleAttribute('data-more', more);
+      el.toggleAttribute('data-above', above);
+      const b = el.getBoundingClientRect();
+      for (const a of el.querySelectorAll<HTMLElement>('a, button')) {
+        const r = a.getBoundingClientRect();
+        a.toggleAttribute('data-cut', r.height > 0 && ((r.top + r.bottom) / 2 > b.bottom - (more ? 12 : 0) || (r.top + r.bottom) / 2 < b.top + (above ? 8 : 0)));
+      }
+    };
+    look();
+    el.addEventListener('scroll', look, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look);
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener('scroll', look);
+      ro?.disconnect();
+    };
+  }, [layout]);
   return box;
 }
 
 const mark = (i: number, step: number) => ({ 'data-lit': i < step || undefined, 'data-now': i === step - 1 || undefined });
 
+type Proof = SkillGroup['skills'][number]['projects'];
+function Proofs({ of, session }: { of: Proof; session: Session }) {
+  return (
+    <div className="iv-proofs">
+      {of.map((p) =>
+        p.stage ? (
+          <button key={p.slug} type="button" className="iv-textbtn" onClick={() => void session.openProjectBySlug(p.slug as (typeof STAGE_SLUGS)[number])}>
+            {p.name}
+          </button>
+        ) : (
+          <a key={p.slug} className="iv-textbtn" href={`#projects/${p.slug}`}>
+            {p.name}
+          </a>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Groups first, each with its strongest skills and the projects behind them; one group at a time opens to all its skills. */
 function Skills({ step, session }: { step: number; session: Session }) {
-  const box = useFollow(step);
+  const [open, setOpen] = useState<string | null>(null);
+  const box = useScroller<HTMLDivElement>(step, open);
+  const toggle = (title: string) => setOpen((o) => (o === title ? null : title));
+  // The other groups fold to their heads, so the open one starts near the top.
+  useEffect(() => {
+    if (open) box.current?.scrollTo?.({ top: 0 });
+  }, [open, box]);
   return (
     <div ref={box} className="iv-scroll iv-skills" tabIndex={0} role="region" aria-label="Skills list">
-      <div className="iv-cols">
-        {skillGroups().map((g, i) => (
-          <section key={g.title} className="iv-group" {...mark(i, step)}>
-            <h3>{g.title}</h3>
-            <ul>
-              {g.skills.map((s) => (
-                <li key={s.name}>
-                  <p>
-                    <b>{s.name}</b>
-                    <span>{s.evidence}</span>
-                  </p>
-                  <div>
-                    {s.projects.map((pr) =>
-                      pr.stage ? (
-                        <button key={pr.slug} type="button" className="iv-textbtn" onClick={() => void session.openProjectBySlug(pr.slug as (typeof STAGE_SLUGS)[number])}>
-                          {pr.name}
-                        </button>
-                      ) : (
-                        <a key={pr.slug} className="iv-textbtn" href={`#projects/${pr.slug}`}>
-                          {pr.name}
-                        </a>
-                      ),
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+      <div className="iv-groups">
+        {skillGroups().map((g, i) => {
+          const on = open === g.title;
+          const top = strongest(g);
+          return (
+            <section key={g.title} className="iv-group" data-open={on || undefined} {...mark(i, step)}>
+              <h3>
+                <button type="button" className="iv-group-head" aria-expanded={on} onClick={() => toggle(g.title)}>
+                  <span>{g.title}</span>
+                  <small>{on ? 'Show less' : `All ${g.skills.length}`}</small>
+                </button>
+              </h3>
+              {on ? (
+                <ul>
+                  {g.skills.map((s) => (
+                    <li key={s.name}>
+                      <p>
+                        <b>{s.name}</b>
+                        <span>{s.evidence}</span>
+                      </p>
+                      <Proofs of={s.projects} session={session} />
+                    </li>
+                  ))}
+                </ul>
+              ) : open ? null : (
+                <>
+                  <ul className="iv-top">
+                    {top.map((s) => (
+                      <li key={s.name}>{s.name}</li>
+                    ))}
+                  </ul>
+                  <Proofs of={proofsOf(top)} session={session} />
+                </>
+              )}
+            </section>
+          );
+        })}
       </div>
     </div>
   );
@@ -135,7 +197,7 @@ function Skills({ step, session }: { step: number; session: Session }) {
 
 /** The whole road is there from the start, quiet; each entry lights up as he says it. */
 function Journey({ step }: { step: number }) {
-  const box = useFollow(step);
+  const box = useScroller<HTMLDivElement>(step);
   const all = milestones().map((m, i) => ({ m, i }));
   const lane = (title: string, kind: Milestone['kind']) => (
     <section>
@@ -174,7 +236,7 @@ function Contact() {
         <li key={k}>
           <a href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
             <span>{k}</span>
-            <b>{label}</b>
+            <b>{label.includes('@') ? <>{label.split('@')[0]}<wbr />@{label.split('@')[1]}</> : label}</b>
             <Icon name={href.startsWith('http') ? 'out' : 'right'} />
           </a>
         </li>

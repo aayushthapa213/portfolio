@@ -7,6 +7,8 @@ export interface Playback {
 }
 
 export interface Speaker {
+  /** Builds the audio engine ahead of time (about 50 ms of blocked page), so the first tap does not pay for it. It stays silent. */
+  warm?(): void;
   /** Call inside a tap or key handler: browsers only start audio from one. */
   unlock(): void;
   play(audio: ArrayBuffer): Promise<Playback | null>;
@@ -27,6 +29,7 @@ export function createSpeaker(): Speaker {
     return ctx;
   };
   return {
+    warm: () => void ensure(),
     unlock() {
       const c = ensure();
       if (c && c.state === 'suspended') void c.resume();

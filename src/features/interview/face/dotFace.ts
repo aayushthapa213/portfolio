@@ -79,6 +79,12 @@ void main(){
 const FS = `precision mediump float; varying vec3 vCol; varying float vA;
 void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,0.4,d)*vA; gl_FragColor = vec4(vCol*a, a); }`;
 
+/**
+ * Seconds since the last frame, 0 to 0.033. On a busy computer the first frame's timestamp can lie before the moment the face was
+ * made; a negative step would throw every easing far past its limits and twist the head.
+ */
+export const frameStep = (now: number, last: number) => Math.max(0, Math.min(0.033, (now - last) / 1000));
+
 const K = 55;
 const C = 6.2;
 const MAX_YAW = (14 * Math.PI) / 180;
@@ -289,14 +295,14 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   const cell0 = () => meta.spacing / meta.cropW;
   function frame(now: number) {
     if (dead) return;
-    const dt = Math.min(0.033, (now - last) / 1000);
+    const dt = frameStep(now, last);
     last = now;
     glide(dt);
     const r = at;
     const bw = r.width;
     const bh = r.height;
     if (!reduce) {
-      state.asm = state.hold ? 0 : Math.min(1, (now - state.t0) / 1500);
+      state.asm = state.hold ? 0 : Math.max(0, Math.min(1, (now - state.t0) / 1500));
       // slow and calm: about half a second to get most of the way
       const to = state.aim ?? state.lookT;
       const ease = 1 - Math.exp(-dt * 2.2);
@@ -364,7 +370,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     }
     let sw = 0;
     if (state.swirlStart) {
-      const k = (now - state.swirlStart) / state.swirlMs;
+      const k = Math.max(0, (now - state.swirlStart) / state.swirlMs);
       if (k >= 1) state.swirlStart = 0;
       else sw = Math.sin(k * Math.PI);
     }

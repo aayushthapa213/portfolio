@@ -73,6 +73,23 @@ const GROUPS: { title: string; match: RegExp }[] = [
   { title: '3D', match: /Three\.js/i },
 ];
 
+/** How many skills a closed group shows. */
+const STRONGEST = 2;
+/** The strongest first: built with before practised with, then by how many projects prove it. */
+export const strongest = (g: SkillGroup) =>
+  [...g.skills].sort((a, b) => Number(b.evidence === 'Built with') - Number(a.evidence === 'Built with') || b.projects.length - a.projects.length).slice(0, STRONGEST);
+
+/** At most three projects behind those skills, taken in turn so every skill shown has one. The open group lists them all. */
+export function proofsOf(skills: SkillGroup['skills']): SkillGroup['skills'][number]['projects'] {
+  const out = new Map<string, SkillGroup['skills'][number]['projects'][number]>();
+  for (let i = 0; i < 8; i++)
+    for (const s of skills) {
+      const p = s.projects[i];
+      if (p && out.size < 3) out.set(p.slug, p);
+    }
+  return [...out.values()];
+}
+
 /** Each skill under one group, with the projects that prove it. No percentages, no bars. */
 export function skillGroups(): SkillGroup[] {
   const name = (slug: string) => {

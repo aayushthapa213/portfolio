@@ -3,9 +3,10 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readEvents } from '../../src/features/interview/client.ts';
+import { frameStep } from '../../src/features/interview/face/dotFace.ts';
 import { InterviewHeader } from '../../src/features/interview/InterviewHeader.tsx';
 import { Interview } from '../../src/features/interview/Interview.tsx';
-import { contactInfo, milestones, skillGroups, stageProjects, TITLE, ROLE } from '../../src/features/interview/facts.ts';
+import { contactInfo, milestones, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest } from '../../src/features/interview/facts.ts';
 import { setSuspended } from '../../src/features/interview/lifecycle.ts';
 import { ALL, createSession, type Deps } from '../../src/features/interview/session.ts';
 import { answerOffline, mockAsk } from '../../src/features/interview/offline.ts';
@@ -186,5 +187,30 @@ describe('the controls', () => {
     expect(screen.queryByText(/voice questions? left/)).toBeNull();
     // the whole road is there from the start
     expect(document.querySelectorAll('.iv-journey li')).toHaveLength(milestones().length);
+  });
+});
+
+it('a frame stamped before the face was made does not move the head backwards in time', () => {
+  expect(frameStep(1000, 1400)).toBe(0);
+  expect(frameStep(1016, 1000)).toBeCloseTo(0.016);
+  expect(frameStep(9000, 1000)).toBe(0.033);
+});
+
+describe('skills, less at once', () => {
+  it('shows two skills a group with proof links, and opens one group at a time to all of them', async () => {
+    render(<Interview />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Skills' }));
+    const list = await screen.findByRole('region', { name: 'Skills list' });
+    const groups = skillGroups();
+    expect(list.querySelectorAll('.iv-top li')).toHaveLength(groups.length * 2);
+    for (const g of groups) expect(proofsOf(strongest(g)).length).toBeGreaterThan(0);
+    for (const g of groups) for (const s of strongest(g)) expect(proofsOf(strongest(g)).some((p) => s.projects.some((q) => q.slug === p.slug))).toBe(true);
+    const heads = within(list).getAllByRole('button', { expanded: false });
+    expect(heads).toHaveLength(groups.length);
+    await user.click(heads[1]!);
+    expect(within(list).getAllByRole('button', { expanded: true })).toHaveLength(1);
+    expect(list.querySelectorAll('[data-open] li')).toHaveLength(groups[1]!.skills.length);
+    expect(list.querySelectorAll('.iv-top')).toHaveLength(0);
   });
 });

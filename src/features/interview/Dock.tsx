@@ -98,7 +98,7 @@ export function Dock({ session, state, light }: Props) {
           </button>
         </form>
       </div>
-      {!used && state.phase === 'idle' && !state.stage && <p className="iv-privacy">{PRIVACY}</p>}
+      {!used && !state.on && !state.stage && <p className="iv-privacy">{PRIVACY}</p>}
       <TopicKeys session={session} topic={state.topic} />
     </footer>
   );

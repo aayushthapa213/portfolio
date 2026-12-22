@@ -83,7 +83,7 @@
 .iv-caption .w { opacity: 0; transition: opacity 240ms; }
 .iv-caption .w.on { opacity: 1; }
 .iv-caption, .iv-notice, .iv-heard { animation: iv-swap var(--iv-t2) var(--iv-e) both; }
-@keyframes iv-swap { from { opacity: 0; transform: translateY(8px); filter: blur(5px); } }
+@keyframes iv-swap { from { opacity: 0; transform: translateY(8px); } }
 .iv-notice { display: grid; gap: 6px; justify-items: inherit; color: var(--iv-muted); text-wrap: pretty; }
 .iv-notice-title { font: 500 var(--iv-heading) / 1.2 var(--iv-fd); letter-spacing: -0.015em; color: var(--iv-text); }
 .iv[data-mode='idle'] .iv-notice:not([data-notice='offline']) .iv-notice-title { font-size: var(--iv-display); line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; }
@@ -153,6 +153,12 @@
 /* the one frame for pictures */
 .iv-media { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 12px; background: var(--iv-raise); box-shadow: 0 0 0 1px var(--iv-line), 0 24px 60px -30px #000; }
 .iv-media-none { display: grid; place-content: center; font: 500 var(--iv-heading) / 1 var(--iv-fd); }
+/* Something is hidden past this edge: the row there is cut and fades. */
+.iv-scroll { --f0: 0px; --f1: 0px; -webkit-mask-image: linear-gradient(transparent, #000 var(--f0), #000 calc(100% - var(--f1)), transparent); mask-image: linear-gradient(transparent, #000 var(--f0), #000 calc(100% - var(--f1)), transparent); }
+.iv-scroll:not([data-more], [data-above]) { -webkit-mask-image: none; mask-image: none; }
+.iv-scroll[data-more] { --f1: 72px; }
+.iv-scroll[data-above] { --f0: 28px; }
+.iv-scroll [data-cut]:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .iv-project { padding: 1px; animation: iv-swap var(--iv-t2) var(--iv-e) both; }
 .iv-project h3 { margin: 14px 0 4px; font: 500 var(--iv-heading) / 1.15 var(--iv-fd); letter-spacing: -0.015em; }
 .iv-project > p { max-width: 62ch; color: var(--iv-muted); }
@@ -162,19 +168,27 @@
 .iv-project-nav .iv-btn { margin-left: auto; }
 
 /* everything is there from the start, quiet; what he is saying lights up */
-.iv-group h3, .iv-journey h3 { font: 600 var(--iv-body) / 1.2 var(--iv-fd); }
+.iv-journey h3 { font: 600 var(--iv-body) / 1.2 var(--iv-fd); }
 .iv-group b, .iv-journey b { font-weight: 500; }
-.iv-group :is(h3, b), .iv-journey b { color: #7485a5; transition: color var(--iv-t2); }
-.iv-group[data-lit] :is(h3, b), .iv-journey [data-lit] b { color: var(--iv-text); }
-.iv-group[data-now] h3 { color: var(--iv-signal); }
-.iv-cols { display: grid; gap: 24px; }
-.iv-group li { display: grid; gap: 0 16px; padding: 8px 0 2px; border-top: 1px solid var(--iv-line); }
-.iv-group h3 { margin-bottom: 8px; }
+.iv-group-head > span, .iv-top, .iv-journey b { color: #7485a5; transition: color var(--iv-t2); }
+.iv-group[data-lit] :is(.iv-group-head > span, .iv-top), .iv-group[data-open] .iv-group-head > span, .iv-journey [data-lit] b { color: var(--iv-text); }
+.iv-group[data-now] .iv-group-head > span { color: var(--iv-signal); }
+.iv-group { border-top: 1px solid var(--iv-line); padding-bottom: 6px; }
+.iv-group:first-child { border-top: 0; }
+.iv-group h3 { margin: 0; }
+.iv-group-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px; text-align: left; font: 600 var(--iv-body) / 1.2 var(--iv-fd) !important; }
+.iv-group-head small { display: inline-flex; align-items: center; gap: 8px; flex: none; font: 500 var(--iv-small) / 1 var(--iv-fb); color: var(--iv-muted); }
+.iv-group-head small::after { content: ''; width: 7px; height: 7px; margin: -3px 3px 0 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform var(--iv-t) var(--iv-e); }
+.iv-group-head[aria-expanded='true'] small::after { margin-top: 4px; transform: rotate(-135deg); }
+.iv-group-head:hover small { color: var(--iv-text); }
+.iv-group-head:focus-visible { outline-offset: -2px !important; }
+.iv-top { display: grid; gap: 3px; line-height: 1.3; }
+.iv-proofs { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.iv-group .iv-textbtn { color: var(--iv-muted); transition: color var(--iv-t), opacity var(--iv-t); }
+.iv-group .iv-textbtn:hover { color: var(--iv-text); }
 .iv-group li p { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .iv-group li p span { flex: none; font-size: var(--iv-small); color: var(--iv-muted); }
-.iv-group li div { display: flex; flex-wrap: wrap; gap: 0 16px; }
-.iv-group .iv-textbtn { color: var(--iv-muted); }
-.iv-group .iv-textbtn:hover { color: var(--iv-text); }
+.iv-group[data-open] li { padding-top: 6px; }
 
 .iv-journey { display: grid; align-content: start; gap: 6px; }
 .iv-journey ol { margin-top: 8px; }
@@ -205,14 +219,20 @@
 .iv[data-mode='stage'] .iv-notice-title { font: 500 var(--iv-body) / 1.2 var(--iv-fb); }
 .iv[data-mode='stage'] .iv-said + .iv-notice { display: none; }
 
-/* the shirt goes quiet where his words start (words 134 + controls 172 + link row 48) */
+/* the shirt goes quiet where his words start (words 134 + controls --dock + link row 48) */
 @media (max-width: 899px) {
-  .iv[data-mode='idle'] .iv-face { -webkit-mask-image: linear-gradient(#000 calc(100dvh - 392px), rgb(0 0 0 / 0.2) calc(100dvh - 346px)); mask-image: linear-gradient(#000 calc(100dvh - 392px), rgb(0 0 0 / 0.2) calc(100dvh - 346px)); }
+  .iv { --dock: 172px; }
+  /* neither the privacy line nor the session row: the controls close up, no gap */
+  .iv:not(:has(.iv-privacy, .iv-session)) { --dock: 124px; }
+  .iv[data-mode='idle'] .iv-dock { min-height: var(--dock); }
+  .iv[data-mode='idle'] .iv-face { -webkit-mask-image: linear-gradient(#000 calc(100dvh - 220px - var(--dock)), rgb(0 0 0 / 0.2) calc(100dvh - 174px - var(--dock))); mask-image: linear-gradient(#000 calc(100dvh - 220px - var(--dock)), rgb(0 0 0 / 0.2) calc(100dvh - 174px - var(--dock))); }
   .iv[data-mode='stage'] .iv-dock { max-width: none; }
   .iv[data-mode='stage'] .iv-keys { justify-content: space-between; }
 }
 
 @media (max-width: 599px) {
+  /* a closed group keeps to two project links here; the open one has them all */
+  .iv-top + .iv-proofs > :nth-child(3) { display: none; }
   .iv[data-mode='stage'] :is(.iv-caption, .iv-caption.iv-long) { font-size: var(--iv-small); }
 }
 
@@ -237,14 +257,41 @@
   .iv[data-mode='stage'] .iv-stage { grid-area: 2 / 2; }
   .iv[data-mode='stage'] .iv-dock { grid-area: 3 / 2; max-width: none; padding-top: 14px; gap: 4px; }
   .iv-media { width: min(100%, calc((100vh - 398px) * 1.6)); }
-  .iv-cols { display: block; columns: 2; column-gap: 40px; }
-  .iv-group { break-inside: avoid; margin-bottom: 26px; }
+  /* the stage uses its height: what is short stands in the middle of it, in larger type */
+  .iv-groups { display: grid; align-content: center; min-height: 100%; padding-bottom: 8px; }
+  .iv-group { display: grid; grid-template-columns: minmax(0, 32fr) minmax(0, 68fr); column-gap: 32px; padding: 22px 0 14px; }
+  .iv-group h3 { grid-row: 1 / 3; }
+  .iv-group-head { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 12px; min-height: 64px; font: 500 var(--iv-heading) / 1.2 var(--iv-fd) !important; letter-spacing: -0.015em; }
+  .iv-top { gap: 4px; font: 500 var(--iv-heading) / 1.3 var(--iv-fd); letter-spacing: -0.015em; }
+  .iv-groups:has([data-open]) .iv-group:not([data-open]) { padding: 8px 0; }
+  .iv-groups:has([data-open]) .iv-group:not([data-open]) .iv-group-head { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 44px; }
+  .iv-groups:has([data-open]) .iv-group:not([data-open]) h3 { grid-column: 1 / -1; }
+  .iv-group[data-open] ul { display: grid; gap: 4px; }
+  .iv-group[data-open] li { padding-top: 0; }
   .iv-project { display: grid; grid-template-columns: auto 1fr; align-content: start; align-items: baseline; column-gap: 24px; }
   .iv-project > :is(.iv-media, p) { grid-column: 1 / -1; }
   .iv-stack { grid-area: 2 / 2; justify-content: flex-end; }
-  .iv-journey { grid-template-columns: 1fr 1fr; gap: 40px; padding-top: 12px; }
-  .iv-journey ol { margin-top: 12px; }
-  .iv-journey li { padding-bottom: 34px; line-height: 1.4; }
+  .iv-journey { grid-template-columns: 1fr 1fr; gap: 48px; align-content: stretch; padding: 20px 0 12px; }
+  .iv-journey section { display: grid; grid-template-rows: auto 1fr; }
+  .iv-journey h3 { color: var(--iv-muted); }
+  .iv-journey ol { display: grid; grid-template-rows: repeat(3, minmax(min-content, 1fr)) minmax(min-content, 142px); margin-top: 16px; }
+  .iv-journey li { align-content: start; gap: 5px; padding: 0 0 16px 32px; line-height: 1.35; }
+  .iv-journey li:last-child { padding-bottom: 0; }
+  .iv-journey li b { font: 500 var(--iv-heading) / 1.2 var(--iv-fd); letter-spacing: -0.015em; text-wrap: balance; }
+  .iv-journey li span:last-child { font-size: var(--iv-body); }
+  .iv-contact { display: grid; grid-template-columns: 1.55fr 1fr; align-content: center; gap: 40px 48px; }
+  .iv-contact a { grid-template-columns: 1fr auto; gap: 10px 16px; min-height: 132px; align-content: start; padding-top: 32px; }
+  .iv-contact a span { grid-column: 1 / -1; }
+  .iv-contact a b { font: 500 var(--iv-heading) / 1.2 var(--iv-fd); letter-spacing: -0.015em; }
+}
+/* laptops with little height: the same composition in the smaller type, so it still fits whole */
+@media (min-width: 900px) and (max-height: 820px) {
+  .iv-journey { padding-top: 8px; }
+  .iv-journey ol { margin-top: 10px; grid-template-rows: repeat(3, minmax(min-content, 1fr)) minmax(min-content, 84px); }
+  .iv-journey li { gap: 2px; padding-bottom: 10px; line-height: 1.25; }
+  .iv-journey li b, .iv-top { font: 500 var(--iv-body) / 1.3 var(--iv-fb); letter-spacing: 0; }
+  .iv-journey li span:last-child { font-size: var(--iv-small); }
+  .iv-group { padding: 12px 0 4px; }
 }
 /* short windows and phones on their side */
 @media (max-height: 560px) {

@@ -11,7 +11,8 @@ import { useEngine } from './useEngine.ts';
 import { useSession } from './useSession.ts';
 import './interview.css';
 
-const Stage = lazy(() => import('./stages/Stage.tsx'));
+const loadStage = () => import('./stages/Stage.tsx');
+const Stage = lazy(loadStage);
 
 /**
  * The landing: his AI version. One grid (interview.css) places the face, his words, the stage and the controls, so nothing
@@ -24,6 +25,21 @@ export function Interview() {
   const { session, state } = useSession(!suspended);
   const root = useRef<HTMLDivElement>(null);
   const engine = useEngine(session, state, !suspended, intro);
+
+  // Once the face has settled and the page is quiet, get ready for the first tap: the stage's code and the audio engine.
+  useEffect(() => {
+    if (suspended || !session) return;
+    let idle = 0;
+    const ready = () => {
+      void loadStage();
+      session.warm();
+    };
+    const timer = window.setTimeout(() => (window.requestIdleCallback ? (idle = window.requestIdleCallback(ready, { timeout: 1500 })) : ready()), 2200);
+    return () => {
+      window.clearTimeout(timer);
+      window.cancelIdleCallback?.(idle);
+    };
+  }, [suspended, session]);
 
   // The keyboard must not cover the field: follow the visible viewport (iOS does not shrink the layout viewport).
   useEffect(() => {
