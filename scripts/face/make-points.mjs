@@ -207,7 +207,7 @@ function rimLine(whole) {
 /** One hair dot as an output row. Its depth is read a little inside the head, because the outline itself has none. */
 function row([x, y, size, alpha, c, eye = 0, rim]) {
   let ux = x, uy = y; for (let i = 0; CUT && i < 14 && !inside(ux, uy, 14); i++) { ux += (W * 0.47 - ux) * 0.06; uy += (H * 0.36 - uy) * 0.06; }
-  return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), ...(DEPTH ? [...(rim !== undefined && !(hair && isHair(x, y)) ? turnBytes(x, y) : turnBytes(ux, uy)), ...(rim !== undefined ? [128, rim] : eye ? [128, 0] : hair && isHair(x, y) ? [lightBytes(ux, uy)[0], Math.round(lightBytes(x, y)[1] * 0.35)] : lightBytes(x, y)), eye] : [])];
+  return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), ...(DEPTH ? [...(rim !== undefined && !(hair && isHair(x, y)) ? turnBytes(x, y) : turnBytes(ux, uy)), ...(rim !== undefined ? [128, rim] : eye ? [128, 0] : hair && isHair(x, y) ? [lightBytes(ux, uy)[0], Math.round(lightBytes(x, y)[1] * 0.35)] : lightBytes(x, y)), rim !== undefined ? 3 : eye] : [])];
 }
 function build(whole) {
   const pts = [], fine = new Map(), cell = (x, y) => `${Math.floor(x / whole)},${Math.floor(y / whole)}`;
@@ -261,7 +261,7 @@ function build(whole) {
   // the black mass behind the strands is drawn before everything else
   return hair ? [...underLayer(whole).map(row), ...hairMass(whole).map(row), ...mouthInside(whole).map(row), ...pts, ...eyeDots(whole).map(row), ...rimLine(whole).map(row), ...hairWisps(whole).map(row)] : pts;
 }
-function target(n) { let lo = 2, hi = 9, best; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; const p = build(mid); if (p.length > n) lo = mid; else hi = mid; best = [mid, p]; } return best; }
+function target(n) { let lo = 2, hi = 14, best; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; const p = build(mid); if (p.length > n) lo = mid; else hi = mid; best = [mid, p]; } return best; }
 const [s1, desk] = target(T.desk), [s2, phone] = target(T.phone);
 const meta = { spacing: { desktop: s1, phone: s2 }, cropW: CW, cropH: CH, aspect: CW / CH,
   // landmarks in 0..1000 crop space (x) and 0..1000 (y), estimated from the avatar

@@ -4,7 +4,7 @@
 //   x u16, y u16 (0..meta.grid), size u8 (percent), alpha u8 (percent), r u8, g u8, b u8,
 // and, when the meta has `turn`, five more: depth (turn.zMin..zMax), slope dz/dx (-3..3), key light, rim light, and the eye part
 // (top 2 bits: 1 iris, 2 lid, 3 lash; low 6 bits: its way in a blink, 63 = meta.travel; the whole byte 1: behind the lips,
-// 2: under-layer, drawn four times its size), 14 bytes in all.
+// 2: under-layer, drawn four times its size, 3: edge light), 14 bytes in all.
 import { Buffer } from 'node:buffer';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

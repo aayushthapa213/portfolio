@@ -18,7 +18,7 @@ export interface FaceMeta {
 export interface FacePoints {
   meta: FaceMeta;
   count: number;
-  /** Per point: u, v (0..1 of the crop), size, alpha, r, g, b (0..1), eye part (1 iris, 2 lid, 3 lash, 0.6 behind the lips, 0.4 under-layer), seed, z (crop widths), dz/dx, key light, rim light, way in a blink (crop heights). */
+  /** Per point: u, v (0..1 of the crop), size, alpha, r, g, b (0..1), eye part (1 iris, 2 lid, 3 lash, 0.6 behind the lips, 0.4 under-layer, 0.15 edge light), seed, z (crop widths), dz/dx, key light, rim light, way in a blink (crop heights). */
   data: Float32Array;
   stride: 14;
 }
@@ -39,7 +39,7 @@ export function unpack(file: ArrayBuffer): FacePoints {
     const v = view.getUint16(o + 2, true) / (meta.grid ?? 1000);
     const eye = turn ? view.getUint8(o + 13) : 0;
     const kind = eye >> 6;
-    data.set([u, v, view.getUint8(o + 4) / 100, view.getUint8(o + 5) / 100, view.getUint8(o + 6) / 255, view.getUint8(o + 7) / 255, view.getUint8(o + 8) / 255, kind || (eye === 2 ? 0.4 : eye ? 0.6 : 0), rnd(), turn ? turn.zMin + (view.getUint8(o + 9) / 255) * (turn.zMax - turn.zMin) : 0, turn ? (view.getUint8(o + 10) / 255) * 6 - 3 : 0, turn ? view.getUint8(o + 11) / 255 : 0.5, turn ? view.getUint8(o + 12) / 255 : 0, kind ? ((eye & 63) / 63) * (meta.travel ?? 0) : 0], i * 14);
+    data.set([u, v, view.getUint8(o + 4) / 100, view.getUint8(o + 5) / 100, view.getUint8(o + 6) / 255, view.getUint8(o + 7) / 255, view.getUint8(o + 8) / 255, kind || (eye === 3 ? 0.15 : eye === 2 ? 0.4 : eye ? 0.6 : 0), rnd(), turn ? turn.zMin + (view.getUint8(o + 9) / 255) * (turn.zMax - turn.zMin) : 0, turn ? (view.getUint8(o + 10) / 255) * 6 - 3 : 0, turn ? view.getUint8(o + 11) / 255 : 0.5, turn ? view.getUint8(o + 12) / 255 : 0, kind ? ((eye & 63) / 63) * (meta.travel ?? 0) : 0], i * 14);
   }
   return { meta, count: n, data, stride: 14 };
 }

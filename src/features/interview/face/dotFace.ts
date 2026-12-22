@@ -62,6 +62,9 @@ void main(){
   float z = (aTurn.x - uPivotZ)*uRect.z;
   float z1 = -p.x*sin(yaw) + z*cos(yaw);
   vec2 f = uRect.xy + uPivot*uRect.zw + vec2(p.x*cos(yaw) + z*sin(yaw), p.y*cos(pitch) + z1*sin(pitch));
+  // turned to the left, his cheek covers the edge light; the under-layer draws in on the side he turns to, so it never shows past him
+  alpha *= mix(1.0, smoothstep(-0.11, -0.01, yaw), step(0.1, part)*step(part, 0.2));
+  f.x -= under*sin(yaw)*0.14*uRect.z*smoothstep(0.0, 0.16, (aPos.x-uPivot.x)*sign(yaw));
   float stretch = cos(yaw) + aTurn.y*sin(yaw);
   vec2 c = uRect.xy + uRect.zw*uHead;
   // the shirt fades out downwards and towards the sides of the picture, so no straight edge shows
