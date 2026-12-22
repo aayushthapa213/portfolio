@@ -176,9 +176,9 @@
 .iv-group .iv-textbtn { color: var(--iv-muted); }
 .iv-group .iv-textbtn:hover { color: var(--iv-text); }
 
-.iv-journey { display: grid; align-content: start; gap: 24px; }
-.iv-journey ol { margin-top: 12px; }
-.iv-journey li { position: relative; display: grid; gap: 1px; padding: 0 0 18px 24px; }
+.iv-journey { display: grid; align-content: start; gap: 6px; }
+.iv-journey ol { margin-top: 8px; }
+.iv-journey li { position: relative; display: grid; gap: 1px; padding: 0 0 9px 24px; line-height: 1.22; }
 .iv-journey li::before { content: ''; position: absolute; left: 0; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--iv-bg); box-shadow: inset 0 0 0 2px #53648a; transition: background var(--iv-t2), box-shadow var(--iv-t2); }
 .iv-journey li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 22px; bottom: 0; width: 2px; background: var(--iv-line); }
 .iv-journey li[data-lit]::before { background: var(--iv-text); box-shadow: inset 0 0 0 2px var(--iv-text); }
@@ -208,7 +208,12 @@
 /* the shirt goes quiet where his words start (words 134 + controls 172 + link row 48) */
 @media (max-width: 899px) {
   .iv[data-mode='idle'] .iv-face { -webkit-mask-image: linear-gradient(#000 calc(100dvh - 392px), rgb(0 0 0 / 0.2) calc(100dvh - 346px)); mask-image: linear-gradient(#000 calc(100dvh - 392px), rgb(0 0 0 / 0.2) calc(100dvh - 346px)); }
-  .iv[data-mode='stage'] .iv-caption.iv-xlong { font-size: var(--iv-small); }
+  .iv[data-mode='stage'] .iv-dock { max-width: none; }
+  .iv[data-mode='stage'] .iv-keys { justify-content: space-between; }
+}
+
+@media (max-width: 599px) {
+  .iv[data-mode='stage'] :is(.iv-caption, .iv-caption.iv-long) { font-size: var(--iv-small); }
 }
 
 /* ---------- side by side: he stays on the left; the right side is the conversation, then the work ---------- */
@@ -238,7 +243,8 @@
   .iv-project > :is(.iv-media, p) { grid-column: 1 / -1; }
   .iv-stack { grid-area: 2 / 2; justify-content: flex-end; }
   .iv-journey { grid-template-columns: 1fr 1fr; gap: 40px; padding-top: 12px; }
-  .iv-journey li { padding-bottom: 34px; }
+  .iv-journey ol { margin-top: 12px; }
+  .iv-journey li { padding-bottom: 34px; line-height: 1.4; }
 }
 /* short windows and phones on their side */
 @media (max-height: 560px) {
@@ -249,7 +255,9 @@
 }
 /* the smallest phones */
 @media (max-width: 379px) {
+  .iv-bar nav { margin-right: -7px; }
   .iv-nav { padding: 0 7px; }
+  .iv-title { font-size: var(--iv-small); }
   .iv-mic { min-width: 104px; padding: 0 16px 0 14px; }
   .iv-key { padding: 0 6px; }
 }

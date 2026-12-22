@@ -16,7 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8787/';
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8787/?world=1';
 let failures = 0;
 const check = (ok, what) => {
   console.log(`${ok ? '  ok  ' : ' FAIL '} ${what}`);
@@ -258,16 +258,18 @@ try {
     touch = mobile;
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
     await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
-    await send('Page.navigate', { url: BASE });
+    // The home page has its own interview now, so the robot's talk bar is reached from inside the world.
+    await send('Page.navigate', { url: `${BASE}#journey` });
     await sleep(2500);
     await ev('localStorage.clear()');
-    await tap('Talk to me (landing)', `document.documentElement.classList.contains('boot') ? null : document.querySelector('.landing [data-open-chat]')`);
+    check(await waitFor(`document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false' && !!window.__roamCamera`, 60000), 'the first world is up (use ?world=1)');
+    await tap('Talk to me (world)', `document.documentElement.classList.contains('boot') ? null : document.querySelector('.aj-launch-world')`);
     check(await waitFor(`!!document.querySelector('.aj-talk')`, 10000), 'the talk bar opens');
 
     let n = await played();
     const answer = await say('What does he build web apps with?');
     check(/react|next/i.test(answer ?? ''), `model answer uses the facts: ${answer}`);
-    await inBubble('model answer on the landing', answer);
+    await inBubble('model answer', answer);
     await shot(`${tag}-1-answer`);
     await heard('model answer', n);
     check(await ev(`window.__audio.urls.includes('/api/tts')`), 'model answer used the server voice');
@@ -286,9 +288,9 @@ try {
 
     n = await played();
     await say('take me to the workshop');
-    check(await waitFor(`location.hash.startsWith('#journey')`, 10000), 'it opened the world');
+    check(await waitFor(`location.hash.startsWith('#journey')`, 10000), 'it stays in the world');
     check(await waitFor(`document.querySelector('[data-stage]')?.getAttribute('aria-busy') === 'false'`, 60000), 'the world finished loading');
-    await standsAt('workshop, asked from the landing', 6, -6);
+    await standsAt('workshop', 6, -6);
     check(await ev(`!!document.querySelector('.aj-talk')`), 'the talk bar stays open in the world');
     await heard('navigation reply', n);
     await sleep(4500);

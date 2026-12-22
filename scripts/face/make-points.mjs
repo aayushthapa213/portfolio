@@ -31,7 +31,7 @@ const inside = (x, y, INSET = EDGE) => { const [X, Y] = toPhoto(x, y); for (cons
   const xx = Math.max(0, Math.min(CUT.width - 1, Math.round(X + a))), yy = Math.max(0, Math.min(CUT.height - 1, Math.round(Y + b))); if (CUT.data[(yy * CUT.width + xx) * 4] < 190) return false; } return true; };
 // --oval=cx,cy,rx,ry (input px): the face itself gets a finer grid (--fine, a share of the spacing), so eyes, brows and beard stay readable.
 const OVAL = flags.oval ? flags.oval.split(',').map(Number) : null, FINE = +(flags.fine || 0.76);
-const inOval = (x, y) => !!OVAL && ((x - OVAL[0]) / OVAL[2]) ** 2 + ((y - OVAL[1]) / OVAL[3]) ** 2 < 1;
+const inOval = (x, y, more = 0) => !!OVAL && ((x - OVAL[0]) / (OVAL[2] + more)) ** 2 + ((y - OVAL[1]) / (OVAL[3] + more)) ** 2 < 1;
 function turnBytes(x, y) {
   const [X, Y] = toPhoto(x, y);
   const slope = (depthByte(X + 14, Y) - depthByte(X - 14, Y)) / 255 * (Z_MAX - Z_MIN) / 28; // dz/dx, both in photo px
@@ -61,12 +61,16 @@ const bgE = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x
 const rnd = (s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296)(7);
 const INK = [31, 42, 60];
 function build(whole) {
-  const pts = [];
-  for (const part of OVAL ? ['rest', 'face'] : ['all']) { const share = part === 'face' ? FINE : 1, spacing = whole * share; const dy = spacing * 0.866;
+  const pts = [], fine = new Map(), cell = (x, y) => `${Math.floor(x / whole)},${Math.floor(y / whole)}`;
+  // The fine grid runs half a step past the oval, and the coarse one skips any place too close to it, so the seam shows no gap.
+  const close = (x, y) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [u, v] of fine.get(cell(x + a * whole, y + b * whole)) ?? []) if (Math.hypot(u - x, v - y) < whole * 0.46) return true; return false; };
+  for (const part of OVAL ? ['face', 'rest'] : ['all']) { const share = part === 'face' ? FINE : 1, spacing = whole * share; const dy = spacing * 0.866;
   for (let row = 0, y = CY0 + 1; y < CY1; row++, y += dy) for (let x = CX0 + (row % 2 ? spacing / 2 : 0); x < CX1; x += spacing) {
     const jx = x + (rnd() - 0.5) * spacing * T.jitter, jy = y + (rnd() - 0.5) * spacing * T.jitter;
     const ix = Math.round(jx), iy = Math.round(jy); if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
-    if (part !== 'all' && inOval(jx, jy) !== (part === 'face')) continue;
+    if (part === 'face' && !inOval(jx, jy, whole * 0.5)) continue;
+    if (part === 'rest' && (inOval(jx, jy) || close(jx, jy))) continue;
+    if (part === 'face') { const at = cell(jx, jy); fine.set(at, [...(fine.get(at) ?? []), [jx, jy]]); }
     // drop if the 3x3 neighbourhood is mostly background (clean silhouette)
     let nb = 0; for (let a = -2; a <= 2; a += 2) for (let b = -2; b <= 2; b += 2) nb += bgE[Math.min(H - 1, Math.max(0, iy + b)) * W + Math.min(W - 1, Math.max(0, ix + a))]; if (CUT ? !inside(jx, jy) : nb > 4) continue;
     const k = iy * W + ix; let l = L[k] + T.contrast * 0.75 * (L[k] - B[k]); l = Math.min(1, Math.max(0, l));
@@ -95,6 +99,8 @@ function build(whole) {
         c = lo.map((v, i) => Math.round(v + (hi[i] - v) * w)); size = 0.52 + 0.36 * w; alpha = 0.72 + 0.26 * w;
       }
     }
+    // The whites of the eyes, a little quieter: one bright dot there reads as a spark, not as an eye.
+    if (!LIGHT && FEAT && L[k] > 0.4 && r - b < 45 && [LM.eyeL, LM.eyeR].some(([ex, ey]) => Math.abs(jx - ex) < 42 && Math.abs(jy - ey) < 20)) c = c.map((v) => Math.round(v * 0.76));
     pts.push([+((jx - CX0) / CW * 1000).toFixed(2), +((jy - CY0) / CH * 1000).toFixed(2), Math.round(size * share * 100), Math.round(alpha * 100), c[0], c[1], c[2], ...(DEPTH ? turnBytes(jx, jy) : [])]);
   }
   }

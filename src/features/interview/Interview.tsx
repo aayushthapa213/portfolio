@@ -126,7 +126,7 @@ function Words({ state }: { state: SessionState }) {
   return (
     <div key={phase === 'listening' ? 'hear' : 'say'} className="iv-said">
       {heard && phase !== 'listening' && <p className="iv-heard">You asked: {heard}</p>}
-      <p className={`iv-caption ${words.length > 9 || state.stage ? 'iv-long' : ''} ${words.length > 14 ? 'iv-xlong' : ''}`} aria-hidden="true">
+      <p className={`iv-caption ${words.length > 9 || state.stage ? 'iv-long' : ''}`} aria-hidden="true">
         {words.map((w, i) => (
           <span key={i} className={phase === 'listening' || i < state.revealed ? 'w on' : 'w'}>
             {w}{' '}
