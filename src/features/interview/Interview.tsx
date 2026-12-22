@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import { enterWorld } from '../../components/navigation/enterWorld.ts';
 import { Atmosphere } from './Atmosphere.tsx';
 import { Dock } from './Dock.tsx';
@@ -8,13 +8,34 @@ import { NOTICES } from './notices.ts';
 import { reducedMotion } from './env.ts';
 import { preloadWorldImages } from './preload.ts';
 import type { Notice, SessionState } from './session.ts';
+import type StageComponent from './stages/Stage.tsx';
 import { useEngine } from './useEngine.ts';
 import { useSession } from './useSession.ts';
 import './interview.css';
 import './motion.css';
 
-const loadStage = () => import('./stages/Stage.tsx');
-const Stage = lazy(loadStage);
+type StageView = ComponentType<ComponentProps<typeof StageComponent>>;
+let stageView: StageView | undefined;
+const loadStage = () => import('./stages/Stage.tsx').then((m) => (stageView = m.default));
+
+/**
+ * The stage's code comes on its own, before the first tap if it can. Not React.lazy: that suspends once even when the code is
+ * here, and React fills the gap at low priority, so his words could keep the first topic empty for a long moment.
+ */
+function Stage(props: ComponentProps<StageView>) {
+  const [View, setView] = useState<StageView | undefined>(() => stageView);
+  const [failed, setFailed] = useState<{ error: unknown }>();
+  useEffect(() => {
+    if (View) return;
+    let live = true;
+    loadStage().then((v) => live && setView(() => v), (error: unknown) => live && setFailed({ error }));
+    return () => {
+      live = false;
+    };
+  }, [View]);
+  if (failed) throw failed.error;
+  return View ? <View {...props} /> : <div className="iv-stage" />;
+}
 
 /**
  * The landing: his AI version. One grid (interview.css) places the face, his words, the stage and the controls, so nothing
@@ -33,7 +54,7 @@ export function Interview() {
     if (suspended || !session) return;
     let idle = 0;
     const ready = () => {
-      void loadStage();
+      loadStage().catch(() => {}); // the tap tries again
       session.warm();
     };
     const timer = window.setTimeout(() => (window.requestIdleCallback ? (idle = window.requestIdleCallback(ready, { timeout: 1500 })) : ready()), 2200);
@@ -101,11 +122,7 @@ export function Interview() {
         {state.notice && (blocking || state.notice === 'offline') && <NoticeText kind={state.notice} />}
       </section>
 
-      {state.stage && session && (
-        <Suspense fallback={<div className="iv-stage" />}>
-          <Stage stage={state.stage} session={session} />
-        </Suspense>
-      )}
+      {state.stage && session && <Stage stage={state.stage} session={session} />}
 
       <Dock session={session} state={state} light={engine.light} />
 
