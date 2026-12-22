@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Muta
 import { PRIVACY, TOPICS } from './facts.ts';
 import { Icon } from './Icons.tsx';
 import type { Session, SessionState } from './session.ts';
+import { TalkDots } from './TalkDots.tsx';
 
 interface Props {
   session: Session | null;
@@ -10,9 +11,9 @@ interface Props {
 }
 
 /** What the talk button shows and does in each state. */
-function talkFace({ phase, on }: SessionState): { icon: 'mic' | 'stop' | 'dots'; word: string; label: string } {
+function talkFace({ phase, on }: SessionState): { icon: 'mic' | 'stop' | 'wait'; word: string; label: string } {
   if (phase === 'listening' || phase === 'asking') return { icon: 'stop', word: 'Stop', label: 'Stop listening' };
-  if (phase === 'thinking') return { icon: 'dots', word: 'Thinking', label: 'Thinking. Press to stop' };
+  if (phase === 'thinking') return { icon: 'wait', word: 'Thinking', label: 'Thinking. Press to stop' };
   if (phase === 'speaking') return on ? { icon: 'mic', word: 'Cut in', label: 'Cut in and talk' } : { icon: 'stop', word: 'Stop', label: 'Stop speaking' };
   return { icon: 'mic', word: 'Talk', label: 'Talk to Aayush' };
 }
@@ -58,16 +59,12 @@ export function Dock({ session, state, light }: Props) {
       )}
       <div className="iv-row">
         <button type="button" className="iv-mic" ref={(el) => void (light.current = el)} data-icon={face.icon} aria-label={face.label} onClick={talk}>
-          {face.icon === 'mic' && <Icon name="mic" />}
-          {face.icon === 'stop' && <i className="iv-stop" aria-hidden="true" />}
-          {face.icon === 'dots' && (
-            <i className="iv-dots" aria-hidden="true">
-              <b />
-              <b />
-              <b />
-            </i>
-          )}
-          <span>{face.word}</span>
+          <span className="iv-mic-word">
+            {face.icon === 'mic' && <Icon name="mic" />}
+            {face.icon === 'stop' && <i className="iv-stop" aria-hidden="true" />}
+            <span>{face.word}</span>
+          </span>
+          <TalkDots phase={state.phase} />
         </button>
         <form className="iv-ask" onSubmit={submit} autoComplete="off">
           <label className="iv-sr" htmlFor="iv-input">
