@@ -129,9 +129,11 @@ function underLayer(whole) {
   const out = [], s = whole * 2.3; if (CUT && EYES.length) for (let r = 0, y = 0; y < H + s; r++, y += s * 0.866) for (let x = r % 2 ? s / 2 : 0; x < W + s; x += s) if (inside(Math.min(W - 1, x), Math.min(H - 1, y), 27)) out.push([Math.min(W - 1, x), Math.min(H - 1, y), 1.26, 1, [20, 13, 10], 2]); // drawn four times this size
   return out;
 }
-/** The dark behind the lips. It lies under them, stays where it is, and shows only when the jaw drops. */
+/** Behind the lips: the dark, which the page stretches over the opening (its top row is the lip line, its last 11 px lower), and the upper teeth. */
 function mouthInside(whole) {
-  const out = [], s = whole * 0.5; if (MOUTHR && flags.lipline) { const [y0, half] = flags.lipline.split(',').map(Number); for (let r = 0, y = y0; y < y0 + 11; r++, y += s * 0.8) for (let x = MOUTHR[0] - half + (r % 2 ? s / 2 : 0); x < MOUTHR[0] + half; x += s) if (Math.abs((x - MOUTHR[0]) / half) ** 2.5 + ((y - y0) / 14) ** 2 < 1) out.push([x, y, 0.72, 0.95, [30, 13, 16], 1]); }
+  const out = [], s = whole * 0.5; if (!MOUTHR || !flags.lipline) return out; const half = +flags.lipline, [x0, y0] = LM.mouth, rows = 7;
+  for (let r = 0; r < rows; r++) for (let x = x0 - half + (r % 2 ? s / 2 : 0); x < x0 + half; x += s) { const t = r / (rows - 1), tongue = Math.max(0, t - 0.55) * 1.6 * Math.max(0, 1 - ((x - x0) / half / 0.7) ** 2); out.push([x, y0 + t * 11, 0.72, 0.96, [24 + 44 * tongue, 10 + 17 * tongue, 13 + 18 * tongue], 1]); }
+  const g = whole * 0.4; for (let r = 0, y = y0 - 4; y < y0 + 6; r++, y += g * 0.84) for (let x = x0 - 41 + (r % 2 ? g / 2 : 0); x < x0 + 41; x += g) { const far = ((x - x0) / 41) ** 2, side = 1 - 0.6 * far, shade = Math.min(1, 0.5 + 0.5 * (y - y0 + 4) / 7); if (y - y0 > 5 - 5.5 * far - (r % 2 ? 0.4 : 0)) continue; out.push([x, y, 0.42, 0.95, [150, 131, 118].map((v) => v * side * shade), 7]); }
   return out;
 }
 

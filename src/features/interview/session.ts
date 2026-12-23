@@ -11,6 +11,7 @@ import * as client from './client.ts';
 import { milestones, skillGroups, STAGE_SLUGS, stageProjects, topicLine } from './facts.ts';
 import { canListen as canListenNow, createListener, type Listener } from './listener.ts';
 import { createSpeaker, type Speaker } from './speaker.ts';
+import { pace } from './speech.ts';
 import { fallbackQuota } from './client.ts';
 
 export type Phase = 'idle' | 'asking' | 'listening' | 'thinking' | 'speaking';
@@ -149,7 +150,7 @@ export function createSession(deps: Deps) {
     revealTimer = window.setInterval(() => {
       if (Date.now() < hold) return;
       const n = words();
-      revealF = spoken ? Math.max(revealF, wordsAt(get().caption, spoken())) : Math.min(n, revealF + rate * 0.06);
+      revealF = spoken ? Math.max(revealF, wordsAt(get().caption, spoken())) : Math.min(n, revealF + (rate * 0.06) / pace(get().caption.trim().split(/\s+/)[Math.max(0, Math.floor(revealF + 0.0001) - 1)] ?? ''));
       set({ revealed: Math.floor(revealF + 0.0001) });
       wake();
     }, 60);

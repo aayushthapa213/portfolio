@@ -4,6 +4,7 @@
  * ends at zero, so a state can be cut off at any moment without a jump.
  */
 import type { Phase } from '../session.ts';
+import type { Lips } from '../speech.ts';
 
 export const SHELLS = 8;
 /** Seconds the dots stay in place after a question, so the nod is seen first. */
@@ -13,6 +14,8 @@ export interface LifeInput {
   phase: Phase;
   /** 0..1, his voice while speaking. */
   level: number;
+  /** The shape of the sound he makes; without it the mouth opens with `level`. */
+  lips?: Lips;
   /** Where the head should turn, -1..1 (right and down are positive). */
   aim: readonly [number, number];
 }
@@ -26,6 +29,10 @@ export interface Pose {
   /** 0 open, 1 shut. */
   blink: number;
   jaw: number;
+  /** The lips, 0..1: corners apart (ee), round (oo), pressed together (m, b, p). */
+  wide: number;
+  round: number;
+  press: number;
   brow: number;
   /** -1 out, 1 in. */
   breath: number;
@@ -41,7 +48,7 @@ const bump = (t: number, len: number) => (t < 0 || t >= len ? 0 : Math.sin((t / 
 const lids = (t: number) => (t < 0 || t >= 0.26 ? 0 : t < 0.09 ? Math.sin((t / 0.09) * (Math.PI / 2)) ** 2 : Math.cos(((t - 0.09) / 0.17) * (Math.PI / 2)) ** 2);
 
 export function createLife(random: () => number = Math.random) {
-  const pose: Pose = { yaw: 0, pitch: 0, gazeX: 0, gazeY: 0, blink: 0, jaw: 0, brow: 0, breath: 0, loose: new Float32Array(SHELLS), flow: 0 };
+  const pose: Pose = { yaw: 0, pitch: 0, gazeX: 0, gazeY: 0, blink: 0, jaw: 0, wide: 0, round: 0, press: 0, brow: 0, breath: 0, loose: new Float32Array(SHELLS), flow: 0 };
   let phase: Phase = 'idle';
   let since = 0;
   let clock = random() * 20;
@@ -128,9 +135,13 @@ export function createLife(random: () => number = Math.random) {
       pose.yaw = head[0]! + 0.09 * Math.sin(clock * 0.43) + 0.05 * Math.sin(clock * 0.91 + 1.3);
       pose.pitch = head[1]! + 0.1 * Math.sin(clock * 0.37 + 2) + bump(nodAt, 0.5) * 1.25 + beat * 0.4;
 
-      // jaw: opens faster than it shuts
-      const jaw = speaking ? Math.min(1, input.level * 1.25) : 0;
-      pose.jaw += (jaw - pose.jaw) * ease(jaw > pose.jaw ? 26 : 15);
+      // jaw and lips move quickly from sound to sound, and shut a little slower once he is done
+      const [jaw, wide, round, press] = speaking ? (input.lips ?? [Math.min(1, input.level * 1.25), 0, 0, 0]) : [0, 0, 0, 0];
+      const quick = ease(speaking ? 27 : 15);
+      pose.jaw += (jaw - pose.jaw) * quick;
+      pose.wide += (wide - pose.wide) * quick;
+      pose.round += (round - pose.round) * quick;
+      pose.press += (press - pose.press) * quick;
       pose.brow += ((thinking && since > NOD_FIRST ? 0.35 : 0) + beat - pose.brow) * ease(12);
 
       // in for 40% of the breath, out for 60%
