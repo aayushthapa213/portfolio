@@ -58,13 +58,15 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-/** The wall's surface: broad dry strokes, each a bundle of bristles that skip where the paint runs out. */
-function paintWall(w: number, h: number): HTMLCanvasElement {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const c = cv.getContext('2d');
-  if (!c) return cv;
+/**
+ * The wall's surface: broad dry strokes, each a bundle of bristles that skip where the paint runs out. It yields after every
+ * patch and stroke, so the painting can be spread over many short tasks.
+ */
+function* paintWall(cv: HTMLCanvasElement): Generator<void, void> {
+  const { width: w, height: h } = cv;
+  // drawn on the CPU, so each step costs its time when it runs and not all at once at the upload
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  if (!c) return;
   let seed = 20250;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   c.fillStyle = 'rgb(112,120,0)';
@@ -80,6 +82,7 @@ function paintWall(w: number, h: number): HTMLCanvasElement {
     g.addColorStop(1, `rgba(118,${tone},0,0)`);
     c.fillStyle = g;
     c.fillRect(x - r, y - r, r * 2, r * 2);
+    yield;
   }
   c.lineCap = 'round';
   const unit = Math.min(1.5, Math.max(0.6, Math.max(w, h) / 1300));
@@ -121,8 +124,8 @@ function paintWall(w: number, h: number): HTMLCanvasElement {
       c.stroke();
     }
     c.restore();
+    yield;
   }
-  return cv;
 }
 
 const QUIET = ['.iv-talk', '.iv-dock', '.iv-stage', '.iv-bar'];
@@ -167,14 +170,34 @@ export function createGround(cv: HTMLCanvasElement, reduced: boolean): GroundHan
 
   const texture = g.createTexture();
   let painted = '';
+  let ready = false;
+  let job = 0;
   const paint = () => {
     // phones change height as their bars come and go: repaint only for a real change
     const key = `${innerWidth}x${Math.round(innerHeight / 120)}`;
     if (key === painted) return;
     painted = key;
-    g.bindTexture(g.TEXTURE_2D, texture);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, paintWall(innerWidth, innerHeight));
-    for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR]] as const) g.texParameteri(g.TEXTURE_2D, k, v);
+    window.clearTimeout(job);
+    const wall = document.createElement('canvas');
+    wall.width = innerWidth;
+    wall.height = innerHeight;
+    const steps = paintWall(wall);
+    // a few milliseconds at a time; an earlier wall (or the CSS ground) stays up until this one is finished
+    const slice = () => {
+      const until = performance.now() + 8;
+      let done = false;
+      while (!done && performance.now() < until) done = !!steps.next().done;
+      if (!done) {
+        job = window.setTimeout(slice);
+        return;
+      }
+      g.bindTexture(g.TEXTURE_2D, texture);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, wall);
+      for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR]] as const) g.texParameteri(g.TEXTURE_2D, k, v);
+      ready = true;
+      redraw();
+    };
+    job = window.setTimeout(slice);
   };
 
   const size = () => {
@@ -206,6 +229,7 @@ export function createGround(cv: HTMLCanvasElement, reduced: boolean): GroundHan
   let level = 0;
   let frames = 0;
   const draw = (now: number) => {
+    if (!ready) return;
     if (frames++ % 20 === 0) measure();
     const live = signals.phase === 'listening' || signals.phase === 'speaking';
     level += ((live && !reduced ? signals.level : 0) - level) * 0.06;
@@ -234,7 +258,6 @@ export function createGround(cv: HTMLCanvasElement, reduced: boolean): GroundHan
   const onOut = () => (pointer = null);
   size();
   colours();
-  redraw();
   addEventListener('resize', onResize);
   let stop: (() => void) | null = null;
   // still under reduced motion: redraw only when the page's layout changes
@@ -251,6 +274,7 @@ export function createGround(cv: HTMLCanvasElement, reduced: boolean): GroundHan
       stop?.();
       stop = null;
       window.clearInterval(settle);
+      window.clearTimeout(job);
       removeEventListener('resize', onResize);
       removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onOut);
