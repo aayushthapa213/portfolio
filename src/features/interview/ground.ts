@@ -1,5 +1,5 @@
 /**
- * The ground behind him, in one of three treatments (<html data-bg="a|b|c">, default a):
+ * The ground behind him, in one of three treatments (<html data-bg="a|b|c">, default c):
  *   a  light: large soft folds in deep greens, like silk, and one low marigold glow behind his shoulder
  *   b  hills: thin contour lines as on a hill map, fading behind words and behind him
  *   c  paint: a hand-painted wall that stays still while the light moves over it
@@ -227,7 +227,7 @@ export interface GroundHandle {
   running(): boolean;
 }
 
-export function createGround(cv: HTMLCanvasElement, reduced: boolean, kind: Ground = 'a'): GroundHandle {
+export function createGround(cv: HTMLCanvasElement, reduced: boolean, kind: Ground = 'c'): GroundHandle {
   const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   const none: GroundHandle = { destroy() {}, running: () => false };
   if (!gl) return none;

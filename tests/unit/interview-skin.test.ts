@@ -9,11 +9,11 @@ describe('the background switch', () => {
   it('sets one attribute, and nothing for the default', () => {
     const root = document.createElement('div');
     applySkin('', root);
-    applySkin('?bg=a&x=1', root);
+    applySkin('?bg=c&x=1', root);
     applySkin('?bg=z&palette=p2', root);
     expect(root.attributes.length).toBe(0);
-    applySkin('?bg=c', root);
-    expect(root.dataset.bg).toBe('c');
+    applySkin('?bg=a', root);
+    expect(root.dataset.bg).toBe('a');
   });
 });
 
