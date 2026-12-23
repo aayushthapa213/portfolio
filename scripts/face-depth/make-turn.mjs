@@ -20,7 +20,7 @@ const rot = ([a, b, c]) => { const [ca, sa, cb, sb, cc, sc] = [Math.cos(a), Math
 const view = (n) => { const v = M.views.find((w) => w.n === n); return { p: v.p, R: rot(v.p) }; };
 const project = (v, x, y, z) => { const k = (M.f - z) / M.f, d = [CX + (x - CX) * k - O[0], CY + (y - CY) * k - O[1], z - O[2]], q = v.R.map((r, i) => r[0] * d[0] + r[1] * d[1] + r[2] * d[2] + O[i]), w = v.p[5] - q[2]; return [239 + M.fv * (q[0] - CX + v.p[3]) / w, 425 + M.fv * (q[1] - CY + v.p[4]) / w]; };
 /** Where the front photo would show the point a frame shows at (u, v), if its depth is z. */
-const unproject = (v, u, w, z) => { let x = 500, y = 900; for (let i = 0; i < 12; i++) { const [a, b] = project(v, x, y, z), [ax, bx] = project(v, x + 1, y, z), [ay, by] = project(v, x, y + 1, z), A = ax - a, B = ay - a, C = bx - b, D = by - b, det = A * D - B * C, eu = u - a, ew = w - b; x += (D * eu - B * ew) / det; y += (A * ew - C * eu) / det; } return [x, y]; };
+const unproject = (v, u, w, z) => { let x = 500, y = 900; for (let i = 0; i < 5; i++) { const [a, b] = project(v, x, y, z), [ax, bx] = project(v, x + 1, y, z), [ay, by] = project(v, x, y + 1, z), A = ax - a, B = ay - a, C = bx - b, D = by - b, det = A * D - B * C, eu = u - a, ew = w - b; x += (D * eu - B * ew) / det; y += (A * ew - C * eu) / det; } return [x, y]; };
 
 // Which part a pixel belongs to. The jaw line follows the landmarks, a little lower at the chin because of the beard.
 const JAW = [[150, 1090], [262, 1078], [275, 1112], [301, 1164], [329, 1203], [366, 1243], [398, 1275], [435, 1301], [478, 1322], [533, 1330], [586, 1324], [626, 1306], [659, 1280], [689, 1246], [723, 1203], [749, 1166], [772, 1114], [785, 1064], [980, 1070]];
@@ -46,6 +46,10 @@ const soften = (a) => { const t = Float32Array.from(a); for (let j = 1; j < GH -
 const membrane = (goal) => { const o = new Float32Array(GW * GH); for (let n = 0; n < 1600; n++) for (let j = 0; j < GH; j++) for (let i = (j + n) & 1; i < GW; i += 2) { const k = j * GW + i; let v = 0, c = 0; if (i) { v += o[k - 1]; c++; } if (i < GW - 1) { v += o[k + 1]; c++; } if (j) { v += o[k - GW]; c++; } if (j < GH - 1) { v += o[k + GW]; c++; } o[k] += ((v + goal[k] * hold[k]) / (c + hold[k]) - o[k]) * 1.7; } return o; };
 // smooth it, then give back what the smoothing took from the pinned places, three times: no dimples at the pins, and the nose keeps its height
 for (let round = 0; round < 4; round++) { const more = membrane(want.map((v, k) => (hold[k] ? v - z[k] : 0))); for (let i = 0; i < 9 - round; i++) soften(more); for (let k = 0; k < z.length; k++) z[k] += more[k]; }
+// Near the outline the depth depends on the distance to it, not on single pins: averaged along the edge, so the far cheek keeps an even line.
+const edges = Array.from({ length: GH }, (_, j) => { const y = GY + j * S; let a = 100, b = 1000; while (a < 520 && !(isHim(a, y) && !EAR_L(a, y))) a++; while (b > 540 && !(isHim(b, y) && !EAR_R(b, y))) b--; return [a, b]; });
+{ const raw = Float32Array.from(z), at = (x, j) => { const a = clamp((x - GX) / S, 0, GW - 1.001), i = a | 0; return mix(raw[j * GW + i], raw[j * GW + i + 1], a - i); };
+  for (let j = 60; j < GH; j++) for (let i = 0; i < GW; i++) { const x = GX + i * S, [a, b] = edges[j], left = x < (a + b) / 2, d = left ? x - a : b - x, w = 1 - ease(60, 110, d); if (w <= 0) continue; let s = 0, n = 0; for (let k = -12; k <= 12; k++) { const jj = clamp(j + k, 0, GH - 1), e = edges[jj], g = Math.abs((left ? e[0] - a : e[1] - b)) > 10 + 3 * Math.abs(k) ? 0 : 1 - Math.abs(k) / 13; s += g * at(left ? e[0] + d : e[1] - d, jj); n += g; } z[j * GW + i] = mix(raw[j * GW + i], s / n, w); } }
 const headZ = (x, y) => { const a = clamp((x - GX) / S, 0, GW - 1.001), b = clamp((y - GY) / S, 0, GH - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * GW + i; return mix(mix(z[k], z[k + 1], u), mix(z[k + GW], z[k + GW + 1], u), v); };
 // 2. Neck: a cylinder. 3. Shirt: falls back from the collar to the shoulders. Both fitted to the measurements by hand.
 const neckZ = (x, y) => -205 - 0.12 * (y - 1350) - 215 * (1 - Math.sqrt(Math.max(0, 1 - Math.min(1, ((x - 537) / 218) ** 2)))), shirtZ = (x) => -205 - 340 * clamp((Math.abs(x - 545) - 120) / 400, 0, 1);
@@ -71,6 +75,12 @@ const side = SIDES.map((s) => { const p = png(`turn/${s.frame}.png`), v = view(s
     const behind = (x - s.front) * s.dir; let t = behind / Math.max(6, (line(s.back, y) - s.front) * s.dir), zz = t >= 0 ? mix(s.zf, line(s.zb, y), Math.min(1.05, t)) : 0;
     if (t < 0) { const c = clamp((x - s.front) / (s.cheek - s.front), 0, 1); zz = mix(s.zf, -250, c); }
     const [X, Y] = unproject(v, x + 0.5, y + 0.5, zz), gain = photo[s.frame]; rows.push([x - Math.min(...xs), y - Math.min(...ys), +X.toFixed(1), +Y.toFixed(1), Math.round(zz), ...[r, g, b].map((c, n) => Math.round(clamp(c * photo.p3[n] / gain[n], 0, 255)))]); }
+  // and the side of his cheek, jaw and hair: where the line of sight meets the surface steeply, or passes behind the outline the front photo ends at
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), wall = (x, y) => { const k = (y * p.width + x) * 4, [r, g, b] = p.data.subarray(k, k + 3); return r > 128 && r - b < 26; };
+  for (let y = 60; y < 580; y++) for (let x = s.dir < 0 ? 4 : 300; x < (s.dir < 0 ? 150 : p.width - 4); x++) { if (inside(s.poly, x, y) || wall(x, y) || wall(x - 3, y) || wall(x + 3, y) || wall(x, y - 3)) continue;
+    for (let zz = 20; zz > -560; zz -= 10) { const [X, Y] = unproject(v, x + 0.5, y + 0.5, zz), e = edges[clamp(Math.round((Y - GY) / S), 0, GH - 1)]; if (Y < 520 || zz < mix(-460, -170, ease(1070, 1185, Y))) break; if (Y > jawAt(X) - 4) continue; /* the jaw runs into the neck */ const past = s.dir < 0 ? X - e[0] : e[1] - X; if (past < 0 || zz > headZ(X, Y)) continue;
+      const slope = (headZ(X + 8, Y) - headZ(X - 8, Y)) / 16 * -s.dir; if (headZ(X, Y) - zz < 18 && (slope < 1.9 || past > 90)) break; const k = (y * p.width + x) * 4, gain = photo[s.frame]; rows.push([x - x0, y - y0, +X.toFixed(1), +Y.toFixed(1), Math.round(zz) - 4, ...[0, 1, 2].map((n) => Math.round(clamp(p.data[k + n] * photo.p3[n] / gain[n], 0, 255)))]); break; } }
+  const lx = Math.min(...rows.map((r) => r[0])), ly = Math.min(...rows.map((r) => r[1])); for (const r of rows) { r[0] -= lx; r[1] -= ly; }
   return { scale: M.fv / v.p[5], rows }; });
 fs.writeFileSync(join(dir, 'side.json'), JSON.stringify(side));
 

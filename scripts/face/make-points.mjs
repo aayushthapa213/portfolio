@@ -211,25 +211,29 @@ function rimLine(whole) {
 }
 /** One hair dot as an output row. Its depth is read a little inside the head, because the outline itself has none. */
 /** Dots only a turn shows: his ears and the strip in front of them, from the turned frames (4), and the neck behind the jaw (6). */
+const sideAt = new Map();
 function sideDots(whole) {
   const out = [], tone = (c) => { const m = lum(...c) * 255; return c.map((v) => (m + (v - m) * SK.sat) * SK.gain); }; let R = seeded(21);
-  for (const { scale, rows } of SIDE) { const s = whole * 0.66 * (PR[2] - PR[0]) / W * scale, at = new Map(rows.map((r) => [r[0] + ',' + r[1], r])), w = Math.max(...rows.map((r) => r[0])), h = Math.max(...rows.map((r) => r[1]));
+  for (const { scale, rows } of SIDE) { const s = whole * 0.8 * (PR[2] - PR[0]) / W * scale, at = sideAt.get(rows) ?? new Map(rows.map((r) => [r[0] + ',' + r[1], r])), w = Math.max(...rows.map((r) => r[0])), h = Math.max(...rows.map((r) => r[1]));
     for (let j = 0, y = s / 2; y < h; j++, y += s * 0.866) for (let x = j % 2 ? s / 2 : 0; x < w; x += s) { const u = Math.round(x + (R() - 0.5) * s * 0.15), v = Math.round(y + (R() - 0.5) * s * 0.15), me = at.get(u + ',' + v); if (!me) continue;
-      let c = [0, 0, 0], n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = at.get(u + a + ',' + (v + b)); if (q) { n++; c = c.map((o, i) => o + q[5 + i]); } } c = c.map((o) => o / n);
-      out.push([(me[2] - PR[0]) / (PR[2] - PR[0]) * W, (me[3] - PR[1]) / (PR[3] - PR[1]) * H, 0.74 * SK.size, 0.97, lum(...c) < 0.24 ? [17, 17, 21] : tone(c), 4, undefined, me[4]]); } }
-  if (WEIGHT && SIDE.length) { const s = whole * 0.9, k = Math.round(H * 0.79) * W + Math.round(W * 0.47), skin = [0, 1, 2].map((n) => wide[n][k] / Math.max(0.05, part7[k]) * 0.5);
+      let c = [0, 0, 0], n = 0; sideAt.set(rows, at); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = at.get(u + a + ',' + (v + b)); if (q) { n++; c = c.map((o, i) => o + q[5 + i]); } } c = c.map((o) => o / n);
+      out.push([(me[2] - PR[0]) / (PR[2] - PR[0]) * W, (me[3] - PR[1]) / (PR[3] - PR[1]) * H, 0.84 * SK.size, 0.97, c[0] - c[2] < 24 && lum(...c) < 0.34 ? HT.dark.map((v, i) => v * 0.6 + (HT.light[i] - v) * Math.max(0, lum(...c) - 0.07) * 1.5) : tone(c), 4, undefined, me[4]]); } }
+  if (WEIGHT && SIDE.length) { const s = whole * 0.9, k = Math.round(H * 0.79) * W + Math.round(W * 0.47), skin = [0, 1, 2].map((n) => wide[n][k] / Math.max(0.05, part7[k]) * 0.68);
     for (let j = 0, y = 0; y < H; j++, y += s * 0.866) for (let x = j % 2 ? s / 2 : 0; x < W; x += s) { const [X, Y] = toPhoto(x, y); if (Y < 1130 || X < 345 || X > 735 || byteAt(WEIGHT, X, Y) < 250 || byteAt(WEIGHT, X, Y + 75) > 250) continue; const t = (X - 537) / 218, deep = [1, 2, 3, 4, 5].findIndex((n) => byteAt(WEIGHT, X, Y + n * 15) < 250) / 5; // in the shade of the jaw, darker further up
-      out.push([x, y, 1.05, 0.95, skin.map((v) => v * (1 - 0.5 * deep)), 6, undefined, -205 - 215 * (1 - Math.sqrt(1 - Math.min(1, t * t)))]); } }
+      out.push([x, y, 1.05, 0.95, skin.map((v) => v * (1 - 0.4 * deep)), 6, undefined, -205 - 215 * (1 - Math.sqrt(1 - Math.min(1, t * t)))]); } }
   return out.sort((a, b) => a[7] - b[7]);
 }
+/** The place on his cheek beside an ear or the edge: the lamp reaches the side of his head as it does that. */
+const inward = (x, y) => { let u = x, v = Math.min(y, H * 0.6); for (let i = 0; i < 40 && lightBytes(u, v)[1] + (inside(u, v, 34) ? 0 : 255) > 60; i++) u += (W * 0.47 - u) * 0.03; return [u, v]; };
 function row([x, y, size, alpha, c, eye = 0, rim, deep]) {
-  if (deep !== undefined) return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), Math.round((deep - Z_MIN) / (Z_MAX - Z_MIN) * 255), 128, eye === 4 ? 122 : 100, 0, eye, eye === 4 ? 255 : 140];
+  if (deep !== undefined) return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), Math.round((deep - Z_MIN) / (Z_MAX - Z_MIN) * 255), 128, lightBytes(...(eye === 4 ? inward(x, y) : [x, y]))[0], 0, eye, eye === 4 ? 255 : 140];
   let ux = x, uy = y; for (let i = 0; CUT && i < 14 && !inside(ux, uy, 14); i++) { ux += (W * 0.47 - ux) * 0.06; uy += (H * 0.36 - uy) * 0.06; }
   return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), ...(DEPTH ? [...(rim !== undefined && !(hair && isHair(x, y)) ? turnBytes(x, y) : turnBytes(ux, uy)), ...(rim !== undefined ? [128, rim] : eye ? [128, 0] : hair && isHair(x, y) ? [lightBytes(ux, uy)[0], Math.round(lightBytes(x, y)[1] * 0.35)] : lightBytes(x, y)), rim !== undefined ? 3 : eye, eye === 2 ? weightByte(x, y) : hair && isHair(x, y) ? 255 : weightByte(x, y)] : [])];
 }
 /** The ears as the front photo shows them; they give way to the measured ones as he turns. */
 const isEar = (x, y) => { const [X, Y] = toPhoto(x, y); return SIDE.length > 0 && Y > 838 && Y < 1080 && (X < 230 + 24 * Math.min(1, (Y - 850) / 220) || X > 807 - 18 * Math.min(1, (Y - 850) / 200)); };
-function build(whole) {
+const nearEyeLine = (x, y) => EYES.some((e) => x > e.up[0][0] - 3 && x < e.up[e.up.length - 1][0] + 3 && y > curve(e.up, x) - 4 && y < curve(e.low, x) + 3);
+function build(whole, last = false) {
   const pts = [], fine = new Map(), cell = (x, y) => `${Math.floor(x / whole)},${Math.floor(y / whole)}`;
   // The fine grid runs half a step past the oval, and the coarse one skips any place too close to it, so the seam shows no gap.
   const close = (x, y, reach = EYES.length ? 0.37 : 0.46) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [u, v] of fine.get(cell(x + a * whole, y + b * whole)) ?? []) if (Math.hypot(u - x, v - y) < whole * reach) return true; return false; };
@@ -263,7 +267,9 @@ function build(whole) {
       const fl = (r > b + 12) ? T.wfloor : T.floor; c = cc.map((v, i) => Math.round(Math.min(T.cap, Math.max(fl[i], v * k2))));
       size = T.min + (T.max - T.min) * tone; alpha = 0.58 + 0.4 * tone;
       // Skin: his own colour, averaged; one dot size, so form comes from the light and not from the grid.
-      if (EYES.length && SKIN[k]) { const lips = nearMouth(jx, jy), [src, w] = lips ? [near2, part2] : [wide, part7], base = [0, 1, 2].map((n) => src[n][k] / Math.max(0.05, w[k])), own = lum(...base), f = Math.max(0.62, Math.min(1.08, (L1[k] / own) ** 0.7)), m = lum(...base) * 255;
+      if (EYES.length && (SKIN[k] || (LIGHTS.M[k] < 0.92 && L[k] > 0.3 && jy > 360 && jy < 575 && part7[k] > 0.12))) { // his outline too, where the photo's pixels are mixed with the wall: it takes the colour a little further in
+        let k = iy * W + ix; if (!hair.map[k] && jy > 360 && jy < 575) for (let i = 0; i < 14 && LIGHTS.M[k] < 0.985; i++) k += jx < W * 0.47 ? 1 : -1;
+         const lips = nearMouth(jx, jy), [src, w] = lips ? [near2, part2] : [wide, part7], base = [0, 1, 2].map((n) => src[n][k] / Math.max(0.05, w[k])), own = lum(...base), f = Math.max(0.62, Math.min(1.08, (L1[k] / own) ** 0.7)), m = lum(...base) * 255;
         c = base.map((v) => Math.round(Math.max(0, Math.min(255, (m + (v - m) * SK.sat) * f * SK.gain)))); size = SK.size; alpha = 0.97; }
       // Brows, eyes and beard (inside --oval): a dark neutral with the photo's own strands stretched, so they stay features and not holes.
       if (inOval(jx, jy) && (nearBrow(jx, jy) ? L1[k] < 0.4 && r - b < 38 : L[k] < 0.32 && r - b < 24)) {
@@ -276,12 +282,17 @@ function build(whole) {
     pts.push([+((jx - CX0) / CW * 1000).toFixed(2), +((jy - CY0) / CH * 1000).toFixed(2), Math.round(size * share * 100), Math.round(alpha * 100), c[0], c[1], c[2], ...(DEPTH ? [...turnBytes(jx, jy), lightBytes(jx, jy)[0], Math.round(lightBytes(jx, jy)[1] * 0.3), isEar(jx, jy) ? 5 : 0, weightByte(jx, jy)] : [])]);
   }
   }
+  // Where two grids meet a dot can be missing: a small one closes the hole, in the colour of its neighbour.
+  if (hair && last) { const s = whole * FINE, at = new Map(), all = pts.map((p) => [p[0] / 1000 * CW + CX0, p[1] / 1000 * CH + CY0, p]), cellOf = (x, y) => Math.floor(x / whole) + ',' + Math.floor(y / whole); for (const p of all) { const c = cellOf(p[0], p[1]); at.set(c, [...(at.get(c) ?? []), p]); }
+    for (let y = H * 0.2; y < H * 0.75; y += s * 0.22) for (let x = W * 0.15; x < W * 0.8; x += s * 0.22) { const k = Math.round(y) * W + Math.round(x), need = whole * (inOval(x, y) ? (small(x, y) ? 0.37 : 0.47) : 0.62); if (!SKIN[k] || part2[k] < 0.75 || hair.map[k] || eyeAt(x, y) || nearEyeLine(x, y) || !inside(x, y, 14)) continue;
+      let best = 1e9, from; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of at.get(cellOf(x + a * whole, y + b * whole)) ?? []) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < best) { best = d; from = p[2]; } } if (best < need || !from) continue;
+      const tint = [0, 1, 2].map((n) => wide[n][k] / Math.max(0.05, part7[k])), m = lum(...tint) * 255, f = Math.max(0.62, Math.min(1.08, (L1[k] / (m / 255)) ** 0.7)), dot = [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), from[2], from[3], ...tint.map((v) => Math.round(Math.max(0, Math.min(255, (m + (v - m) * SK.sat) * f * SK.gain)))), ...from.slice(7)]; pts.push(dot); const c = cellOf(x, y); at.set(c, [...(at.get(c) ?? []), [x, y, dot]]); } }
   if (hair) pts.push(...hairDots(whole).map(row));
   if (DEPTH) pts.sort((a, b) => a[7] - b[7]); // back to front: the renderer has no depth test
   // the black mass behind the strands is drawn before everything else
   return hair ? [...underLayer(whole).map(row), ...hairMass(whole).map(row), ...mouthInside(whole).map(row), ...sideDots(whole).map(row), ...pts, ...eyeDots(whole).map(row), ...rimLine(whole).map(row), ...hairWisps(whole).map(row)] : pts;
 }
-function target(n) { let lo = 2, hi = 14, best; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; const p = build(mid); if (p.length > n) lo = mid; else hi = mid; best = [mid, p]; } return best; }
+function target(n) { let lo = 2, hi = 14, best; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; const p = build(mid); if (p.length > n) lo = mid; else hi = mid; best = mid; } return [best, build(best, true)]; }
 const [s1, desk] = target(T.desk), [s2, phone] = target(T.phone);
 const meta = { spacing: { desktop: s1, phone: s2 }, cropW: CW, cropH: CH, aspect: CW / CH,
   // landmarks in 0..1000 crop space (x) and 0..1000 (y), estimated from the avatar

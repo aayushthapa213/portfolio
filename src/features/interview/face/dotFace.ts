@@ -65,6 +65,7 @@ void main(){
   vec2 f = uRect.xy + (uCam.xy + s1)*uRect.z;
   // his ears: the front photo's give way to the measured ones on the side he shows, and go behind the cheek on the other
   float shown = yaw*(aPos.x < 0.5 ? 1.0 : -1.0), sideEar = step(0.01, part)*step(part, 0.03), frontEar = step(0.03, part)*step(part, 0.05), nape = step(0.05, part)*step(part, 0.07);
+  alpha *= 1.0 - smoothstep(0.03, 0.12, yaw)*step(0.1, part)*step(part, 0.2)*smoothstep(0.38, 0.44, aPos.y); // the edge of his cheek is no edge once its side shows
   alpha *= mix(1.0, smoothstep(0.02, 0.09, shown), sideEar)*mix(1.0, (1.0-smoothstep(0.05, 0.12, shown))*(1.0-smoothstep(0.08, 0.15, -shown)), frontEar)*mix(1.0, smoothstep(0.01, 0.06, abs(uTurn.x)+abs(uTurn.y)), nape);
   // turned to the left, his cheek covers the edge light; the under-layer draws in on the side he turns to, so it never shows past him
   alpha *= mix(1.0, smoothstep(-0.11, -0.01, yaw), step(0.1, part)*step(part, 0.2));
@@ -75,7 +76,7 @@ void main(){
   float side = smoothstep(0.0, 0.16, min(aPos.x, 1.0-aPos.x));
   float fade = smoothstep(1.0, 0.8, aPos.y)*side; alpha *= fade; size *= mix(0.5, 1.0, fade);
   // spread-out dots grow so no holes open; dots folded behind the cheek or ear fade out
-  size *= clamp(stretch, 1.0, 1.4); alpha *= smoothstep(-0.35, 0.2, stretch);
+  size *= clamp(stretch, 1.0, 1.7); alpha *= smoothstep(-0.35, 0.2, stretch);
   // breath: chest and shoulders rise and widen, the head is carried a little
   float chest = 1.0-held;
   f.y -= uBreath*uRect.w*(0.0014 + 0.0052*chest)*uLife;
