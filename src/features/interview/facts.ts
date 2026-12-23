@@ -8,6 +8,7 @@ import { content } from '../../data/content.ts';
 import { valueOf } from '../../data/select.ts';
 import type { Project } from '../../data/types.ts';
 import type { ProjectSlug, Topic } from './contract.ts';
+import type { Clip } from './stages/clip.ts';
 
 export const TITLE = 'Full-stack developer building AI-powered apps';
 export const ROLE = 'Open to AI engineering and development roles';
@@ -31,7 +32,8 @@ export interface StageProject {
   did: string | null;
   /** A real screenshot, 1440x900. The wide one is used on phones too: it shows the whole page, not only its menu. */
   image: string;
-  video: string | null;
+  /** A short muted recording of the public site (public/videos/demos). The picture above is its poster. */
+  video: Clip | null;
 }
 
 const text = (p: Project, k: 'name' | 'summary') => valueOf(p[k]) ?? '';
@@ -55,7 +57,7 @@ export function stageProjects(): StageProject[] {
         line: `${name}. ${summary}${CAVEAT[slug] ?? ''}`,
         did: null,
         image: `/images/demos/${slug}-desktop.webp`,
-        video: null,
+        video: { wide: `/videos/demos/${slug}-desktop.mp4`, small: `/videos/demos/${slug}-phone.mp4` },
       },
     ];
   });

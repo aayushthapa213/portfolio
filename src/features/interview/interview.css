@@ -352,6 +352,8 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
   .iv[data-mode='stage'] { grid-template-rows: var(--iv-bar) 100px minmax(0, 1fr) auto; }
   .iv[data-mode='stage'] .iv-talk { height: 100px; }
   .iv[data-mode='stage'] .iv-media { aspect-ratio: 16 / 6.6; }
+  /* the recording's action is mid-picture: the low frame keeps the middle */
+  .iv[data-mode='stage'] video.iv-media { object-position: center; }
   .iv[data-mode='stage'] .iv-project h3 { margin-top: 8px; }
   .iv[data-mode='stage'] .iv-scroll[data-more] { --f1: 36px; }
 }
