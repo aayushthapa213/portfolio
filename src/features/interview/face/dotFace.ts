@@ -9,6 +9,7 @@ import type { Phase } from '../session.ts';
 import { createLife, SHELLS } from './life.ts';
 import type { FacePoints } from './points.ts';
 import { createTrace } from './trace.ts';
+import { irises, seenAt } from './turn.ts';
 
 export interface FaceOptions {
   reduced: boolean;
@@ -31,8 +32,8 @@ export interface FaceHandle {
 }
 
 const VS = `
-attribute vec2 aPos; attribute vec2 aSA; attribute vec3 aCol; attribute vec2 aMisc; attribute vec2 aOff; attribute vec2 aTurn; attribute vec3 aLit;
-uniform vec2 uTurn, uPivot, uNeck, uHead, uGaze, uPtr; uniform float uPivotZ;
+attribute vec2 aPos; attribute vec2 aSA; attribute vec3 aCol; attribute vec2 aMisc; attribute vec2 aOff; attribute vec2 aTurn; attribute vec3 aLit; attribute float aHeld;
+uniform vec2 uTurn, uHead, uPtr; uniform vec3 uPivot, uCam; uniform vec4 uGaze;
 uniform vec2 uRes, uEyeL, uEyeR; uniform vec4 uRect; uniform float uCell, uDpr, uTime, uAsm, uLife, uJaw, uBrow, uBlink, uBreath, uFlow, uRipple, uPtrS, uPtrR; uniform vec2 uMouth;
 uniform float uLoose[${SHELLS}]; uniform vec3 uKey, uRim, uUnder;
 varying vec3 vCol; varying float vA, vSoft;
@@ -43,7 +44,7 @@ void main(){
   vec2 q = aPos;
   float size = aSA.x*(1.0+3.0*under), alpha = aSA.y;
   // eyes: the iris slides behind the lids; in a blink the lid comes down over it and the lashes go with it
-  q += uGaze*iris; q.y += aLit.z*uBlink*(lid + lash);
+  q += mix(uGaze.xy, uGaze.zw, step(0.5*(uEyeL.x+uEyeR.x), aPos.x))*iris; q.y += aLit.z*uBlink*(lid + lash);
   alpha *= mix(1.0, smoothstep(0.02, 0.2, uBlink), lid);
   // brows go up together, the jaw takes lower lip, beard and chin down, the upper lip lifts a hair
   q.y -= uBrow*0.011*max(near(aPos, uEyeL-vec2(0.0,0.055), vec2(0.14,0.055)), near(aPos, uEyeR-vec2(0.0,0.055), vec2(0.14,0.055)))*(1.0-step(0.75, part));
@@ -55,17 +56,20 @@ void main(){
   float lip = (1.0-lower)*near(aPos, uMouth-vec2(0.0,0.012), vec2(0.078,0.030));
   q.y += uJaw*(jaw*0.0165 - lip*0.0028)*(1.0-stays);
   q.x -= m.x*uJaw*0.09*near(aPos, uMouth, vec2(0.13,0.06))*(1.0-stays);
-  // The head turns about a vertical and a level axis behind the face; the weight fades to 0 down the neck.
-  float held = 1.0 - smoothstep(uNeck.x, uNeck.y, aPos.y);
-  float yaw = uTurn.x*held, pitch = uTurn.y*held;
-  vec2 p = (q - uPivot)*uRect.zw;
-  float z = (aTurn.x - uPivotZ)*uRect.z;
-  float z1 = -p.x*sin(yaw) + z*cos(yaw);
-  vec2 f = uRect.xy + uPivot*uRect.zw + vec2(p.x*cos(yaw) + z*sin(yaw), p.y*cos(pitch) + z1*sin(pitch));
+  // The head turns in space about an axis behind the face, the neck about half as far, the shoulders a little (turn.ts has the same sums).
+  float held = aHeld, yaw = uTurn.x*held, pitch = uTurn.y*held, sy = sin(yaw), cy = cos(yaw), near1 = 1.0 - aTurn.x/uCam.z;
+  vec2 w1 = vec2(q.x, q.y*uRect.w/uRect.z) - uCam.xy;
+  vec3 p = vec3(w1*near1 + uCam.xy, aTurn.x) - uPivot;
+  float z1 = p.z*cy - p.x*sy, back = uCam.z/(uCam.z - uPivot.z - z1*cos(pitch) + p.y*sin(pitch));
+  vec2 s1 = (vec2(p.x*cy + p.z*sy, p.y*cos(pitch) + z1*sin(pitch)) + uPivot.xy - uCam.xy)*back;
+  vec2 f = uRect.xy + (uCam.xy + s1)*uRect.z;
+  // his ears: the front photo's give way to the measured ones on the side he shows, and go behind the cheek on the other
+  float shown = yaw*(aPos.x < 0.5 ? 1.0 : -1.0), sideEar = step(0.01, part)*step(part, 0.03), frontEar = step(0.03, part)*step(part, 0.05), nape = step(0.05, part)*step(part, 0.07);
+  alpha *= mix(1.0, smoothstep(0.02, 0.09, shown), sideEar)*mix(1.0, (1.0-smoothstep(0.05, 0.12, shown))*(1.0-smoothstep(0.08, 0.15, -shown)), frontEar)*mix(1.0, smoothstep(0.01, 0.06, abs(uTurn.x)+abs(uTurn.y)), nape);
   // turned to the left, his cheek covers the edge light; the under-layer draws in on the side he turns to, so it never shows past him
   alpha *= mix(1.0, smoothstep(-0.11, -0.01, yaw), step(0.1, part)*step(part, 0.2));
-  f.x -= under*sin(yaw)*0.14*uRect.z*smoothstep(0.0, 0.16, (aPos.x-uPivot.x)*sign(yaw));
-  float stretch = cos(yaw) + aTurn.y*sin(yaw);
+  f.x -= under*sy*0.14*uRect.z*smoothstep(0.0, 0.16, (aPos.x-uPivot.x)*sign(yaw));
+  float across = near1 - w1.x*aTurn.y/uCam.z, stretch = (across*cy + aTurn.y*sy + s1.x/uCam.z*(aTurn.y*cy - across*sy))*back; // d(place seen)/d(place in the photo)
   vec2 c = uRect.xy + uRect.zw*uHead;
   // the shirt fades out downwards and towards the sides of the picture, so no straight edge shows
   float side = smoothstep(0.0, 0.16, min(aPos.x, 1.0-aPos.x));
@@ -138,9 +142,8 @@ export function rgb(css: string): [number, number, number] | null {
 
 const K = 55;
 const C = 6.2;
-/** One photo with depth cannot show the side of a head: past these angles his far cheek folds. The eyes do the rest of the looking. */
-const MAX_YAW = (5 * Math.PI) / 180;
-const MAX_PITCH = (3 * Math.PI) / 180;
+const MAX_YAW = (14 * Math.PI) / 180;
+const MAX_PITCH = (6 * Math.PI) / 180;
 
 export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: FacePoints, opts: FaceOptions): FaceHandle {
   const { meta, data, count: N } = pts;
@@ -163,18 +166,13 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   };
 
   const turn = meta.turn;
+  const spot: [number, number] = [0, 0];
   /** The shader's turn, for one point, so the pointer lens and the mouth stay with the turned head. */
-  function turned(u: number, v: number, z: number, r: { left: number; top: number; width: number; height: number }): [number, number] {
+  function turned(u: number, v: number, z: number, held: number, r: { left: number; top: number; width: number; height: number }): [number, number] {
     if (!turn) return [r.left + u * r.width, r.top + v * r.height];
-    const t = Math.max(0, Math.min(1, (v - turn.neck[0]) / (turn.neck[1] - turn.neck[0])));
-    const held = 1 - t * t * (3 - 2 * t);
-    const yaw = pose.yaw * MAX_YAW * held;
-    const pitch = pose.pitch * MAX_PITCH * held;
-    const px = (u - turn.centreX) * r.width;
-    const py = (v - turn.pivotY) * r.height;
-    const pz = (z - turn.pivotZ) * r.width;
-    const z1 = -px * Math.sin(yaw) + pz * Math.cos(yaw);
-    return [r.left + turn.centreX * r.width + px * Math.cos(yaw) + pz * Math.sin(yaw), r.top + turn.pivotY * r.height + py * Math.cos(pitch) + z1 * Math.sin(pitch)];
+    const tall = r.width ? r.height / r.width : 1;
+    seenAt(u, v * tall, z, pose.yaw * MAX_YAW * held, pose.pitch * MAX_PITCH * held, turn, tall, spot);
+    return [r.left + spot[0] * r.width, r.top + spot[1] * r.width];
   }
 
   const handle: FaceHandle = {
@@ -190,7 +188,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     },
     trace: (find) => void (reduce || tracer?.start(find, performance.now())),
     mouth() {
-      const [x, y] = turned(meta.mouth[0] / 1000, meta.mouth[1] / 1000, turn?.mouthZ ?? 0, at.width ? at : box.getBoundingClientRect());
+      const [x, y] = turned(meta.mouth[0] / 1000, meta.mouth[1] / 1000, turn?.mouthZ ?? 0, 1, at.width ? at : box.getBoundingClientRect());
       return { x, y };
     },
     overFace(x, y) {
@@ -270,7 +268,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     c.clearRect(0, 0, W, H);
     const cell = r.width * (meta.spacing / meta.cropW);
     for (let i = 0; i < N; i++) {
-      const o = i * 14;
+      const o = i * 15;
       const v = data[o + 1]!;
       const part = data[o + 7]!;
       if (part === 2) continue; // a lid, only seen in a blink
@@ -318,6 +316,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       ['aMisc', 2, 7],
       ['aTurn', 2, 9],
       ['aLit', 3, 11],
+      ['aHeld', 1, 14],
     ] as const
   ).map(([n, size, off]) => [gl.getAttribLocation(pr, n), size, off * 4] as const);
   const offSlot = gl.getAttribLocation(pr, 'aOff');
@@ -326,14 +325,14 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     gl.bindBuffer(gl.ARRAY_BUFFER, vb);
     for (const [l, size, off] of slots) {
       gl.enableVertexAttribArray(l);
-      gl.vertexAttribPointer(l, size, gl.FLOAT, false, 56, off);
+      gl.vertexAttribPointer(l, size, gl.FLOAT, false, 60, off);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, ob);
     gl.enableVertexAttribArray(offSlot);
     gl.vertexAttribPointer(offSlot, 2, gl.FLOAT, false, 0, 0);
   };
   const U: Record<string, WebGLUniformLocation | null> = {};
-  ['uRes', 'uRect', 'uCell', 'uDpr', 'uTime', 'uAsm', 'uLife', 'uJaw', 'uBrow', 'uBlink', 'uBreath', 'uGaze', 'uFlow', 'uLoose', 'uRipple', 'uTurn', 'uPivot', 'uNeck', 'uHead', 'uEyeL', 'uEyeR', 'uPivotZ', 'uMouth', 'uKey', 'uRim', 'uUnder', 'uPtr', 'uPtrS', 'uPtrR'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+  ['uRes', 'uRect', 'uCell', 'uDpr', 'uTime', 'uAsm', 'uLife', 'uJaw', 'uBrow', 'uBlink', 'uBreath', 'uGaze', 'uFlow', 'uLoose', 'uRipple', 'uTurn', 'uPivot', 'uCam', 'uHead', 'uEyeL', 'uEyeR', 'uMouth', 'uKey', 'uRim', 'uUnder', 'uPtr', 'uPtrS', 'uPtrR'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
   tracer = createTrace(gl);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -360,13 +359,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   let last = performance.now();
   let settled = true;
   let ripple = 0;
-  /** How much of the turn each dot takes: 1 on the head, 0 below the neck. */
-  const heldAt = new Float32Array(N);
-  if (turn)
-    for (let i = 0; i < N; i++) {
-      const t = Math.max(0, Math.min(1, (data[i * 14 + 1]! - turn.neck[0]) / (turn.neck[1] - turn.neck[0])));
-      heldAt[i] = 1 - t * t * (3 - 2 * t);
-    }
+  const eyes = meta.eyes.map(([x, y]) => [x / 1000, y / 1000] as const);
   const cell0 = () => meta.spacing / meta.cropW;
   function frame(now: number) {
     if (dead) return;
@@ -388,28 +381,20 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       let energy = 0;
       const yaw = turn ? pose.yaw * MAX_YAW : 0;
       const pitch = turn ? pose.pitch * MAX_PITCH : 0;
-      const pivotZ = turn?.pivotZ ?? 0;
-      const cxp = r.left + (turn?.centreX ?? 0.5) * bw;
-      const cyp = r.top + (turn?.pivotY ?? 0.5) * bh;
+      const tall = bh / bw;
       for (let i = 0; i < N; i++) {
         const ix = i * 2;
         const iy = ix + 1;
-        const o = i * 14;
+        const o = i * 15;
         const u = data[o]!;
         const v = data[o + 1]!;
         let bx = r.left + u * bw;
         let by = r.top + v * bh;
-        const held = heldAt[i]!;
-        if (held > 0) {
-          // small angles (14 degrees at most): sin and cos by series, no allocation
-          const ya = yaw * held;
-          const pa = pitch * held;
-          const sy = ya - (ya * ya * ya) / 6;
-          const cy = 1 - (ya * ya) / 2;
-          const pz = (data[o + 9]! - pivotZ) * bw;
-          const px = bx - cxp;
-          bx = cxp + px * cy + pz * sy;
-          by = cyp + (by - cyp) * (1 - (pa * pa) / 2) + (pz * cy - px * sy) * pa;
+        if (turn) {
+          const held = data[o + 14]!;
+          seenAt(u, v * tall, data[o + 9]!, yaw * held, pitch * held, turn, tall, spot);
+          bx = r.left + spot[0] * bw;
+          by = r.top + spot[1] * bw;
         }
         let ax = -K * OFF[ix]! - C * VEL[ix]!;
         let ay = -K * OFF[iy]! - C * VEL[iy]!;
@@ -456,7 +441,8 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       g.uniform1f(U.uBrow!, pose.brow);
       g.uniform1f(U.uBlink!, pose.blink);
       g.uniform1f(U.uBreath!, pose.breath);
-      g.uniform2f(U.uGaze!, pose.gazeX * 0.012, pose.gazeY * 0.0028);
+      const iris = irises(pose.gazeX, pose.gazeY, eyes);
+      g.uniform4f(U.uGaze!, iris[0], iris[1], iris[2], iris[3]);
       g.uniform1f(U.uFlow!, pose.flow);
       g.uniform1fv(U.uLoose!, pose.loose);
       g.uniform1f(U.uRipple!, reduce || state.phase !== 'listening' ? (ripple *= 0.9) : (ripple += (state.level * 0.07 - ripple) * 0.2));
@@ -468,14 +454,14 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       g.uniform2f(U.uEyeR!, meta.eyes[1]![0] / 1000, meta.eyes[1]![1] / 1000);
       g.uniform2f(U.uMouth!, meta.mouth[0] / 1000, meta.mouth[1] / 1000);
       g.uniform2f(U.uTurn!, turn ? pose.yaw * MAX_YAW : 0, turn ? pose.pitch * MAX_PITCH : 0);
-      g.uniform2f(U.uPivot!, turn?.centreX ?? 0.5, turn?.pivotY ?? 0.5);
-      g.uniform2f(U.uNeck!, turn?.neck[0] ?? 2, turn?.neck[1] ?? 3);
-      g.uniform1f(U.uPivotZ!, turn?.pivotZ ?? 0);
+      const tall = bh / bw;
+      g.uniform3f(U.uPivot!, turn?.centreX ?? 0.5, (turn?.pivotY ?? 0.5) * tall, turn?.pivotZ ?? 0);
+      g.uniform3f(U.uCam!, 0.5, (turn?.eyeV ?? 0.5) * tall, turn?.focal ?? 1.4);
       g.uniform2f(U.uPtr!, ptr.x, ptr.y);
       g.uniform1f(U.uPtrS!, reduce ? 0 : ptr.s);
       g.uniform1f(U.uPtrR!, R);
       g.drawArrays(g.POINTS, 0, N);
-      tracer?.draw(now, dt, { W, H, dpr, from: turned(0.8, 0.84, 0, r), light });
+      tracer?.draw(now, dt, { W, H, dpr, from: turned(0.8, 0.84, -0.3, 0.12, r), light });
     }
     raf = requestAnimationFrame(frame);
   }

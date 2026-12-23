@@ -150,9 +150,9 @@ it('the published dot files carry eyes that can blink, and light for every dot',
     const { data, count } = unpack(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
     const parts = [0, 0, 0, 0];
     for (let i = 0; i < count; i++) {
-      const part = data[i * 14 + 7]!;
+      const part = data[i * 15 + 7]!;
       if (part >= 1) parts[part]!++;
-      if (part >= 2) expect(data[i * 14 + 13]!).toBeGreaterThan(0);
+      if (part >= 2) expect(data[i * 15 + 13]!).toBeGreaterThan(0);
     }
     expect(Math.min(...parts.slice(1))).toBeGreaterThan(50);
   }

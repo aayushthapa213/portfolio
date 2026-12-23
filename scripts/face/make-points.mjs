@@ -24,6 +24,10 @@ const toPhoto = (x, y) => [PR[0] + x / W * (PR[2] - PR[0]), PR[1] + y / H * (PR[
 const depthByte = (X, Y) => DEPTH.data[(Math.max(0, Math.min(DEPTH.height - 1, Math.round(Y))) * DEPTH.width + Math.max(0, Math.min(DEPTH.width - 1, Math.round(X)))) * 4];
 // Must match scripts/face-depth/common.mjs.
 const Z_MIN = -650, Z_MAX = 300, PIVOT_Z = -170, PIVOT_Y = 1050, CENTRE_X = 530, NECK = [1220, 1600];
+// --turn, --weight, --side (scripts/face-depth/make-turn.mjs): the measured surface, how much of the turn each place takes, and the dots of his sides.
+const read = (f) => (f ? PNG.sync.read(fs.readFileSync(f)) : null), TURN = read(flags.turn) ?? DEPTH, WEIGHT = read(flags.weight), SIDE = flags.side ? JSON.parse(fs.readFileSync(flags.side)) : [], FOCAL = 1600;
+const byteAt = (png, X, Y) => png.data[(Math.max(0, Math.min(png.height - 1, Math.round(Y))) * png.width + Math.max(0, Math.min(png.width - 1, Math.round(X)))) * 4];
+const weightByte = (x, y) => (WEIGHT ? byteAt(WEIGHT, ...toPhoto(x, y)) : 255);
 // --cutout=<mask.png> (scripts/face-depth, original photo pixels, 255 = him) replaces the flood fill. --inset: photo px kept clear of the outline.
 const CUT = flags.cutout ? PNG.sync.read(fs.readFileSync(flags.cutout)) : null, EDGE = +(flags.inset || 5);
 const FEAT = flags.features ? flags.features.split(',').map(Number) : null;
@@ -34,8 +38,9 @@ const OVAL = flags.oval ? flags.oval.split(',').map(Number) : null, FINE = +(fla
 const inOval = (x, y, more = 0) => !!OVAL && ((x - OVAL[0]) / (OVAL[2] + more)) ** 2 + ((y - OVAL[1]) / (OVAL[3] + more)) ** 2 < 1;
 function turnBytes(x, y) {
   const [X, Y] = toPhoto(x, y);
-  const slope = (depthByte(X + 14, Y) - depthByte(X - 14, Y)) / 255 * (Z_MAX - Z_MIN) / 28; // dz/dx, both in photo px
-  return [depthByte(X, Y), Math.round((Math.max(-3, Math.min(3, slope)) + 3) / 6 * 255)];
+  // dz/dx, both in photo px; next to a jump (cheek to ear, jaw to neck) only the side that belongs to the same surface counts
+  const here = byteAt(TURN, X, Y), k = (Z_MAX - Z_MIN) / 255 / 14, a = (here - byteAt(TURN, X - 14, Y)) * k, b = (byteAt(TURN, X + 14, Y) - here) * k, slope = Math.abs(a - b) > 2 ? (Math.abs(a) < Math.abs(b) ? a : b) : (a + b) / 2;
+  return [here, Math.round((Math.max(-3, Math.min(3, slope)) + 3) / 6 * 255)];
 }
 const lum = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 const L = new Float32Array(W * H), bg = new Uint8Array(W * H);
@@ -205,10 +210,25 @@ function rimLine(whole) {
   return out;
 }
 /** One hair dot as an output row. Its depth is read a little inside the head, because the outline itself has none. */
-function row([x, y, size, alpha, c, eye = 0, rim]) {
-  let ux = x, uy = y; for (let i = 0; CUT && i < 14 && !inside(ux, uy, 14); i++) { ux += (W * 0.47 - ux) * 0.06; uy += (H * 0.36 - uy) * 0.06; }
-  return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), ...(DEPTH ? [...(rim !== undefined && !(hair && isHair(x, y)) ? turnBytes(x, y) : turnBytes(ux, uy)), ...(rim !== undefined ? [128, rim] : eye ? [128, 0] : hair && isHair(x, y) ? [lightBytes(ux, uy)[0], Math.round(lightBytes(x, y)[1] * 0.35)] : lightBytes(x, y)), rim !== undefined ? 3 : eye] : [])];
+/** Dots only a turn shows: his ears and the strip in front of them, from the turned frames (4), and the neck behind the jaw (6). */
+function sideDots(whole) {
+  const out = [], tone = (c) => { const m = lum(...c) * 255; return c.map((v) => (m + (v - m) * SK.sat) * SK.gain); }; let R = seeded(21);
+  for (const { scale, rows } of SIDE) { const s = whole * 0.66 * (PR[2] - PR[0]) / W * scale, at = new Map(rows.map((r) => [r[0] + ',' + r[1], r])), w = Math.max(...rows.map((r) => r[0])), h = Math.max(...rows.map((r) => r[1]));
+    for (let j = 0, y = s / 2; y < h; j++, y += s * 0.866) for (let x = j % 2 ? s / 2 : 0; x < w; x += s) { const u = Math.round(x + (R() - 0.5) * s * 0.15), v = Math.round(y + (R() - 0.5) * s * 0.15), me = at.get(u + ',' + v); if (!me) continue;
+      let c = [0, 0, 0], n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = at.get(u + a + ',' + (v + b)); if (q) { n++; c = c.map((o, i) => o + q[5 + i]); } } c = c.map((o) => o / n);
+      out.push([(me[2] - PR[0]) / (PR[2] - PR[0]) * W, (me[3] - PR[1]) / (PR[3] - PR[1]) * H, 0.74 * SK.size, 0.97, lum(...c) < 0.24 ? [17, 17, 21] : tone(c), 4, undefined, me[4]]); } }
+  if (WEIGHT && SIDE.length) { const s = whole * 0.9, k = Math.round(H * 0.79) * W + Math.round(W * 0.47), skin = [0, 1, 2].map((n) => wide[n][k] / Math.max(0.05, part7[k]) * 0.5);
+    for (let j = 0, y = 0; y < H; j++, y += s * 0.866) for (let x = j % 2 ? s / 2 : 0; x < W; x += s) { const [X, Y] = toPhoto(x, y); if (Y < 1130 || X < 345 || X > 735 || byteAt(WEIGHT, X, Y) < 250 || byteAt(WEIGHT, X, Y + 75) > 250) continue; const t = (X - 537) / 218, deep = [1, 2, 3, 4, 5].findIndex((n) => byteAt(WEIGHT, X, Y + n * 15) < 250) / 5; // in the shade of the jaw, darker further up
+      out.push([x, y, 1.05, 0.95, skin.map((v) => v * (1 - 0.5 * deep)), 6, undefined, -205 - 215 * (1 - Math.sqrt(1 - Math.min(1, t * t)))]); } }
+  return out.sort((a, b) => a[7] - b[7]);
 }
+function row([x, y, size, alpha, c, eye = 0, rim, deep]) {
+  if (deep !== undefined) return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), Math.round((deep - Z_MIN) / (Z_MAX - Z_MIN) * 255), 128, eye === 4 ? 122 : 100, 0, eye, eye === 4 ? 255 : 140];
+  let ux = x, uy = y; for (let i = 0; CUT && i < 14 && !inside(ux, uy, 14); i++) { ux += (W * 0.47 - ux) * 0.06; uy += (H * 0.36 - uy) * 0.06; }
+  return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), ...(DEPTH ? [...(rim !== undefined && !(hair && isHair(x, y)) ? turnBytes(x, y) : turnBytes(ux, uy)), ...(rim !== undefined ? [128, rim] : eye ? [128, 0] : hair && isHair(x, y) ? [lightBytes(ux, uy)[0], Math.round(lightBytes(x, y)[1] * 0.35)] : lightBytes(x, y)), rim !== undefined ? 3 : eye, eye === 2 ? weightByte(x, y) : hair && isHair(x, y) ? 255 : weightByte(x, y)] : [])];
+}
+/** The ears as the front photo shows them; they give way to the measured ones as he turns. */
+const isEar = (x, y) => { const [X, Y] = toPhoto(x, y); return SIDE.length > 0 && Y > 838 && Y < 1080 && (X < 230 + 24 * Math.min(1, (Y - 850) / 220) || X > 807 - 18 * Math.min(1, (Y - 850) / 200)); };
 function build(whole) {
   const pts = [], fine = new Map(), cell = (x, y) => `${Math.floor(x / whole)},${Math.floor(y / whole)}`;
   // The fine grid runs half a step past the oval, and the coarse one skips any place too close to it, so the seam shows no gap.
@@ -253,13 +273,13 @@ function build(whole) {
     }
     // The whites of the eyes, a little quieter: one bright dot there reads as a spark, not as an eye.
     if (!LIGHT && FEAT && L[k] > 0.4 && r - b < 45 && [LM.eyeL, LM.eyeR].some(([ex, ey]) => Math.abs(jx - ex) < 42 && Math.abs(jy - ey) < 20)) c = c.map((v) => Math.round(v * 0.76));
-    pts.push([+((jx - CX0) / CW * 1000).toFixed(2), +((jy - CY0) / CH * 1000).toFixed(2), Math.round(size * share * 100), Math.round(alpha * 100), c[0], c[1], c[2], ...(DEPTH ? [...turnBytes(jx, jy), lightBytes(jx, jy)[0], Math.round(lightBytes(jx, jy)[1] * 0.3), 0] : [])]);
+    pts.push([+((jx - CX0) / CW * 1000).toFixed(2), +((jy - CY0) / CH * 1000).toFixed(2), Math.round(size * share * 100), Math.round(alpha * 100), c[0], c[1], c[2], ...(DEPTH ? [...turnBytes(jx, jy), lightBytes(jx, jy)[0], Math.round(lightBytes(jx, jy)[1] * 0.3), isEar(jx, jy) ? 5 : 0, weightByte(jx, jy)] : [])]);
   }
   }
   if (hair) pts.push(...hairDots(whole).map(row));
   if (DEPTH) pts.sort((a, b) => a[7] - b[7]); // back to front: the renderer has no depth test
   // the black mass behind the strands is drawn before everything else
-  return hair ? [...underLayer(whole).map(row), ...hairMass(whole).map(row), ...mouthInside(whole).map(row), ...pts, ...eyeDots(whole).map(row), ...rimLine(whole).map(row), ...hairWisps(whole).map(row)] : pts;
+  return hair ? [...underLayer(whole).map(row), ...hairMass(whole).map(row), ...mouthInside(whole).map(row), ...sideDots(whole).map(row), ...pts, ...eyeDots(whole).map(row), ...rimLine(whole).map(row), ...hairWisps(whole).map(row)] : pts;
 }
 function target(n) { let lo = 2, hi = 14, best; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; const p = build(mid); if (p.length > n) lo = mid; else hi = mid; best = [mid, p]; } return best; }
 const [s1, desk] = target(T.desk), [s2, phone] = target(T.phone);
@@ -274,7 +294,7 @@ if (DEPTH) {
   const u = (X) => (X - left[0]) / wide, v = (Y) => (Y - left[1]) / tall;
   const mouth = toPhoto(...LM.mouth);
   meta.travel = TRAVEL / CH;
-  meta.turn = { zMin: Z_MIN / wide, zMax: Z_MAX / wide, pivotZ: PIVOT_Z / wide, centreX: u(CENTRE_X), pivotY: v(PIVOT_Y), neck: [v(NECK[0]), v(NECK[1])], mouthZ: (Z_MIN + depthByte(...mouth) / 255 * (Z_MAX - Z_MIN)) / wide };
+  meta.turn = { zMin: Z_MIN / wide, zMax: Z_MAX / wide, pivotZ: PIVOT_Z / wide, centreX: u(CENTRE_X), pivotY: v(PIVOT_Y), neck: [v(NECK[0]), v(NECK[1])], focal: FOCAL / wide, eyeV: v(1000), mouthZ: (Z_MIN + byteAt(TURN, ...mouth) / 255 * (Z_MAX - Z_MIN)) / wide };
 }
 fs.writeFileSync(out, `// generated by tools/make-points.mjs from a portrait photo. Row: x, y (0..1000), size%, alpha%, r, g, b\nwindow.FACE_POINTS=${JSON.stringify({ meta, desktop: desk, phone })};\n`);
 console.log('desktop', desk.length, 'spacing', s1.toFixed(2), 'phone', phone.length, 'spacing', s2.toFixed(2), 'bytes', fs.statSync(out).size);
