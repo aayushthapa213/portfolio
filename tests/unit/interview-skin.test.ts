@@ -5,14 +5,15 @@ import { applySkin } from '../../src/features/interview/skin.ts';
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('the comparison switches', () => {
-  it('sets one attribute each, and nothing for the shipped pair and palette', () => {
+describe('the background switch', () => {
+  it('sets one attribute, and nothing for the default', () => {
     const root = document.createElement('div');
     applySkin('', root);
-    applySkin('?font=a&palette=p1&x=1', root);
+    applySkin('?bg=a&x=1', root);
+    applySkin('?bg=z&palette=p2', root);
     expect(root.attributes.length).toBe(0);
-    applySkin('?font=c&palette=p3', root);
-    expect([root.dataset.font, root.dataset.palette]).toEqual(['c', 'p3']);
+    applySkin('?bg=c', root);
+    expect(root.dataset.bg).toBe('c');
   });
 });
 

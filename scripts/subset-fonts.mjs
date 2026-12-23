@@ -27,10 +27,7 @@ await cut('fraunces.ttf', 'fraunces-display.woff2', { wght: { min: 500, max: 700
 await cut('figtree.ttf', 'figtree.woff2', { wght: { min: 400, max: 700 } });
 
 // v9 landing, same source repository: bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf -> bricolage.ttf,
-//   instrumentsans/InstrumentSans[wdth,wght].ttf -> instrument.ttf. The comparison pairs in public/fonts/alt/ were cut the same way from
-//   funneldisplay -> funneld.ttf, funnelsans -> funnels.ttf, familjengrotesk -> familjen.ttf, hankengrotesk -> hanken.ttf.
+//   instrumentsans/InstrumentSans[wdth,wght].ttf -> instrument.ttf. 
 // All SIL OFL 1.1. One optical size (48) keeps the shipped display face inside the font budget.
 await cut('bricolage.ttf', 'bricolage.woff2', { wght: { min: 500, max: 700 }, opsz: 48, wdth: 100 });
 await cut('instrument.ttf', 'instrument-sans.woff2', { wght: { min: 400, max: 700 }, wdth: 100 });
-for (const [src, out, min] of [['funneld', 'funnel-display', 500], ['funnels', 'funnel-sans', 400], ['familjen', 'familjen', 500], ['hanken', 'hanken', 400]])
-  await cut(`${src}.ttf`, `../../../public/fonts/alt/${out}.woff2`, { wght: { min, max: 700 } });
