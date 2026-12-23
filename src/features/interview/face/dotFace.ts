@@ -76,7 +76,7 @@ void main(){
   float side = smoothstep(0.0, 0.16, min(aPos.x, 1.0-aPos.x));
   float fade = smoothstep(1.0, 0.8, aPos.y)*side; alpha *= fade; size *= mix(0.5, 1.0, fade);
   // spread-out dots grow so no holes open; dots folded behind the cheek or ear fade out
-  size *= clamp(stretch, 1.0, 1.7); alpha *= smoothstep(-0.35, 0.2, stretch);
+  size *= clamp(stretch, 1.0, max(step(0.1, part)*step(part, 0.2), step(dot(aCol, vec3(0.333)), 0.24)) > 0.5 ? 1.25 : 1.7); alpha *= smoothstep(-0.35, 0.2, stretch);
   // breath: chest and shoulders rise and widen, the head is carried a little
   float chest = 1.0-held;
   f.y -= uBreath*uRect.w*(0.0014 + 0.0052*chest)*uLife;
@@ -143,8 +143,9 @@ export function rgb(css: string): [number, number, number] | null {
 
 const K = 55;
 const C = 6.2;
-const MAX_YAW = (14 * Math.PI) / 180;
-const MAX_PITCH = (6 * Math.PI) / 180;
+/** Checked by eye against video frames up to 14 and 6 degrees; just below that, so the hair at the side stays calm too. */
+const MAX_YAW = (12 * Math.PI) / 180;
+const MAX_PITCH = (5 * Math.PI) / 180;
 
 export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: FacePoints, opts: FaceOptions): FaceHandle {
   const { meta, data, count: N } = pts;
