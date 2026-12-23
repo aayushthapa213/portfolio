@@ -184,7 +184,7 @@ function hairDots(whole) {
         w = free === 'skin' ? 0.05 : free ? 0.4 : Math.min(1, (0.08 + 0.62 * shine * shine * Math.max(0.25, Math.min(1, (HT.low - 40 - y) / 60))) * own);
       const rim = free === 'skin' ? 0 : free ? 0.45 : CUT && y < HT.low - 30 && !inside(x, y, 5) ? 0.42 * own : CUT && !inside(x, y, 12) ? 0.12 : 0;
       const c = HT.dark.map((v, n) => Math.round((v + (HT.light[n] - v) * w) * (1 - rim) + HT.rim[n] * rim * (0.7 + 0.3 * own)));
-      out.push([x, y, (rim > 0.2 ? 0.42 : 0.44 + 0.4 * w) * taper + 0.08, free === 'skin' ? 0.9 : free ? 0.55 : 0.8 + 0.18 * w, c]);
+      out.push([x, y, (rim > 0.2 ? 0.42 : 0.44 + 0.4 * w) * taper + 0.08, free === 'skin' ? 0.9 : free ? 0.55 : 0.8 + 0.18 * w, c, free === 'wall' || (free !== 'skin' && CUT && !inside(x, y, 9)) ? 8 : 0]);
     });
   });
   return out;
@@ -213,24 +213,51 @@ function rimLine(whole) {
 }
 /** One hair dot as an output row. Its depth is read a little inside the head, because the outline itself has none. */
 /** Dots only a turn shows: his ears and the strip in front of them, from the turned frames (4), and the neck behind the jaw (6). */
-const sideAt = new Map();
+const sideAt = new Map(), sideHair = new Map();
+/**
+ * The hair at his side, in frame pixels: where it is (dark on average, so one odd pixel makes no hole), its light, and its direction, which
+ * follows the outline and falls a little to the back. The video is too coarse to show single strands, so they are drawn like the front ones.
+ */
+function hairOf(rows, at) {
+  if (sideHair.has(rows)) return sideHair.get(rows);
+  const w = Math.max(...rows.map((r) => r[0])) + 1, h = Math.max(...rows.map((r) => r[1])) + 1, sum = (get, r) => { const o = new Float32Array(w * h), t = new Float32Array(w * h), a = Float32Array.from({ length: w * h }, (_, k) => get(k)); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let d = -r; d <= r; d++) if (x + d >= 0 && x + d < w) t[y * w + x] += a[y * w + x + d]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let d = -r; d <= r; d++) if (y + d >= 0 && y + d < h) o[y * w + x] += t[(y + d) * w + x]; return o; };
+  const px = (k) => at.get((k % w) + ',' + Math.floor(k / w)), n = sum((k) => +!!px(k), 2), l = sum((k) => { const q = px(k); return q ? lum(q[5], q[6], q[7]) : 0; }, 2), c = sum((k) => { const q = px(k); return q ? q[5] - q[7] : 0; }, 2);
+  const is = Uint8Array.from(n, (v, k) => +(!!px(k) && l[k] / v < 0.36 && c[k] / v < 30 && px(k)[3] < 900)), wide = sum((k) => is[k], 7), light = Float32Array.from(l, (v, k) => v / Math.max(1, n[k]));
+  const tones = [...light].filter((_, k) => is[k]).sort((a, b) => a - b), o = { w, h, is, light, wide, lo: tones[Math.floor(tones.length * 0.1)], hi: tones[Math.floor(tones.length * 0.97)] }; sideHair.set(rows, o); return o;
+}
+/** Dark mass first, then strands along the hair's direction. `unit`: frame pixels in one input pixel. */
+function sideStrands(rows, at, whole, unit, dir) {
+  const f = hairOf(rows, at), { w, h, is, wide } = f, R = seeded(31), mass = [], out = [], gap = whole * 0.74 * unit, along = whole * 0.6 * unit, taken = [], has = (x, y) => x >= 0 && y >= 0 && x < w && y < h && is[Math.floor(y) * w + Math.floor(x)] === 1;
+  const place = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, me = at.get(a + ',' + b), r = at.get(a + 1 + ',' + b) ?? me, d = at.get(a + ',' + (b + 1)) ?? me; return [2, 3, 4].map((n) => me[n] + (Math.abs(r[4] - me[4]) < 30 ? (r[n] - me[n]) * u : 0) + (Math.abs(d[4] - me[4]) < 30 ? (d[n] - me[n]) * v : 0)); };
+  const put = (list, x, y, size, alpha, c) => { const [X, Y, z] = place(x, y); list.push([(X - PR[0]) / (PR[2] - PR[0]) * W, (Y - PR[1]) / (PR[3] - PR[1]) * H, size, alpha, c, 4, undefined, z]); };
+  const step = whole * 0.95 * unit, near = whole * 0.3 * unit, deep = (x, y) => [0, 1, 2, 3, 4, 5, 6, 7].every((a) => has(x + Math.cos(a * 0.785) * near * 1.7, y + Math.sin(a * 0.785) * near * 1.7)); // strands stay on the mass, so none stands beside him
+  for (let j = 0, y = 0; y < h; j++, y += step * 0.866) for (let x = j % 2 ? step / 2 : 0; x < w; x += step) if (has(x, y) && [0, 1, 2, 3, 4, 5, 6, 7].every((a) => has(x + Math.cos(a * 0.785) * near, y + Math.sin(a * 0.785) * near))) put(mass, x, y, 1.5, 0.96, [10, 11, 15]);
+  const aim = (x, y) => { const k = Math.floor(y) * w + Math.floor(x), gx = (wide[k + 3] ?? 0) - (wide[k - 3] ?? 0), gy = (wide[k + 3 * w] ?? 0) - (wide[k - 3 * w] ?? 0); let a = Math.hypot(gx, gy) < 6 ? Math.PI / 2 : Math.atan2(gx, -gy); if (Math.sin(a) < 0) a += Math.PI; return a * 0.65 + (Math.PI / 2 - dir * 0.3) * 0.35; };
+  const seeds = []; for (let k = 0; k < w * h; k++) if (is[k]) for (let i = 0; i < 2; i++) seeds.push([k % w + R(), Math.floor(k / w) + R()]); for (let i = seeds.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [seeds[i], seeds[j]] = [seeds[j], seeds[i]]; }
+  const free = (x, y, id, d) => taken.every(([u, v, q]) => q === id || Math.abs(u - x) > d || Math.hypot(u - x, v - y) > d);
+  seeds.forEach(([x0, y0], id) => { if (!deep(x0, y0) || !free(x0, y0, -1, gap * 0.95)) return; const half = (sign) => { const line = [], max = 4 + R() * 9; let x = x0, y = y0; for (let i = 0; i < max; i++) { const a = aim(x, y); x += Math.cos(a) * along * sign; y += Math.sin(a) * along * sign; if (!has(x, y) || !deep(x, y) || !free(x, y, id, gap * 0.8)) break; line.push([x, y]); } return line; };
+    const line = [...half(-1).reverse(), [x0, y0], ...half(1)], own = 0.5 + R() * 0.8; line.forEach(([x, y], i) => { taken.push([x, y, id]); const k = Math.floor(y) * w + Math.floor(x), t = Math.max(0, Math.min(1, (f.light[k] - f.lo) / (f.hi - f.lo))), v = Math.min(1, (0.1 + 0.34 * t) * own), taper = line.length < 3 ? 0.6 : Math.min(1, 0.45 + 0.3 * Math.min(i, line.length - 1 - i));
+      put(out, x, y, (0.46 + 0.4 * v) * taper + 0.08, 0.86 + 0.12 * v, HT.dark.map((c, n) => c + (HT.light[n] - c) * v)); }); });
+  return [mass, out];
+}
 function sideDots(whole) {
-  const out = [], tone = (c) => { const m = lum(...c) * 255; return c.map((v) => (m + (v - m) * SK.sat) * SK.gain); }; let R = seeded(21);
-  for (const { scale, rows } of SIDE) { const s = whole * 0.8 * (PR[2] - PR[0]) / W * scale, at = sideAt.get(rows) ?? new Map(rows.map((r) => [r[0] + ',' + r[1], r])), w = Math.max(...rows.map((r) => r[0])), h = Math.max(...rows.map((r) => r[1]));
-    for (let j = 0, y = s / 2; y < h; j++, y += s * 0.866) for (let x = j % 2 ? s / 2 : 0; x < w; x += s) { const u = Math.round(x + (R() - 0.5) * s * 0.15), v = Math.round(y + (R() - 0.5) * s * 0.15), me = at.get(u + ',' + v); if (!me) continue;
-      let c = [0, 0, 0], n = 0; sideAt.set(rows, at); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = at.get(u + a + ',' + (v + b)); if (q) { n++; c = c.map((o, i) => o + q[5 + i]); } } c = c.map((o) => o / n);
-      out.push([(me[2] - PR[0]) / (PR[2] - PR[0]) * W, (me[3] - PR[1]) / (PR[3] - PR[1]) * H, 0.84 * SK.size, 0.97, c[0] - c[2] < 24 && lum(...c) < 0.34 ? HT.dark.map((v, i) => v * 0.6 + (HT.light[i] - v) * Math.max(0, lum(...c) - 0.07) * 1.5) : tone(c), 4, undefined, me[4]]); } }
+  const out = [], mass = [], strands = [], tone = (c) => { const m = lum(...c) * 255; return c.map((v) => (m + (v - m) * SK.sat) * SK.gain); }; let R = seeded(21);
+  for (const { scale, rows } of SIDE) { const s = whole * 0.8 * (PR[2] - PR[0]) / W * scale, at = sideAt.get(rows) ?? new Map(rows.map((r) => [r[0] + ',' + r[1], r])), hairy = hairOf(rows, at), w = Math.max(...rows.map((r) => r[0])), h = Math.max(...rows.map((r) => r[1]));
+    for (let j = 0, y = s / 2; y < h; j++, y += s * 0.866) for (let x = j % 2 ? s / 2 : 0; x < w; x += s) { const u = Math.round(x + (R() - 0.5) * s * 0.15), v = Math.round(y + (R() - 0.5) * s * 0.15), me = at.get(u + ',' + v); if (!me || hairy.is[v * hairy.w + u]) continue;
+      let c = [0, 0, 0], n = 0; sideAt.set(rows, at); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = at.get(u + a + ',' + (v + b)); if (q) { n++; c = c.map((o, i) => o + q[5 + i]); } } c = c.map((o) => o / n); if (me[3] < 860 && (c[0] - c[2] < 36 || hairy.wide[v * hairy.w + u] > 70)) continue; // beside his hair: mixed with the wall behind him
+      out.push([(me[2] - PR[0]) / (PR[2] - PR[0]) * W, (me[3] - PR[1]) / (PR[3] - PR[1]) * H, 0.84 * SK.size, 0.97, tone(c), 4, undefined, me[4]]); }
+    const [m, l] = sideStrands(rows, at, whole, (PR[2] - PR[0]) / W * scale, rows[0][2] < 530 ? 1 : -1); mass.push(...m); strands.push(...l); }
   if (WEIGHT && SIDE.length) { const s = whole * 0.9, k = Math.round(H * 0.79) * W + Math.round(W * 0.47), skin = [0, 1, 2].map((n) => wide[n][k] / Math.max(0.05, part7[k]) * 0.68);
     for (let j = 0, y = 0; y < H; j++, y += s * 0.866) for (let x = j % 2 ? s / 2 : 0; x < W; x += s) { const [X, Y] = toPhoto(x, y); if (Y < 1130 || X < 345 || X > 735 || byteAt(WEIGHT, X, Y) < 250 || byteAt(WEIGHT, X, Y + 75) > 250) continue; const t = (X - 537) / 218, deep = [1, 2, 3, 4, 5].findIndex((n) => byteAt(WEIGHT, X, Y + n * 15) < 250) / 5; // in the shade of the jaw, darker further up
       out.push([x, y, 1.05, 0.95, skin.map((v) => v * (1 - 0.4 * deep)), 6, undefined, -205 - 215 * (1 - Math.sqrt(1 - Math.min(1, t * t)))]); } }
-  return out.sort((a, b) => a[7] - b[7]);
+  return [...mass, ...[...out, ...strands].sort((a, b) => a[7] - b[7])];
 }
 /** The place on his cheek beside an ear or the edge: the lamp reaches the side of his head as it does that. */
 const inward = (x, y) => { let u = x, v = Math.min(y, H * 0.6); for (let i = 0; i < 40 && lightBytes(u, v)[1] + (inside(u, v, 34) ? 0 : 255) > 60; i++) u += (W * 0.47 - u) * 0.03; return [u, v]; };
 function row([x, y, size, alpha, c, eye = 0, rim, deep]) {
   if (deep !== undefined) return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), Math.round((deep - Z_MIN) / (Z_MAX - Z_MIN) * 255), 128, lightBytes(...(eye === 4 ? inward(x, y) : [x, y]))[0], 0, eye, eye === 4 ? 255 : 140];
   let ux = x, uy = y; for (let i = 0; CUT && i < 14 && !inside(ux, uy, 14); i++) { ux += (W * 0.47 - ux) * 0.06; uy += (H * 0.36 - uy) * 0.06; }
-  return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), ...(DEPTH ? [...(rim !== undefined && !(hair && isHair(x, y)) ? turnBytes(x, y) : turnBytes(ux, uy)), ...(rim !== undefined ? [128, rim] : eye ? [128, 0] : hair && isHair(x, y) ? [lightBytes(ux, uy)[0], Math.round(lightBytes(x, y)[1] * 0.35)] : lightBytes(x, y)), rim !== undefined ? 3 : eye, eye === 2 ? weightByte(x, y) : hair && isHair(x, y) ? 255 : weightByte(x, y)] : [])];
+  return [+((x - CX0) / CW * 1000).toFixed(2), +((y - CY0) / CH * 1000).toFixed(2), Math.round(size * 100), Math.round(alpha * 100), ...c.map((v) => Math.max(0, Math.min(255, Math.round(v)))), ...(DEPTH ? [...(rim !== undefined && !(hair && isHair(x, y)) ? turnBytes(x, y) : turnBytes(ux, uy)), ...(rim !== undefined ? [128, rim] : eye && eye !== 8 ? [128, 0] : hair && isHair(x, y) ? [lightBytes(ux, uy)[0], Math.round(lightBytes(x, y)[1] * 0.35)] : lightBytes(x, y)), rim !== undefined ? 3 : eye, eye === 2 ? weightByte(x, y) : hair && isHair(x, y) ? 255 : weightByte(x, y)] : [])];
 }
 /** The ears as the front photo shows them; they give way to the measured ones as he turns. */
 const isEar = (x, y) => { const [X, Y] = toPhoto(x, y); return SIDE.length > 0 && Y > 838 && Y < 1080 && (X < 230 + 24 * Math.min(1, (Y - 850) / 220) || X > 807 - 18 * Math.min(1, (Y - 850) / 200)); };
@@ -250,7 +277,9 @@ function build(whole, last = false) {
     if (part === 'face' || part === 'small') { const at = cell(jx, jy); fine.set(at, [...(fine.get(at) ?? []), [jx, jy]]); }
     // drop if the 3x3 neighbourhood is mostly background (clean silhouette)
     let nb = 0; for (let a = -2; a <= 2; a += 2) for (let b = -2; b <= 2; b += 2) nb += bgE[Math.min(H - 1, Math.max(0, iy + b)) * W + Math.min(W - 1, Math.max(0, ix + a))]; if (CUT ? !inside(jx, jy) : nb > 4) continue;
-    const k = iy * W + ix; if (hair && hair.map[k]) continue; let l = L[k] + T.contrast * 0.75 * (L[k] - B[k]); l = Math.min(1, Math.max(0, l));
+    const k = iy * W + ix; if (hair && (hair.map[k] || (hair.deep[k] > 0.72 && jy < HT.low - 30))) continue; // nor in a small hole of the hair
+    if (hair && jy < 353 && !SKIN[k] && L[k] > 0.5 && part7[k] < 0.5 && !small(jx, jy, 4)) continue; // the wall, seen through the edge of the hair
+     let l = L[k] + T.contrast * 0.75 * (L[k] - B[k]); l = Math.min(1, Math.max(0, l));
     // shoulder: tame blown highlights (skin, white shirt) so the features inside them keep tone
     if (l > T.shoulder) l = T.shoulder + (l - T.shoulder) * 0.42;
     const [r, g, b] = px(ix, iy);
@@ -281,7 +310,7 @@ function build(whole, last = false) {
     }
     // The whites of the eyes, a little quieter: one bright dot there reads as a spark, not as an eye.
     if (!LIGHT && FEAT && L[k] > 0.4 && r - b < 45 && [LM.eyeL, LM.eyeR].some(([ex, ey]) => Math.abs(jx - ex) < 42 && Math.abs(jy - ey) < 20)) c = c.map((v) => Math.round(v * 0.76));
-    pts.push([+((jx - CX0) / CW * 1000).toFixed(2), +((jy - CY0) / CH * 1000).toFixed(2), Math.round(size * share * 100), Math.round(alpha * 100), c[0], c[1], c[2], ...(DEPTH ? [...turnBytes(jx, jy), lightBytes(jx, jy)[0], Math.round(lightBytes(jx, jy)[1] * 0.3), isEar(jx, jy) ? 5 : 0, weightByte(jx, jy)] : [])]);
+    pts.push([+((jx - CX0) / CW * 1000).toFixed(2), +((jy - CY0) / CH * 1000).toFixed(2), Math.round(size * share * 100), Math.round(alpha * 100), c[0], c[1], c[2], ...(DEPTH ? [...turnBytes(jx, jy), lightBytes(jx, jy)[0], Math.round(lightBytes(jx, jy)[1] * 0.3), isEar(jx, jy) ? 5 : hair && jy < 353 && !small(jx, jy, 4) && part7[k] < 0.5 ? 8 : 0, weightByte(jx, jy)] : [])]);
   }
   }
   // Where two grids meet a dot can be missing: a small one closes the hole, in the colour of its neighbour.

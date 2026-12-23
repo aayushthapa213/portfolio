@@ -5,7 +5,7 @@
 // and, when the meta has `turn`, six more: depth (turn.zMin..zMax), slope dz/dx (-3..3), key light, rim light, and the eye part
 // (top 2 bits: 1 iris, 2 lid, 3 lash; low 6 bits: its way in a blink, 63 = meta.travel; the whole byte 1: behind the lips,
 // 2: under-layer, drawn four times its size, 3: edge light, 4: an ear seen from the side, 5: an ear seen from the front, 6: neck behind the
-// jaw), and how much of the head's turn the dot takes (255 = all), 15 bytes in all.
+// jaw, 7: upper teeth, 8: loose hair at the outline), and how much of the head's turn the dot takes (255 = all), 15 bytes in all.
 import { Buffer } from 'node:buffer';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

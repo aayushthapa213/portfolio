@@ -74,7 +74,9 @@ void main(){
   vec2 f = uRect.xy + (uCam.xy + s1)*uRect.z;
   // his ears: the front photo's give way to the measured ones on the side he shows, and go behind the cheek on the other
   float shown = yaw*(aPos.x < 0.5 ? 1.0 : -1.0), sideEar = step(0.01, part)*step(part, 0.03), frontEar = step(0.03, part)*step(part, 0.05), nape = step(0.05, part)*step(part, 0.07);
-  alpha *= 1.0 - smoothstep(0.03, 0.12, yaw)*step(0.1, part)*step(part, 0.2)*smoothstep(0.38, 0.44, aPos.y); // the edge of his cheek is no edge once its side shows
+  alpha *= 1.0 - smoothstep(0.03, 0.12, yaw)*step(0.1, part)*step(part, 0.2)*smoothstep(0.32, 0.22, aPos.x); // the edge of his cheek and hair is no edge once its side shows
+  // nor are the loose ends of the hair there: a turn would pull them apart and leave them standing beside him
+  alpha *= 1.0 - smoothstep(0.03, 0.12, abs(yaw))*step(0.07, part)*step(part, 0.09)*smoothstep(0.1, 0.2, abs(aPos.x-0.47));
   alpha *= mix(1.0, smoothstep(0.02, 0.09, shown), sideEar)*mix(1.0, (1.0-smoothstep(0.05, 0.12, shown))*(1.0-smoothstep(0.08, 0.15, -shown)), frontEar)*mix(1.0, smoothstep(0.01, 0.06, abs(uTurn.x)+abs(uTurn.y)), nape);
   // turned to the left, his cheek covers the edge light; the under-layer draws in on the side he turns to, so it never shows past him
   alpha *= mix(1.0, smoothstep(-0.11, -0.01, yaw), step(0.1, part)*step(part, 0.2));
@@ -94,7 +96,7 @@ void main(){
   // light: one lamp from the upper right gives form around the average, a thin edge light on the left
   vec3 lamp = uKey/max(0.001, dot(uKey, vec3(0.333)));
   vec3 col = aCol*mix(vec3(0.6), mix(vec3(1.0), lamp, 0.4)*1.4, aLit.x);
-  col = mix(col, uRim, aLit.y*0.8); alpha = min(1.0, alpha + aLit.y*0.2);
+  float edge = aLit.y*(1.0 - smoothstep(0.03, 0.12, yaw)*smoothstep(0.34, 0.24, aPos.x)); col = mix(col, uRim, edge*0.8); alpha = min(1.0, alpha + edge*0.2*step(0.01, alpha));
   float dr = distance(f, c)/uRect.w;
   float wave = sin(dr*22.0 - uTime*6.5)*uRipple;
   f += normalize(f-c+0.001)*wave*uCell*(1.2+dr*5.0);
