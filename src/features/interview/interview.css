@@ -2,9 +2,9 @@
  * The landing: a matte near-black painted wall, bone ivory words, one light control, and the face in his
  * own colours. One grid places everything, so nothing can lie on anything else. Phone first (390x844), then side by side.
  * Four text sizes, one pair of typefaces, one family of keys (a raised face with a lip), one quiet frame for pictures.
- * The background has three treatments, switched by one attribute on <html>: data-bg="a|b|c" (ground.ts).
+ * The background is a painted wall (ground.ts).
  */
-/* graphite, the default: matte near-black, bone ivory, his skin the only strong colour */
+/* graphite: matte near-black, bone ivory, his skin the only strong colour */
 :root {
   --iv-bg: #0b0b0b;
   --iv-glow: #1c1b1a;
@@ -28,56 +28,6 @@
   --iv-rim: #a79c90;
   --iv-key: #ffe3c4;
   --iv-under: #120d0a;
-}
-/* comparison: dark coffee and clay */
-:root[data-tone='espresso'] {
-  --iv-bg: #0d0908;
-  --iv-glow: #241815;
-  --iv-raise: #2b1f1b;
-  --iv-raise-hi: #392a25;
-  --iv-lip: #130c0a;
-  --iv-well: #110b09;
-  --iv-line: #574039;
-  --iv-text: #f3eae0;
-  --iv-muted: #ccb9aa;
-  --iv-dim: #ab988a;
-  --iv-act: #c4694a;
-  --iv-act-hi: #d67c5b;
-  --iv-act-lip: #6b301d;
-  --iv-ink: #1a0a05;
-  --iv-accent: #d99a7f;
-  --iv-second: #e0b9a0;
-  --iv-live-ink: #240702;
-  --iv-g-mid: #35241f;
-  --iv-g-hi: #8f6a5b;
-  --iv-rim: #b08573;
-  --iv-key: #ffdcbc;
-  --iv-under: #140d09;
-}
-/* comparison: blue-black and pale steel */
-:root[data-tone='slate'] {
-  --iv-bg: #090a0c;
-  --iv-glow: #191c21;
-  --iv-raise: #20242a;
-  --iv-raise-hi: #2b3038;
-  --iv-lip: #0d0f12;
-  --iv-well: #0c0d10;
-  --iv-line: #454c57;
-  --iv-text: #eceef0;
-  --iv-muted: #b7bcc4;
-  --iv-dim: #989ea8;
-  --iv-act: #d9dde2;
-  --iv-act-hi: #f1f4f7;
-  --iv-act-lip: #7b828c;
-  --iv-ink: #101317;
-  --iv-accent: #b3bdc9;
-  --iv-second: #c2564a;
-  --iv-live-ink: #8e2a20;
-  --iv-g-mid: #262b32;
-  --iv-g-hi: #808b99;
-  --iv-rim: #93a1b2;
-  --iv-key: #ffe2c6;
-  --iv-under: #110e0c;
 }
 
 :root {
