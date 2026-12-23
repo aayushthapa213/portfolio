@@ -33,33 +33,3 @@
   font-display: swap;
   src: url(./fonts/instrument-sans.woff2) format('woff2-variations');
 }
-
-/* Two other pairs for comparison (?font=b, ?font=c). They sit in public/, so they are no part of the shipped font set. */
-@font-face {
-  font-family: 'Funnel Display';
-  font-style: normal;
-  font-weight: 500 700;
-  font-display: swap;
-  src: url('/fonts/alt/funnel-display.woff2') format('woff2-variations');
-}
-@font-face {
-  font-family: 'Funnel Sans';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/alt/funnel-sans.woff2') format('woff2-variations');
-}
-@font-face {
-  font-family: 'Familjen Grotesk';
-  font-style: normal;
-  font-weight: 500 700;
-  font-display: swap;
-  src: url('/fonts/alt/familjen.woff2') format('woff2-variations');
-}
-@font-face {
-  font-family: 'Hanken Grotesk';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/alt/hanken.woff2') format('woff2-variations');
-}

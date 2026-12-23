@@ -2,9 +2,9 @@
  * The landing: a richly coloured dark ground woven like Dhaka cloth, warm ivory words, one lit control, and the face in his
  * own colours. One grid places everything, so nothing can lie on anything else. Phone first (390x844), then side by side.
  * Four text sizes, one pair of typefaces, one family of keys (a raised face with a lip), one quiet frame for pictures.
- * Palettes and type pairs each switch by one attribute on <html>: data-palette="p2|p3", data-font="b|c".
+ * The background has three treatments, switched by one attribute on <html>: data-bg="a|b|c" (ground.ts).
  */
-/* P1, peacock and marigold */
+/* peacock and marigold */
 :root {
   --iv-bg: #020a0b;
   --iv-glow: #0b3d39;
@@ -23,63 +23,13 @@
   --iv-accent: #ffbc42;
   --iv-second: #f0455c;
   --iv-live-ink: #8c0f2b;
-  --iv-w1: #2fb5a5;
-  --iv-w2: #0b7a72;
-  --iv-w3: #f4a81d;
-  --iv-w4: #d92f4c;
+  --iv-g-mid: #146156;
+  --iv-g-hi: #2fb5a5;
   --iv-rim: #2fb5a5;
   --iv-key: #ffd9a8;
   --iv-under: #160e09;
 }
-/* P2, wine and marigold */
-:root[data-palette='p2'] {
-  --iv-bg: #0d0306;
-  --iv-glow: #421020;
-  --iv-raise: #481324;
-  --iv-raise-hi: #651c34;
-  --iv-lip: #2a0913;
-  --iv-well: #150409;
-  --iv-line: #87394f;
-  --iv-text: #faeedb;
-  --iv-muted: #e0c3b0;
-  --iv-dim: #c7a999;
-  --iv-second: #3fd0bd;
-  --iv-live-ink: #05564d;
-  --iv-w1: #c2546c;
-  --iv-w2: #8a2440;
-  --iv-w3: #f4a81d;
-  --iv-w4: #2fb5a5;
-  --iv-rim: #3fd0bd;
-  --iv-key: #ffd9a8;
-  --iv-under: #170b08;
-}
-/* P3, indigo dye and vermilion */
-:root[data-palette='p3'] {
-  --iv-bg: #04051a;
-  --iv-glow: #161d5e;
-  --iv-raise: #1d2464;
-  --iv-raise-hi: #2b3486;
-  --iv-lip: #12154a;
-  --iv-well: #080a2c;
-  --iv-line: #4e58b0;
-  --iv-text: #fbf2e1;
-  --iv-muted: #e2d3c0;
-  --iv-dim: #cdbdae;
-  --iv-act: #ff5a2c;
-  --iv-act-hi: #ff7a52;
-  --iv-act-lip: #9c2a0b;
-  --iv-ink: #1f0700;
-  --iv-accent: #ffb59c;
-  --iv-second: #ffc14a;
-  --iv-live-ink: #4a0f00;
-  --iv-w1: #7d89ee;
-  --iv-w2: #3d49b8;
-  --iv-w3: #ff5a2c;
-  --iv-w4: #f4a81d;
-  --iv-rim: #ffb020;
-  --iv-key: #ffd9a8;
-  --iv-under: #150e0c;
-}
+
 :root {
   --iv-display: clamp(2.05rem, 1rem + 3.4vw, 4.4rem);
   --iv-heading: clamp(1.2rem, 1.05rem + 0.7vw, 1.65rem);
@@ -98,10 +48,6 @@
   --iv-bar: 64px;
   --iv-pad: max(16px, 4vw);
 }
-/* pair B: Funnel Display with Funnel Sans */
-:root[data-font='b'] { --iv-fd: 'Funnel Display', 'Funnel Sans', system-ui, sans-serif; --iv-fb: 'Funnel Sans', system-ui, sans-serif; --iv-w: 600; --iv-tr: -0.02em; --iv-tr2: -0.008em; --iv-lh: 1.06; }
-/* pair C: Familjen Grotesk with Hanken Grotesk */
-:root[data-font='c'] { --iv-fd: 'Familjen Grotesk', 'Hanken Grotesk', system-ui, sans-serif; --iv-fb: 'Hanken Grotesk', system-ui, sans-serif; --iv-w: 600; --iv-tr: -0.022em; --iv-tr2: -0.008em; --iv-lh: 1.04; }
 
 /* ---------- header ---------- */
 .iv-bar { position: fixed; inset: 0 0 auto; z-index: 60; height: var(--iv-bar); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--iv-pad); font: 400 var(--iv-small) / 1.2 var(--iv-fb); color: var(--iv-text); pointer-events: none; }
@@ -143,7 +89,8 @@
 /* ---------- background ---------- */
 /* coloured where he is, close to black at the edges */
 .iv-atmos { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(90% 46% at 50% 34%, var(--iv-glow) 0%, color-mix(in srgb, var(--iv-glow) 42%, var(--iv-bg)) 52%, var(--iv-bg) 100%); }
-.iv-weave { position: absolute; inset: 0; width: 100%; height: 100%; }
+.iv-ground { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms; }
+.iv-ground[data-on] { opacity: 1; }
 .iv-grain { position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay; background-size: 140px; }
 .iv-vig { position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--iv-bg) 82%, transparent), transparent 46%), radial-gradient(130% 110% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.5)); }
 @media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
@@ -327,6 +274,11 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
 
 @media (max-width: 599px) {
   .iv-mic { width: 136px; }
+  /* air between the topic keys and the way into the world */
+  .iv[data-mode='idle'] .iv-world { margin-top: 16px; }
+  /* the shirt's fade starts that much higher too */
+  .iv { --dock: 200px; }
+  .iv:not(:has(.iv-privacy, .iv-session)) { --dock: 154px; }
   /* a closed group keeps to two project links here; the open one has them all */
   .iv-top + .iv-proofs > :nth-child(3) { display: none; }
   .iv[data-mode='stage'] :is(.iv-caption, .iv-caption.iv-long) { font-size: var(--iv-small); }
@@ -396,8 +348,12 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
   .iv-ask { height: 54px; }
   .iv-row { padding: 5px 5px 10px; border-radius: 22px; }
   .iv-wave { height: 17px; }
-  .iv[data-mode='stage'] .iv-media { aspect-ratio: 16 / 8; }
-  .iv[data-mode='stage'] .iv-project h3 { margin-top: 10px; }
+  /* a shorter top and picture, and a shorter fade: a project's description ends in view, the tool list scrolls */
+  .iv[data-mode='stage'] { grid-template-rows: var(--iv-bar) 100px minmax(0, 1fr) auto; }
+  .iv[data-mode='stage'] .iv-talk { height: 100px; }
+  .iv[data-mode='stage'] .iv-media { aspect-ratio: 16 / 6.6; }
+  .iv[data-mode='stage'] .iv-project h3 { margin-top: 8px; }
+  .iv[data-mode='stage'] .iv-scroll[data-more] { --f1: 36px; }
 }
 /* short windows and phones on their side */
 @media (max-height: 560px) {
