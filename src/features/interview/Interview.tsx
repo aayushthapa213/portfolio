@@ -3,6 +3,7 @@ import { enterWorld } from '../../components/navigation/enterWorld.ts';
 import { Atmosphere } from './Atmosphere.tsx';
 import { Dock } from './Dock.tsx';
 import { ROLE, TITLE } from './facts.ts';
+import { Icon } from './Icons.tsx';
 import { useLandingLife } from './lifecycle.ts';
 import { NOTICES } from './notices.ts';
 import { reducedMotion } from './env.ts';
@@ -15,6 +16,7 @@ import './interview.css';
 import './motion.css';
 
 type StageView = ComponentType<ComponentProps<typeof StageComponent>>;
+const STAGE_TITLES = { projects: 'Projects', skills: 'Skills', journey: 'Journey', contact: 'Contact' };
 let stageView: StageView | undefined;
 const loadStage = () => import('./stages/Stage.tsx').then((m) => (stageView = m.default));
 
@@ -34,7 +36,25 @@ function Stage(props: ComponentProps<StageView>) {
     };
   }, [View]);
   if (failed) throw failed.error;
-  return View ? <View {...props} /> : <div className="iv-stage" />;
+  // The frame is here at once: Close must not wait for the rest, which can take seconds on a slow start.
+  const { stage, session } = props;
+  const title = STAGE_TITLES[stage.kind];
+  return (
+    <section key={stage.kind} className="iv-stage" aria-label={title} aria-busy={!View || undefined} data-kind={stage.kind}>
+      <header className="iv-stage-bar">
+        <h2>{title}</h2>
+        {stage.kind === 'projects' && (
+          <a className="iv-link" href="#projects">
+            All projects
+          </a>
+        )}
+        <button type="button" className="iv-round" onClick={() => session.closeStage()} aria-label={`Close ${title}`}>
+          <Icon name="close" />
+        </button>
+      </header>
+      {View && <View {...props} />}
+    </section>
+  );
 }
 
 /**

@@ -3,30 +3,18 @@ import { contactInfo, milestones, proofsOf, skillGroups, stageProjects, STAGE_SL
 import { Icon } from '../Icons.tsx';
 import type { Session, Stage as StageState } from '../session.ts';
 
-const TITLES = { projects: 'Projects', skills: 'Skills', journey: 'Journey', contact: 'Contact' };
-
-/** The stage beside (wide screens) or under (phones) the face. Loaded on first use. */
+/** What the stage shows, beside (wide screens) or under (phones) the face. Loaded on first use; its frame with Close is in Interview.tsx. */
 export default function Stage({ stage, session }: { stage: NonNullable<StageState>; session: Session }) {
-  const title = TITLES[stage.kind];
-  return (
-    <section key={stage.kind} className="iv-stage" aria-label={title} data-kind={stage.kind}>
-      <header className="iv-stage-bar">
-        <h2>{title}</h2>
-        {stage.kind === 'projects' && (
-          <a className="iv-link" href="#projects">
-            All projects
-          </a>
-        )}
-        <button type="button" className="iv-round" onClick={() => session.closeStage()} aria-label={`Close ${title}`}>
-          <Icon name="close" />
-        </button>
-      </header>
-      {stage.kind === 'projects' && <Projects index={stage.index} session={session} />}
-      {stage.kind === 'skills' && <Skills step={stage.step} session={session} />}
-      {stage.kind === 'journey' && <Journey step={stage.step} />}
-      {stage.kind === 'contact' && <Contact />}
-    </section>
-  );
+  switch (stage.kind) {
+    case 'projects':
+      return <Projects index={stage.index} session={session} />;
+    case 'skills':
+      return <Skills step={stage.step} session={session} />;
+    case 'journey':
+      return <Journey step={stage.step} />;
+    case 'contact':
+      return <Contact />;
+  }
 }
 
 function Media({ p }: { p: StageProject }) {

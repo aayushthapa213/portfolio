@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readEvents } from '../../src/features/interview/client.ts';
@@ -76,6 +76,14 @@ describe('the landing page', () => {
     expect(screen.getByRole('textbox', { name: /Type a question/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Explore my world' }).getAttribute('href')).toBe('#journey');
     expect(screen.getByText(/This is an AI\. Your browser's speech service/)).toBeTruthy();
+  });
+
+  it('has Close from the first moment of a stage, also while the rest of it still loads', () => {
+    render(<Interview />);
+    fireEvent.click(screen.getByRole('button', { name: /Projects/ }));
+    expect(document.querySelector('.iv-project')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Projects' }));
+    expect(document.querySelector('.iv-stage')).toBeNull();
   });
 
   it('opens the projects stage one at a time, from a topic key, and moves with Next', async () => {
