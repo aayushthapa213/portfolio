@@ -10,10 +10,12 @@ describe('the background switch', () => {
     const root = document.createElement('div');
     applySkin('', root);
     applySkin('?bg=c&x=1', root);
-    applySkin('?bg=z&palette=p2', root);
+    applySkin('?bg=z&tone=green', root);
     expect(root.attributes.length).toBe(0);
     applySkin('?bg=a', root);
     expect(root.dataset.bg).toBe('a');
+    applySkin('?tone=slate', root);
+    expect(root.dataset.tone).toBe('slate');
   });
 });
 
