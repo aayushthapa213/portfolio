@@ -13,15 +13,9 @@ const { profile } = content;
 
 /** Which skills of src/data/skills.ts stand at which workshop station. Every skill stands at exactly one. */
 export const STATION_SKILLS = {
-  web: ['TypeScript & React', 'Next.js & Tailwind CSS', 'Node.js / Express & NestJS', 'PostgreSQL & MongoDB', 'Zustand'],
-  data: [
-    'Python, Pandas, NumPy & Matplotlib/Seaborn',
-    'scikit-learn (TF-IDF, Random Forest)',
-    'TensorFlow / Keras (CNN, LSTM) & Statsmodels (ARIMA)',
-    'Face Recognition (face_recognition, OpenCV, Flask)',
-    'Streamlit',
-  ],
-  tools: ['Cloudflare Workers & Vercel', 'Three.js / React Three Fiber & Blender Asset Pipeline', 'Browser OCR (Tesseract.js + Canvas)'],
+  web: ['TypeScript', 'React', 'Next.js', 'Tailwind CSS', 'Node.js', 'Express', 'NestJS', 'PostgreSQL', 'MongoDB', 'Zustand'],
+  data: ['Python', 'Pandas', 'scikit-learn', 'TensorFlow / Keras', 'Statsmodels', 'face_recognition', 'OpenCV', 'Flask', 'Streamlit'],
+  tools: ['Cloudflare Workers', 'Three.js', 'React Three Fiber', 'Tesseract.js'],
 } as const;
 
 /** A station's skills under their evidence labels, each with the projects that show it. */
