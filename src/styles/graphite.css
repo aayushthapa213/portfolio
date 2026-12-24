@@ -93,6 +93,11 @@
     bottom: max(1.25rem, env(safe-area-inset-bottom));
   }
 
+  /* at the end of a page nothing is left under the floating Talk to me */
+  .theme-graphite .site-footer {
+    padding-bottom: 4rem;
+  }
+
   /* the header stands where the landing's does */
   .theme-graphite .site-header {
     border-color: color-mix(in srgb, var(--iv-line) 55%, transparent);
@@ -119,6 +124,9 @@
 }
 
 @media print {
+  html {
+    background: #fff !important;
+  }
   .theme-graphite {
     background: none !important;
   }
