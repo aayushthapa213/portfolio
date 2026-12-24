@@ -70,7 +70,7 @@ export function CaseStudy({ project }: { project: Project }) {
       <h2 id="case-study-title" className="text-4xl leading-tight sm:text-5xl">
         {textOf(project.name)}
       </h2>
-      {isStageSlug(project.slug) && CAVEAT[project.slug] && <p className="mt-3 text-stone">{CAVEAT[project.slug]!.trim()}</p>}
+      {isStageSlug(project.slug) && CAVEAT[project.slug] && <p className="mt-3 text-stone">{CAVEAT[project.slug]}</p>}
       <Links project={project} />
       {shot && <img className="shot mt-4" src={shot} width={1440} height={900} alt={`${textOf(project.name)} home page`} />}
       {isShown(project.media) && (

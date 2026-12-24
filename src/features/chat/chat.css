@@ -14,14 +14,6 @@
     box-shadow: 0 6px 18px var(--bubble-shadow);
     cursor: pointer;
   }
-  .aj-launch-home {
-    top: max(4.25rem, env(safe-area-inset-top));
-    right: 0.75rem;
-  }
-  .aj-launch-page {
-    right: 1rem;
-    bottom: max(1rem, env(safe-area-inset-bottom));
-  }
   .aj-launch-world {
     top: max(0.75rem, env(safe-area-inset-top));
     left: 50%;

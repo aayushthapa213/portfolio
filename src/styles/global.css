@@ -431,7 +431,6 @@
     @apply max-w-none px-4 lg:px-7;
   }
   .site-header.absolute .nav-link,
-  .site-header.absolute .sound-slot button,
   .site-header.absolute button[aria-controls='site-nav'] {
     @apply uppercase tracking-[0.12em] no-underline;
     font-size: var(--text-small);
@@ -539,10 +538,6 @@
     }
   }
 
-  .sound-slot button {
-    font-size: var(--text-small);
-    line-height: var(--text-small--line-height);
-  }
   /* Exploration mode: the world takes the whole viewport. */
   .stage {
     @apply fixed top-0 left-0 isolate z-50 overflow-hidden bg-void;

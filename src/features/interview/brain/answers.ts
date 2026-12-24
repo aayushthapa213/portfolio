@@ -68,13 +68,13 @@ export const ANSWERS: Answer[] = [
   line('buildmypc', 'BuildMyPC helps you plan a PC: it checks part compatibility, shows the build in 3D and uses dated price snapshots in Nepali rupees. It’s built with Astro, React and Three.js.', [
     about('build ?my ?pc|pc builder'),
   ], project('buildmypc')),
-  line('lamjung-drop', 'The Lamjung Drop is a website I built for a water company in Lamjung: a public storefront plus an admin area for stock and sales. It runs on Next.js, Supabase and Cloudflare Workers.', [
+  line('lamjung-drop', 'The Lamjung Drop is a website I built for a water company in Lamjung: a public storefront plus an admin area for sales and orders. It runs on Next.js, Supabase and Cloudflare Workers.', [
     about('(the )?lamjung drop|water (company|website|site)'),
   ], project('lamjung-drop')),
   line('shopit-nepal', 'ShopIt Nepal is my personal rebuild of the grocery store, not the official site. It has a storefront, a dashboard and an API, built with Next.js, NestJS and PostgreSQL.', [
     about('shop ?it( nepal)?|grocery (store|site|website)'),
   ], project('shopit-nepal')),
-  line('ird-coupon-checker', 'The IRD Bill Coupon Checker checks bill coupons against the official winners list, in English or Nepali. It can read the number from a photo, right in your browser.', [
+  line('ird-coupon-checker', 'The IRD Bill Coupon Checker checks bill coupons against the official winners list, in English or Nepali. It can read the number from a screenshot, right in your browser.', [
     about('ird( bill)?( coupon)?( checker)?|(bill )?coupon checker'),
   ], project('ird-coupon-checker')),
   line('other-projects', 'I’ve also made a face-recognition attendance system that runs locally, and some machine learning exercises. Both are on the projects page.', [
