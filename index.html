@@ -35,12 +35,18 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <title>Aayush Thapa | Full-stack developer building AI-powered apps</title>
-    <style>html{background:#0b0b0b;color:#f1ece4}</style>
+    <style>
+      html{background:#0b0b0b;color:#f1ece4}
+      /* The landing's own fonts from the first paint: they start early, and the world's are not fetched here. */
+      #first{padding:12px max(16px,4vw);font:400 1rem/1.5 'Instrument Sans',system-ui,sans-serif}
+      #first h1{margin:0;font:650 1.3rem/1.2 'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif}
+      #first a{color:inherit}
+    </style>
   </head>
   <body>
     <div id="root">
       <!-- Shown until React renders. -->
-      <main>
+      <main id="first">
         <h1>Aayush Thapa</h1>
         <p><a href="https://github.com/aayushthapa213">GitHub profile</a></p>
       </main>

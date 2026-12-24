@@ -80,6 +80,12 @@ describe('the landing page', () => {
     expect(screen.getByText(/This is an AI\. Your browser's speech service/)).toBeTruthy();
   });
 
+  it('keeps the privacy line beside an open stage until Talk is used: an AI, who hears the mic, who answers', () => {
+    render(<Interview />);
+    fireEvent.click(screen.getByRole('button', { name: /Projects/ }));
+    expect(document.querySelector('.iv-privacy')!.textContent).toMatch(/an AI.*browser's speech service hears the mic.*Cloudflare AI answers/);
+  });
+
   it('has Close from the first moment of a stage, also while the rest of it still loads', () => {
     render(<Interview />);
     fireEvent.click(screen.getByRole('button', { name: /Projects/ }));
@@ -159,6 +165,21 @@ describe('the conversation', () => {
     m.say('what do you do');
     await vi.waitFor(() => expect(m.s().notice).toBe('limit'));
     expect(m.s()).toMatchObject({ on: false, phase: 'idle', focusField: 1 });
+  });
+
+  it('says so when the voice of the day runs out on an answer, instead of listening over the notice', async () => {
+    const m = machine({
+      ask: vi.fn(async (_req, on) => {
+        on({ t: 'text', v: 'Hello there.' });
+        on({ t: 'done', source: 'model', quota: { spokenLeft: 3, voice: false } });
+        return { offline: false };
+      }),
+    });
+    await m.session.init();
+    m.session.toggleMic();
+    m.say('who are you');
+    await vi.waitFor(() => expect(m.s().phase).toBe('idle'));
+    expect(m.s()).toMatchObject({ notice: 'budget', on: false, focusField: 1 });
   });
 
   it('a blocked microphone says so and points at the text field', () => {

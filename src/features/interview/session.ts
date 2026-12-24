@@ -237,6 +237,11 @@ export function createSession(deps: Deps) {
       set({ on: false, notice: 'limit', focusField: s.focusField + 1 });
       return;
     }
+    // The day's voice ran out on this answer: say so and hand over to the text field, instead of listening over the notice.
+    if (viaVoice && s.notice === 'budget') {
+      set({ on: false, focusField: s.focusField + 1 });
+      return;
+    }
     if (s.on) listen();
   }
 

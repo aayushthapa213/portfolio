@@ -60,9 +60,9 @@ describe('the hero pictures', () => {
     expect(files.reduce((sum, f) => sum + statSync(`public/images/${f}`).size, 0)).toBeLessThan(kb * 1000);
   });
 
-  it('shares the new village picture, not the old cave render', () => {
+  it('shares the current landing, not an older picture', () => {
     expect(html).not.toContain('hero-cave.webp');
-    for (const tag of ['og:image', 'twitter:image']) expect(html).toContain(`"${tag}" content="https://aayush04.com.np/images/share-village.jpg"`);
-    expect(existsSync('public/images/share-village.jpg')).toBe(true);
+    for (const tag of ['og:image', 'twitter:image']) expect(html).toContain(`"${tag}" content="https://aayush04.com.np/images/share-aayush.jpg"`);
+    expect(existsSync('public/images/share-aayush.jpg')).toBe(true);
   });
 });
