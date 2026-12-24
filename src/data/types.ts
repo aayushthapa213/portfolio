@@ -76,7 +76,7 @@ export type EvidenceLabel = (typeof EVIDENCE_LABELS)[number];
 export interface Skill {
   name: string;
   evidence: EvidenceLabel;
-  /** Project slugs that prove it. */
+  /** Project slugs that prove it: each one's stack lists this name. */
   projects: string[];
   verified: true;
 }
