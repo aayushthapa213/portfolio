@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
@@ -48,10 +48,58 @@ describe('shell', () => {
     expect(screen.queryByRole('button', { name: 'Talk to me' })).toBeNull();
   });
 
-  it('keeps a labelled sound toggle in the header, off by default', () => {
+  it.each(['#projects', '#resume', '#contact', '#skills'])('%s leaves the robot, sound and quality to the world and links to the AI', (hash) => {
+    go(hash);
+    expect(screen.queryByRole('button', { name: /Talk to me|^Sound/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Quality' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ask me anything' }).getAttribute('href')).toBe('#');
+  });
+
+  it('a first tap works in the same frame the keys appear', () => {
+    go('#');
+    act(() => screen.getByRole('button', { name: 'Projects' }).click());
+    expect(document.querySelector('.iv')?.getAttribute('data-mode')).toBe('stage');
+  });
+
+  it('Close brings back the Skills topic a case study was opened from, with focus on its link', async () => {
+    const user = userEvent.setup();
+    go('#');
+    await user.click(screen.getByRole('button', { name: 'Skills' }));
+    await user.click(await screen.findByRole('button', { name: /AI and data/ }));
+    await user.click((await screen.findAllByRole('link', { name: 'Face-Recognition Attendance System' }))[0]!);
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-project-link')).toBe('face-attendance-prototype'));
+    expect(location.hash).toBe('');
+    expect(screen.getByRole('button', { name: /AI and data/ }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it.each([
+    ['#', 'Aayush Thapa | Full-stack developer building AI-powered apps'], ['#projects', 'Projects | Aayush Thapa'], ['#resume', 'Résumé | Aayush Thapa'],
+    ['#contact', 'Contact | Aayush Thapa'], ['#projects/this-portfolio', 'This portfolio | Aayush Thapa'],
+  ])('%s has its own browser title', (hash, title) => {
+    go(hash);
+    expect(document.title).toBe(title);
+  });
+
+  it('counts the live projects and links each to its site; email comes first on Contact', () => {
     go('#projects');
-    const toggle = screen.getByRole('button', { name: /^Sound/ });
-    expect(toggle.getAttribute('aria-pressed')).not.toBe('true');
+    expect(screen.getByRole('main').textContent).toContain('Five of them are live.');
+    expect(screen.getAllByRole('link', { name: /^Visit site/ })).toHaveLength(5);
+    cleanup();
+    go('#contact');
+    expect(within(screen.getByRole('main')).getAllByRole('term').map((t) => t.textContent)).toEqual(['Email', 'LinkedIn', 'GitHub', 'Résumé']);
+  });
+
+  it('says ShopIt is a personal rebuild in the list, the case study and the résumé', async () => {
+    const words = /a personal rebuild, not the official site/i;
+    go('#projects');
+    expect(screen.getByRole('main').textContent).toMatch(words);
+    cleanup();
+    go('#resume');
+    expect(screen.getByRole('main').textContent).toMatch(words);
+    cleanup();
+    go('#projects/shopit-nepal');
+    expect((await screen.findByRole('dialog')).textContent).toMatch(words);
   });
 
   it('opens a case study and closes it with Esc, returning focus to the trigger', async () => {
@@ -148,9 +196,10 @@ describe('shell', () => {
       .map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual([
       '#', // the way back to the start
-      'https://github.com/aayushthapa213',
-      'https://www.linkedin.com/in/aayushthapaa/',
       'mailto:aayushthapaa213@gmail.com',
+      'https://www.linkedin.com/in/aayushthapaa/',
+      'https://github.com/aayushthapa213',
+      '#resume',
     ]);
   });
 

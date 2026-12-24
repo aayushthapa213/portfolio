@@ -30,14 +30,6 @@
     --text-3xl--line-height: 1.2;
     --text-4xl--line-height: 1.04;
     --text-5xl--line-height: 1.04;
-    --bubble-bg: var(--iv-raise);
-    --bubble-ink: var(--iv-text);
-    --bubble-line: var(--iv-line);
-    --bubble-accent: var(--iv-text);
-    --bubble-on-accent: var(--iv-ink);
-    --bubble-soft: var(--iv-raise-hi);
-    --bubble-alert: var(--iv-second);
-    --bubble-shadow: rgb(0 0 0 / 0.5);
     font-family: var(--iv-fb);
     font-size: var(--iv-body);
     line-height: 1.5;
@@ -87,17 +79,6 @@
   .theme-graphite .link:hover {
     text-decoration-color: var(--iv-accent);
   }
-  .theme-graphite .aj-launch {
-    border-width: 1px;
-    border-radius: 12px;
-    bottom: max(1.25rem, env(safe-area-inset-bottom));
-  }
-
-  /* at the end of a page nothing is left under the floating Talk to me */
-  .theme-graphite .site-footer {
-    padding-bottom: 4rem;
-  }
-
   /* the header stands where the landing's does */
   .theme-graphite .site-header {
     border-color: color-mix(in srgb, var(--iv-line) 55%, transparent);

@@ -1,8 +1,9 @@
 import { Value } from '../../components/accessibility/Value.tsx';
 import { content } from '../../data/content.ts';
-import { findProject, isShown, repoLinks, skillsByEvidence, textOf, valueOf } from '../../data/select.ts';
+import { isShown, repoLinks, skillsByEvidence, textOf, valueOf } from '../../data/select.ts';
 import { EVIDENCE_LABELS } from '../../data/types.ts';
 import { journey } from '../interview/brain/journey.ts';
+import { ROLE } from '../interview/facts.ts';
 
 const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
 const A = ({ href, children }: { href: string; children: string }) => (
@@ -13,7 +14,8 @@ const A = ({ href, children }: { href: string; children: string }) => (
 
 /** The résumé: one page to read or to print, built from the same data as the site. */
 export function Resume() {
-  const { profile, education, projects, skills } = content;
+  const { profile, projects, skills } = content;
+  const education = content.education.filter((e) => e.id !== 'primary'); // the site tells the whole road; a résumé starts later
   const work = journey.filter((e) => e.kind === 'work').reverse();
   const visibleProjects = projects.filter((p) => isShown(p.name) || isShown(p.summary) || isShown(p.contribution) || isShown(p.stack));
   const visibleSkillGroups = EVIDENCE_LABELS.map((label) => ({ label, skills: skillsByEvidence(skills, label) })).filter(
@@ -34,6 +36,7 @@ export function Resume() {
             <Value field={profile.headline} />
           </p>
         )}
+        <p>{ROLE}</p>
         <div className="no-print mt-6 flex flex-wrap gap-4">
           {pdf && (
             <a className="btn btn-primary" href={pdf}>
@@ -108,18 +111,12 @@ export function Resume() {
 
         {visibleSkillGroups.length > 0 && <h2>Skills</h2>}
         <dl>
-          {visibleSkillGroups.map(({ label, skills: groupSkills }) => {
-            const rows = groupSkills.map((s) => {
-              const proof = s.projects.flatMap((slug) => findProject(projects, slug) ?? []).map((p) => textOf(p.name));
-              return proof.length ? `${s.name} (${proof.join(', ')})` : s.name;
-            });
-            return (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{rows.join('; ')}</dd>
-              </div>
-            );
-          })}
+          {visibleSkillGroups.map(({ label, skills: groupSkills }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{groupSkills.map((s) => s.name).join(', ')}</dd>
+            </div>
+          ))}
         </dl>
       </article>
     </div>

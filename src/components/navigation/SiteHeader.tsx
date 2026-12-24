@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { SoundSlot } from './SoundSlot.tsx';
 import { uiStore, useUi } from '../../stores/uiStore.ts';
 import { InterviewHeader } from '../../features/interview/InterviewHeader.tsx';
 import { homeHref, type Route } from '../../utils/nav.ts';
@@ -62,7 +61,6 @@ export function SiteHeader({ route }: { route: Route }) {
             aayush04
           </a>
         )}
-        <SoundSlot className="order-2 lg:order-3" word={home ? 'Audio' : 'Sound'} />
         <button
           ref={button}
           type="button"

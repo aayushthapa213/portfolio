@@ -1,6 +1,8 @@
 /** Everything drawn over the world2 canvas: letterbox, title card, subtitles, the controls, lists and the info card. */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { QUALITIES } from '../components/navigation/Settings.tsx';
 import { useCaption } from '../stores/captionStore.ts';
+import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { useBubble } from '../features/bubble/bubbleStore.ts';
 import { audio } from './audio/index.ts';
 import { Icon } from './Icon.tsx';
@@ -113,7 +115,7 @@ function InfoCard() {
   );
 }
 
-type List = 'chapters' | 'go' | null;
+type List = 'chapters' | 'go' | 'quality' | null;
 
 function Controls({ rt, session, chapters, boards, wide }: { rt: Runtime; session: Session; chapters: readonly Chapter[]; boards: readonly BoardContent[]; wide: boolean }) {
   const map = useUi((s) => s.map);
@@ -121,6 +123,8 @@ function Controls({ rt, session, chapters, boards, wide }: { rt: Runtime; sessio
   const seen = useUi((s) => s.seen);
   const guiding = useUi((s) => s.guiding);
   const ready = useUi((s) => s.ready);
+  const quality = useExperience((s) => s.quality);
+  const touch = useMedia('(pointer: coarse)');
   const opener = useRef<HTMLButtonElement | null>(null);
   const close = () => {
     setList(null);
@@ -162,8 +166,35 @@ function Controls({ rt, session, chapters, boards, wide }: { rt: Runtime; sessio
             ))}
           </ul>
         )}
+        {list === 'quality' && (
+          <ul className="hud-list w2-list" id="w2-list" aria-label="Quality">
+            {QUALITIES.map((q) => (
+              <li key={q.id}>
+                <button
+                  type="button"
+                  className="hud-list-item"
+                  aria-pressed={quality === q.id}
+                  onClick={() => {
+                    close();
+                    experienceStore.getState().setQuality(q.id);
+                  }}
+                >
+                  {q.label}
+                  {quality === q.id && <span className="w2-seen">On</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {list === 'go' && <GoList rt={rt} session={session} boards={boards} onPick={close} />}
         <SoundButton />
+        {/* A phone always gets the light village, so there is nothing to choose there. */}
+        {!touch && (
+          <button type="button" className="btn hud-btn" aria-expanded={list === 'quality'} aria-controls="w2-list" onClick={toggle('quality')}>
+            <Icon name="quality" />
+            Quality
+          </button>
+        )}
         <button
           type="button"
           className="btn hud-btn"

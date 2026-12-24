@@ -36,12 +36,14 @@ describe('world2 story', () => {
   it.each([
     'Swornim Anubhav', 'TechSkills Institute', 'from June to December 2025', 'Since January 2026', 'Student Coordinator',
     'Lamjung, until grade 5', 'React, Next.js and Node', 'agentic workflows and multi-agent orchestration',
-    'personal prototype',
+    'personal rebuild, not the official site',
   ])('keeps the approved fact: %s', (fact) => {
     expect(all).toContain(fact);
   });
 
   it.each([
+    ['a title he does not use', /AI engineer/i],
+    ['a claim his code does not back', /inventory/i],
     ['a status label', /\b(completed|in progress|finished project|work in progress)\b/i],
     ['the middle dot', /·/],
     ['astronomy or night', /\b(stars?|moon|night|telescope)\b/i],

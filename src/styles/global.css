@@ -431,7 +431,6 @@
     @apply max-w-none px-4 lg:px-7;
   }
   .site-header.absolute .nav-link,
-  .site-header.absolute .sound-slot button,
   .site-header.absolute button[aria-controls='site-nav'] {
     @apply uppercase tracking-[0.12em] no-underline;
     font-size: var(--text-small);
@@ -539,10 +538,6 @@
     }
   }
 
-  .sound-slot button {
-    font-size: var(--text-small);
-    line-height: var(--text-small--line-height);
-  }
   /* Exploration mode: the world takes the whole viewport. */
   .stage {
     @apply fixed top-0 left-0 isolate z-50 overflow-hidden bg-void;
@@ -656,11 +651,46 @@
   .no-print {
     display: none !important;
   }
-  body,
+  @page {
+    margin: 14mm 15mm;
+  }
+  .wrap:has(> .cv) {
+    max-width: none;
+    padding: 0;
+  }
+  .cv {
+    max-width: none;
+    font-size: 10pt;
+    line-height: 1.35;
+  }
+  .cv h1 {
+    font-size: 22pt;
+  }
+  .cv h2 {
+    margin: 5mm 0 1.5mm;
+    font-size: 12.5pt;
+    break-after: avoid;
+  }
+  .cv h3 {
+    margin-top: 2.5mm;
+    break-after: avoid;
+  }
+  .cv section {
+    break-inside: avoid;
+  }
+  .cv :is(a, li) {
+    min-height: 0;
+  }
+  body {
+    background: #fff !important;
+  }
   .cv,
   .cv * {
-    background: #fff !important;
+    background: none !important;
     color: #000 !important;
     border-color: #999 !important;
+  }
+  .cv a {
+    text-decoration: none;
   }
 }

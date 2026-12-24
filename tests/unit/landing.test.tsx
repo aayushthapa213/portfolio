@@ -2,7 +2,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChatHost } from '../../src/features/chat/index.ts';
 import { SoundProvider } from '../../src/features/sound/index.ts';
 import { SiteHeader } from '../../src/components/navigation/SiteHeader.tsx';
 import { heroKicker, introLines } from '../../src/data/companion.ts';
@@ -49,7 +48,6 @@ function App() {
       <main>
         <Landing Live={() => null} />
       </main>
-      <ChatHost place="home" />
     </SoundProvider>
   );
 }
@@ -58,7 +56,7 @@ describe('hero landing', () => {
   it('is one screen: the name, the line, the robot\'s kicker, Explore, Talk to me, and no stacked sections', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Aayush Thapa');
-    expect(screen.getByText('Web developer building AI-powered web apps')).toBeTruthy();
+    expect(screen.getByText('Full-stack developer building AI-powered apps')).toBeTruthy();
     expect(screen.getByText('& final-semester BCA student.')).toBeTruthy();
     expect(screen.getByText(heroKicker)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Enter 3D world/ })).toBeTruthy();

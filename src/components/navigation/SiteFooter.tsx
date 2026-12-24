@@ -1,7 +1,7 @@
 import { content } from '../../data/content.ts';
 import { textOf, valueOf } from '../../data/select.ts';
 import { ExternalLink } from '../accessibility/ExternalLink.tsx';
-import { Settings } from './Settings.tsx';
+import { homeHref } from '../../utils/nav.ts';
 
 export function SiteFooter() {
   const github = valueOf(content.profile.github);
@@ -32,14 +32,11 @@ export function SiteFooter() {
                 Résumé
               </a>
             </li>
-            <li>
-              <a className="link inline-flex min-h-11 items-center" href="#chapters">
-                Explore the chapters
-              </a>
-            </li>
           </ul>
         </div>
-        <Settings />
+        <a className="link inline-flex min-h-11 items-center self-start" href={homeHref()}>
+          Ask me anything
+        </a>
       </div>
     </footer>
   );

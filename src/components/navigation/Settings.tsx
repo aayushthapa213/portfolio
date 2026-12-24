@@ -2,13 +2,13 @@ import { useId } from 'react';
 import { useSound } from '../../features/sound/index.ts';
 import { experienceStore, useExperience, type Quality } from '../../stores/experienceStore.ts';
 
-const QUALITIES: ReadonlyArray<{ id: Quality; label: string }> = [
+export const QUALITIES: ReadonlyArray<{ id: Quality; label: string }> = [
   { id: 'high', label: 'High' },
   { id: 'balanced', label: 'Balanced' },
   { id: 'lite', label: 'Lite / 2D' },
 ];
 
-/** The one mute: the same state as the header's sound toggle, shared by the footer settings and the journey menu. */
+/** The first world's mute, in its journey menu. */
 export function MuteToggle({ className = '' }: { className?: string }) {
   const { muted, setMuted } = useSound();
   return (
@@ -24,10 +24,10 @@ export function MuteToggle({ className = '' }: { className?: string }) {
   );
 }
 
-/** Quality drives the 3D scene. The sound toggle lives in the header. */
+/** Quality drives the 3D scene. Shown in the first world's menu; the village has its own list (world2/Hud.tsx). */
 export function Settings({ mute = false }: { mute?: boolean }) {
   const quality = useExperience((s) => s.quality);
-  const name = useId(); // the footer and the journey menu must not share one radio group
+  const name = useId();
   return (
     <div className="flex flex-col gap-2">
       <fieldset className="flex flex-wrap items-center gap-x-5">

@@ -40,7 +40,7 @@ describe('content validation', () => {
   });
 
   it('speaks in first person', () => {
-    expect(valueOf(content.profile.summary)).toMatch(/^Hi, I’m Aayush — .* I build .* and I use AI agents/);
+    expect(valueOf(content.profile.summary)).toMatch(/^Full-stack developer .* I build .* and I use AI agents/);
     expect(JSON.stringify(content)).not.toMatch(/Aayush( Thapa)? (is|has|built|builds|uses)\b/);
   });
 

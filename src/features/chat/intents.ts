@@ -14,7 +14,7 @@ export const LANDMARKS: Record<string, string> = {
   skills: 'This is his workshop. He builds full-stack web apps with React, Next.js and Node.',
   projects: 'This is the bazaar, where his projects are up. The Lamjung Drop and ShopIt Nepal are the two I can tell you about.',
   'project:lamjung-drop': 'That’s The Lamjung Drop, a website he built for a water company in Lamjung: a public storefront plus an admin area.',
-  'project:shopit-nepal': 'That’s ShopIt Nepal, his personal prototype of a better grocery store experience. It isn’t the official site.',
+  'project:shopit-nepal': 'That’s ShopIt Nepal, a grocery store. It’s his personal rebuild, not the official site.',
   experiments: 'This is a quieter corner for things he is still exploring. I don’t know the details yet.',
   horizon: 'This is the river ghat, down by the water. A good place to stop for a moment.',
   'river-bend': 'This is a quiet bend in the small river.',

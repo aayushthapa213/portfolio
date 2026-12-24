@@ -10,8 +10,10 @@ export interface LandingLife {
   suspended: boolean;
   /** The intro film slot: true until the film (or its skip) hands over to the idle landing. */
   intro: boolean;
+  /** Where in the Skills topic a case study was opened from: Close brings that back. */
+  back: { group: string | null; slug: string } | null;
 }
-export const landingLife = createStore<LandingLife>(() => ({ suspended: false, intro: false }));
+export const landingLife = createStore<LandingLife>(() => ({ suspended: false, intro: false, back: null }));
 export const useLandingLife = <T,>(select: (s: LandingLife) => T): T => useStore(landingLife, select);
 export const setSuspended = (suspended: boolean) => landingLife.setState({ suspended });
 /** For the film: hold the landing in `intro`, then call setIntro(false) to let the face assemble. */
