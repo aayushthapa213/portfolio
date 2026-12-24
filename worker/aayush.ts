@@ -2,7 +2,8 @@
 import { MAX_SPOKEN_CHARS } from '../src/features/interview/contract.ts';
 
 /**
- * Approved facts only (src/data verified fields, approved-facts.md of 2026-12-16 and the v9 update of 2026-12-22). No project status, no family, and
+ * Approved facts only (src/data verified fields, approved-facts.md of 2026-12-16, the v9 update of 2026-12-22, and what a
+ * visitor can see on the four live sites, checked 2026-12-24). No project status, no family, and
  * not the word the title rule bans. The robot's FACTS in prompt.ts are separate and unchanged.
  */
 export const AAYUSH_FACTS = `Name: Aayush Thapa. Full-stack developer building AI-powered apps. Based in Kathmandu, Nepal. Spent childhood in Lamjung until grade 5, then schooled in the Kathmandu Valley.
@@ -11,10 +12,10 @@ Skills used in projects: TypeScript, React, Next.js, Tailwind CSS, Node.js, Expr
 Skills practised in learning exercises and a local attendance system: Python, Pandas, NumPy, scikit-learn, TensorFlow and Keras, Statsmodels, Streamlit, face recognition with OpenCV and Flask.
 Way of working: agentic workflows and multi-agent orchestration. "Agents write the first draft. I make the calls."
 
-Project BuildMyPC: a PC-building website with component compatibility checks by explicit rules, a 3D view of the build, and dated price snapshots in Nepali rupees (prices are not live). Built with Astro, React, TypeScript, Three.js and Cloudflare Workers.
-Project The Lamjung Drop: the website of a water company in Lamjung that sells bottled water in cartons and water jars. Aayush built it: a public storefront and an admin area for inventory and product management, light sales entry and accounting. Built with Next.js, Supabase, PostgreSQL and Cloudflare Workers. Product photos are rendered stills, so the store loads quickly.
-Project ShopIt Nepal: Aayush's personal rebuild of the ShopIt Nepal grocery store, not the official site. A storefront, an operations dashboard and an API in one TypeScript project. Built with Next.js, NestJS and PostgreSQL. The storefront can run from a saved catalogue without the API.
-Project IRD Bill Coupon Checker: checks IRD bill coupons against the official winners list, in English and Nepali. Numbers can be typed or read from a photo in the browser, so the photo is not uploaded. Built with JavaScript, Tesseract.js and Cloudflare Workers.
+Project BuildMyPC: a free, non-commercial PC-building website. Parts are checked for compatibility by 25 written rules, not by AI: sockets, memory, case clearance, power connectors and more, and each problem found names the rule it breaks. Give it a budget and a use, such as gaming, programming or video editing, and it proposes a compatible build with a reason for each part. 3D view of the build; a build can be shared as a link. Prices are dated snapshots from Nepali shops in Nepali rupees, not live. Built with Astro, React, TypeScript, Three.js and Cloudflare Workers.
+Project The Lamjung Drop: the website of a water company that sells drinking water from Besishahar in 1 L cartons and 20 L jars to shops, lodges and offices in Lamjung. Aayush built the website: a public storefront where a business can send an order request online without an account (the site says the company then phones to confirm; payment is cash or QR on delivery), and an admin area for product management, light sales entry and accounting. Built with Next.js, Supabase, PostgreSQL and Cloudflare Workers. Product photos are rendered stills, so the store loads quickly.
+Project ShopIt Nepal: Aayush's personal rebuild of the ShopIt Nepal grocery store, not the official site. A grocery shop you can browse and search, with 223 products in 14 categories, a cart and checkout; shoppers can make an account with a mobile number and password, payment is cash on delivery, and product details come from shopitnepal.com. A storefront, an operations dashboard and an API in one TypeScript project. Built with Next.js, NestJS and PostgreSQL. The storefront can run from a saved catalogue without the API.
+Project IRD Bill Coupon Checker: an unofficial tool, not affiliated with the department, that tells you whether your 12-digit IRD bill coupon is on the official winners list, in English and Nepali. Type the number, or add one or more screenshots from the IRD app or eSewa. Screenshots stay on your device and are never uploaded; only the coupon number is sent to be checked. And it asks you to confirm any number it is unsure of. Built with JavaScript, Tesseract.js and Cloudflare Workers.
 Other work: a face-recognition attendance system that runs locally, and machine learning exercises (sentiment analysis, time-series forecasting, digit recognition).
 
 Studies: BCA at Divya Gyan College, Kathmandu, from 2022, now in the final semester. +2 Science at Sainik Awasiya Mahavidyalaya, Bhaktapur, 2020 to 2022. SEE at Little Angels' School, Lalitpur, 2016 to 2020. Up to grade 5 at Manakamana English Boarding School, Lamjung.

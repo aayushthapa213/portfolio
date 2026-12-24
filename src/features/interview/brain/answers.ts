@@ -61,27 +61,27 @@ export const ANSWERS: Answer[] = [
   line('hello', 'Hi, I’m an AI version of Aayush. Ask me about my projects, skills or journey.', [
     /^(hi+|hey|hello|namaste|good (morning|afternoon|evening))( there| aayush)?$/,
   ]),
-  line('about', 'I’m an AI version of Aayush. I’m a full-stack developer building AI-powered apps, based in Kathmandu.', [
+  line('about', 'I’m an AI version of Aayush: a full-stack developer in Kathmandu building AI-powered apps, in the final semester of BCA and working as Student Coordinator at TechSkills Institute.', [
     /^(who are you|what are you|whats your name|what is your name|about|about (you|me|aayush|yourself)|tell me (more )?about (yourself|you|aayush)|introduce yourself|who is aayush|what do you do)$/,
   ], { topic: 'about' }),
 
   line('buildmypc', 'BuildMyPC helps you plan a PC: it checks part compatibility, shows the build in 3D and uses dated price snapshots in Nepali rupees. It’s built with Astro, React and Three.js.', [
     about('build ?my ?pc|pc builder'),
   ], project('buildmypc')),
-  line('lamjung-drop', 'The Lamjung Drop is a website I built for a water company in Lamjung: a public storefront plus an admin area for stock and sales. It runs on Next.js, Supabase and Cloudflare Workers.', [
+  line('lamjung-drop', 'The Lamjung Drop is a website I built for a water company in Lamjung: a public storefront plus an admin area for sales and accounts. It runs on Next.js, Supabase and Cloudflare Workers.', [
     about('(the )?lamjung drop|water (company|website|site)'),
   ], project('lamjung-drop')),
   line('shopit-nepal', 'ShopIt Nepal is my personal rebuild of the grocery store, not the official site. It has a storefront, a dashboard and an API, built with Next.js, NestJS and PostgreSQL.', [
     about('shop ?it( nepal)?|grocery (store|site|website)'),
   ], project('shopit-nepal')),
-  line('ird-coupon-checker', 'The IRD Bill Coupon Checker checks bill coupons against the official winners list, in English or Nepali. It can read the number from a photo, right in your browser.', [
+  line('ird-coupon-checker', 'The IRD Bill Coupon Checker checks bill coupons against the official winners list, in English or Nepali. It can read the number from a screenshot, right on your device.', [
     about('ird( bill)?( coupon)?( checker)?|(bill )?coupon checker'),
   ], project('ird-coupon-checker')),
   line('other-projects', 'I’ve also made a face-recognition attendance system that runs locally, and some machine learning exercises. Both are on the projects page.', [
     /\b(face (recognition|attendance)|attendance (system|app)|other projects|more projects|anything else you(ve)? (built|made))\b/,
   ], { topic: 'projects' }),
   line('projects', 'Here are four: BuildMyPC, The Lamjung Drop, ShopIt Nepal and the IRD Bill Coupon Checker. Pick any one.', [
-    /^(projects?|(show( me)?|see|view|open) (all )?(your |the |some )?(projects?|work|portfolio)|(your|my) (projects?|work|portfolio)|what (have|did) you (built|build|made|make)|what (are )?your (best )?projects|tell me about your (projects|work))$/,
+    /^(projects?|(show( me)?|see|view|open) (all )?(your |the |some )?(projects?|work|portfolio)|(your|my) (projects?|work|portfolio)|what (projects? )?(have|did) you (built|build|made|make)|what (are )?your (best )?projects|tell me about your (projects|work))$/,
   ], { topic: 'projects' }),
 
   line('ai-work', 'I build apps with AI in the loop, and I’ve practised machine learning with scikit-learn and TensorFlow: sentiment analysis, forecasting and digit recognition.', [
@@ -89,6 +89,7 @@ export const ANSWERS: Answer[] = [
   ], { topic: 'skills' }),
   line('agents', 'Agents write the first draft. I make the calls. I work with agentic workflows and multi-agent orchestration.', [
     /\b((ai|coding) (agents?|tools?|assistants?)|agentic|multi ?agent|how do you (work|code)|your (workflow|process|approach)|do you use (ai|claude|chatgpt|copilot))\b/,
+    /\b(write|wrote|written|code[ds]?|coding)\b.*\b(ai|chatgpt|claude|copilot)\b/,
   ], { topic: 'skills' }),
   line('frontend', 'On the front end I build with TypeScript, React, Next.js and Tailwind CSS, and I’ve used Three.js for 3D.', [
     /^(do you (know|use) (react|next ?js|typescript|tailwind)|(your )?front ?end( skills| stack| experience)?|what front ?end .*\byou(r)?\b.*)$/,
@@ -98,6 +99,7 @@ export const ANSWERS: Answer[] = [
   ], { topic: 'skills' }),
   line('skills', 'Mostly TypeScript, React, Next.js and Node, with PostgreSQL or MongoDB, deployed on Cloudflare or Vercel. Each skill here links to a project that shows it.', [
     /^(skills?|(show( me)? )?(your |the )?(skills?|tech( stack)?|stack)|what(s| is| are)?( your)? (skills|tech stack|stack)|what (technologies|tech|languages|tools|stack) (do|can) you (use|know|work with)|what can you do|what are you good at)$/,
+    /^(which|what) (tech )?(stack|skills?|technology|technologies|languages?) are you (the )?(strongest|best) (in|at|with)$/,
   ], { topic: 'skills' }),
 
   line('studying', 'Yes, I’m in the final semester of BCA at Divya Gyan College in Kathmandu.', [
@@ -132,14 +134,18 @@ export const ANSWERS: Answer[] = [
   line('contact', 'Email is the best way to reach me. You’ll also find my LinkedIn and GitHub right here.', [
     /^(contact|(how (can|do) (i|we) )?(contact|reach|message|email)( you| him| aayush)?|(your )?(email|e mail|linkedin|contact)( address| id| details| info)?|what is your (email|linkedin)( address)?|whats your (email|linkedin)|get in touch|lets (talk|connect))$/,
   ], { topic: 'contact' }),
+  line('start-date', 'Yes, I’m open to AI engineering and development roles. I’m in a full-time staff job now, so email me about a start date.', [
+    /\b(when|how soon) (can|could) you (start|join)\b|\b(can|could) you (start|join) (right away|immediately|now|soon|today)\b/,
+  ], { topic: 'contact' }),
   line('open-to-work', 'Yes, I’m open to AI engineering and development roles. Email is the best way to reach me.', [
     /^((are you )?(currently |still )?(looking for|seeking|open to) (a |any )?(new )?(work|jobs?|roles?|opportunit(y|ies)|offers?)( right now| at the moment)?|are you (currently )?(available|hireable)( for (work|hire))?|are you available to hire|can (i|we) hire you|are you open to being hired|do you (want|need) (a )?(job|work))$/,
   ], { topic: 'contact' }),
   line('role-wanted', 'I want to work in AI engineering or development, building AI-powered apps. If that fits your team, email me.', [
     /^((what|which) (kind of |type of |sort of )?(role|job|work|position)s? (do you want|are you (looking for|after|interested in|seeking|open to))|what do you want to (do|work (on|as))|(your )?(dream|ideal|preferred) (job|role))( next)?$/,
   ], { topic: 'contact' }),
-  // Missing facts: freelance, notice and rates, contribution per project, lessons learned.
+  // Missing facts: freelance, notice and rates, contribution per project, lessons learned, any part in a company.
   line('unknown', 'I don’t have that yet, but you can email me.', [
+    /\b(co ?)?founder\b|\b(do|did) you (own|found|start|run) (the )?(lamjung|water)\b|\b(are you|is aayush) the (owner|ceo|boss)\b/,
     /\b(hire|hiring|available|availability|open to|looking for (a )?(job|work)|freelance|internship|notice period|rate)\b/,
     /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|did you (build|make) (it|this|that) (alone|yourself)|lessons?|what did you learn|certificates?|certifications?)\b/,
   ], { topic: 'contact' }),

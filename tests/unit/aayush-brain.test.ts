@@ -7,7 +7,7 @@ import { MAX_SPOKEN_CHARS, VOICE_QUESTIONS, type AskEvent } from '../../src/feat
 import { AAYUSH_FACTS, aayushMessages, sentenceGate, UNKNOWN_LINE } from '../../worker/aayush.ts';
 import { handler as worker, type Env } from '../../worker/brain.ts';
 import { quota as pageQuota } from '../../src/features/interview/client.ts';
-import { deltas, newMeter, STREAM_IDLE_MS } from '../../worker/stream.ts';
+import { deltas, newMeter, STREAM_IDLE_MS, STREAM_MAX_MS } from '../../worker/stream.ts';
 import {
   Budget,
   CHAT_CAP,
@@ -89,6 +89,7 @@ describe('the answer list', () => {
     ['hello', 'hello'],
     ['Show me your projects', 'projects'],
     ['what have you built?', 'projects'],
+    ['What projects have you built?', 'projects'],
     ['Tell me about BuildMyPC', 'buildmypc'],
     ['lamjung drop', 'lamjung-drop'],
     ['can you show me ShopIt Nepal?', 'shopit-nepal'],
@@ -114,6 +115,12 @@ describe('the answer list', () => {
     ['github', 'github'],
     ['how can I contact you?', 'contact'],
     ['are you available for freelance work?', 'unknown'],
+    ['Are you the founder of The Lamjung Drop?', 'unknown'],
+    ['do you own the Lamjung Drop', 'unknown'],
+    ['Did you write all this code yourself, or did AI write it?', 'agents'],
+    ['Which tech stack are you strongest in?', 'skills'],
+    ['Are you looking for a job, and can you start right away?', 'start-date'],
+    ['when can you join?', 'start-date'],
     ['what is your notice period', 'unknown'],
     ['Are you looking for work?', 'open-to-work'],
     ['are you open to new opportunities', 'open-to-work'],
@@ -546,6 +553,31 @@ describe('a silent model stream', () => {
       expect(failed).toBeInstanceOf(Error);
       expect(cancelled).toHaveBeenCalled();
       expect(meter.ended).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it(`is ended ${STREAM_MAX_MS / 1000} seconds after it starts, even while it keeps sending`, async () => {
+    vi.useFakeTimers();
+    try {
+      const cancelled = vi.fn();
+      const trickle = new ReadableStream<Uint8Array>({
+        async pull(c) {
+          await new Promise((r) => setTimeout(r, STREAM_IDLE_MS - 1000));
+          c.enqueue(new TextEncoder().encode(line({ response: 'and ' })));
+        },
+        cancel: () => cancelled(),
+      });
+      let failed: unknown;
+      void (async () => {
+        for await (const _ of deltas(trickle)) void _;
+      })().catch((e) => (failed = e));
+      await vi.advanceTimersByTimeAsync(STREAM_MAX_MS - 1);
+      expect(failed).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(failed).toBeInstanceOf(Error);
+      expect(cancelled).toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
