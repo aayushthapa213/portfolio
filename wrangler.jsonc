@@ -1,5 +1,6 @@
 {
-  // Asset-only Worker (no script). Not deployed from this repo yet; no routes on purpose.
+  // DO NOT DEPLOY: static files only, under the live worker's name. It would remove the site's AI (no /api).
+  // `npm run deploy:prod` uses wrangler.brain.jsonc.
   "name": "finding-aayush",
   "compatibility_date": "2026-12-08",
   "workers_dev": true,

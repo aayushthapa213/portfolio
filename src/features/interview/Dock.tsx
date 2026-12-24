@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Muta
 import { PRIVACY, TOPICS } from './facts.ts';
 import { Icon } from './Icons.tsx';
 import type { Session, SessionState } from './session.ts';
+import { safeStorage } from './storage.ts';
 import { TalkDots } from './TalkDots.tsx';
 
 interface Props {
@@ -22,7 +23,7 @@ function talkFace({ phase, on }: SessionState): { icon: 'mic' | 'stop' | 'wait';
 export function Dock({ session, state, light }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
-  const [used, setUsed] = useState(() => sessionStorage.getItem('iv:used') === '1');
+  const [used, setUsed] = useState(() => safeStorage.getItem('iv:used') === '1');
   const face = talkFace(state);
 
   // A notice that points at the text field focuses it.
@@ -32,7 +33,7 @@ export function Dock({ session, state, light }: Props) {
 
   const talk = () => {
     if (!used) {
-      sessionStorage.setItem('iv:used', '1');
+      safeStorage.setItem('iv:used', '1');
       setUsed(true);
     }
     session?.toggleMic();
@@ -95,7 +96,7 @@ export function Dock({ session, state, light }: Props) {
           </button>
         </form>
       </div>
-      {!used && !state.on && !state.stage && <p className="iv-privacy">{PRIVACY}</p>}
+      {!used && !state.on && <p className="iv-privacy">{PRIVACY}</p>}
       <TopicKeys session={session} topic={state.topic} />
     </footer>
   );

@@ -125,7 +125,8 @@ export function Interview() {
   return (
     <div ref={root} className="iv" data-phase={state.phase} data-mode={staged ? 'stage' : 'idle'} data-on={state.on || undefined} data-intro={intro || undefined} data-suspended={suspended || undefined}>
       <Atmosphere active={!suspended} grain={engine.grain} />
-      <canvas ref={engine.canvas} className="iv-face" aria-hidden="true" />
+      {/* A new canvas each time the landing resumes: destroy() gives the GPU context back, and a canvas never gets a second one. */}
+      <canvas key={suspended ? 'covered' : 'live'} ref={engine.canvas} className="iv-face" aria-hidden="true" />
       <div ref={engine.box} className="iv-facebox" role="img" aria-label="Portrait of Aayush drawn with small dots" />
 
       <section className="iv-talk" aria-label="Conversation">

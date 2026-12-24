@@ -6,6 +6,7 @@
  */
 import { VOICE_QUESTIONS, type AskEvent, type AskRequest, type Quota, type Show } from './contract.ts';
 import { contactInfo, topicLine } from './facts.ts';
+import { safeStorage } from './storage.ts';
 
 export interface OfflineAnswer {
   text: string;
@@ -48,9 +49,9 @@ export const OFFLINE_NOTE = 'I cannot reach my brain right now, so I am answerin
 /** A stand-in for the Durable Object: counts this visit's voice questions in sessionStorage. */
 function mockQuota(visit: string, take: boolean): Quota {
   const key = `iv:mock-left:${visit}`;
-  let left = Number(sessionStorage.getItem(key) ?? VOICE_QUESTIONS);
+  let left = Number(safeStorage.getItem(key) ?? VOICE_QUESTIONS);
   if (take && left > 0) left -= 1;
-  sessionStorage.setItem(key, String(left));
+  safeStorage.setItem(key, String(left));
   return { spokenLeft: left, voice: false };
 }
 export const mockQuotaFor = (visit: string): Quota => mockQuota(visit, false);

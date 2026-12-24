@@ -1,6 +1,5 @@
 {
-  // Site + the robot's brain, for local dev and the v7 PREVIEW worker only.
-  // wrangler.jsonc (the live worker's name) is deliberately untouched and stays static.
+  // Site + AI (/api), for local dev, the preview worker and, with --name finding-aayush, the live site.
   //   local:  npm run build && npx wrangler dev -c wrangler.brain.jsonc
   "name": "aayush04-preview",
   "main": "worker/index.ts",

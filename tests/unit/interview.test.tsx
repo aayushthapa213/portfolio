@@ -9,6 +9,8 @@ import { Interview } from '../../src/features/interview/Interview.tsx';
 import { contactInfo, milestones, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest } from '../../src/features/interview/facts.ts';
 import { setSuspended } from '../../src/features/interview/lifecycle.ts';
 import { ALL, createSession, type Deps } from '../../src/features/interview/session.ts';
+import { createListener } from '../../src/features/interview/listener.ts';
+import { safeStorage } from '../../src/features/interview/storage.ts';
 import { answerOffline, mockAsk } from '../../src/features/interview/offline.ts';
 
 afterEach(() => {
@@ -220,5 +222,53 @@ describe('skills, less at once', () => {
     expect(within(list).getAllByRole('button', { expanded: true })).toHaveLength(1);
     expect(list.querySelectorAll('[data-open] li')).toHaveLength(groups[1]!.skills.length);
     expect(list.querySelectorAll('.iv-top')).toHaveLength(0);
+  });
+});
+
+describe('second review: faults a visitor could hit', () => {
+  it('Stop, then Talk again, while the permission prompt is open leaves only the newer microphone on', async () => {
+    const grants: ((s: MediaStream) => void)[] = [];
+    vi.stubGlobal('webkitSpeechRecognition', class { start() {} abort() {} });
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => new Promise((r) => grants.push(r)) } });
+    const mic = () => {
+      const stop = vi.fn();
+      return { stop, stream: { getTracks: () => [{ stop }] } as unknown as MediaStream };
+    };
+    const h = () => ({ onStart: vi.fn(), onInterim: vi.fn(), onEnd: vi.fn(), onProblem: vi.fn() });
+    const [a, b, first, second] = [mic(), mic(), h(), h()];
+    const l = createListener();
+    l.start(first);
+    l.stop();
+    l.start(second);
+    grants[0]!(a.stream);
+    grants[1]!(b.stream);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(a.stop).toHaveBeenCalled();
+    expect(first.onStart).not.toHaveBeenCalled();
+    expect(second.onStart).toHaveBeenCalledTimes(1);
+    expect(b.stop).not.toHaveBeenCalled();
+    l.stop();
+    expect(b.stop).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps working in memory when site storage is blocked', () => {
+    const denied = () => {
+      throw new DOMException('denied', 'SecurityError');
+    };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denied);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(denied);
+    safeStorage.setItem('iv:probe', '1');
+    expect(safeStorage.getItem('iv:probe')).toBe('1');
+    render(<Interview />);
+    expect(screen.getByRole('button', { name: 'Talk to Aayush' })).toBeTruthy();
+  });
+
+  it('gives the face a new canvas after the world covered the page', () => {
+    const { container } = render(<Interview />);
+    const before = container.querySelector('.iv-face');
+    act(() => setSuspended(true));
+    act(() => setSuspended(false));
+    expect(container.querySelector('.iv-face')).not.toBe(before);
   });
 });

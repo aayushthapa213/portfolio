@@ -14,7 +14,7 @@ export const TITLE = 'Full-stack developer building AI-powered apps';
 export const ROLE = 'Open to AI engineering and development roles';
 export const LABEL = 'AI version of Aayush';
 export const GREETING = "Hi, I'm Aayush. Ask me anything.";
-export const PRIVACY = "This is an AI. Your browser's speech service hears the mic. Don't share private details.";
+export const PRIVACY = "This is an AI. Your browser's speech service hears the mic, and Cloudflare AI answers. Don't share private details.";
 
 /** The four projects the stage shows, in this order. */
 export const STAGE_SLUGS: readonly ProjectSlug[] = ['buildmypc', 'lamjung-drop', 'shopit-nepal', 'ird-coupon-checker'];

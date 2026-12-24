@@ -12,6 +12,7 @@ import { milestones, skillGroups, STAGE_SLUGS, stageProjects, topicLine } from '
 import { canListen as canListenNow, createListener, type Listener } from './listener.ts';
 import { createSpeaker, type Speaker } from './speaker.ts';
 import { pace } from './speech.ts';
+import { safeStorage } from './storage.ts';
 import { fallbackQuota } from './client.ts';
 
 export type Phase = 'idle' | 'asking' | 'listening' | 'thinking' | 'speaking';
@@ -62,7 +63,7 @@ export const defaultDeps = (): Deps => ({
   speaker: createSpeaker(),
   canListen: canListenNow,
   reduced: reducedMotion(),
-  storage: sessionStorage,
+  storage: safeStorage,
 });
 
 /** Every entry of a stage lit. */
@@ -70,6 +71,10 @@ export const ALL = 99;
 const WORDS_PER_SECOND = 4.3;
 /** A spoken answer waits for his voice this long after its text is ready; then the words come without it. */
 const VOICE_WAIT_MS = 2500;
+/** An answer that has not finished arriving by then is given up, with the error notice. */
+export const ANSWER_LIMIT_MS = 20_000;
+/** The server refuses longer questions; speech can run past it. */
+const MAX_QUESTION = 300;
 const HISTORY_KEY = 'iv:history';
 const VISIT_KEY = 'iv:visit';
 type Turn = AskRequest['history'][number];
@@ -272,7 +277,7 @@ export function createSession(deps: Deps) {
   }
 
   async function send(text: string, via: 'voice' | 'text') {
-    const message = text.trim();
+    const message = text.trim().slice(0, MAX_QUESTION).trim();
     if (!message) return;
     interrupt();
     const my = turn;
@@ -293,6 +298,7 @@ export function createSession(deps: Deps) {
     const req: AskRequest = { persona: 'aayush', message, history: history.slice(-8), visit, via: viaEff };
     remember({ role: 'user', content: message });
     let offline: boolean;
+    const limit = window.setTimeout(() => ac.abort(), ANSWER_LIMIT_MS);
     try {
       const result = await deps.ask(
         req,
@@ -310,8 +316,10 @@ export function createSession(deps: Deps) {
     } catch {
       if (my !== turn) return;
       window.clearInterval(revealTimer);
-      set({ phase: 'idle', notice: 'error', focusField: get().focusField + 1 });
+      set({ phase: 'idle', on: false, notice: 'error', focusField: get().focusField + 1 });
       return;
+    } finally {
+      window.clearTimeout(limit);
     }
     if (my !== turn) return;
     const d = done as Extract<AskEvent, { t: 'done' }> | null;
@@ -390,6 +398,7 @@ export function createSession(deps: Deps) {
     stop,
     destroy() {
       end();
+      deps.speaker.destroy();
       dead = true;
     },
     /** The talk button: starts listening; stops listening; stops him; in a voice session, cuts in and listens again. */

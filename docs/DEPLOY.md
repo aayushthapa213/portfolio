@@ -4,7 +4,7 @@ The production hostname remains on the existing `aayush-portfolio` Worker until 
 
 ## Deploy and verify the new Worker
 
-1. From the release branch, run `npm run deploy:prod`. This builds `dist/` and deploys the asset-only Worker named `finding-aayush`.
+1. From the release branch, run `npm run deploy:prod`. This builds `dist/` and deploys the site with its AI (`wrangler.brain.jsonc`) to the live Worker `finding-aayush`. The first deploy with the `Budget` migration needs the two-step cut-over in the v9 landing review, because Cloudflare cannot roll back across that migration.
 2. Open `https://finding-aayush.<account-subdomain>.workers.dev/` and verify the landing page, navigation, projects, 3D journey, the Aayush Jr. guide robot, contact links, and security headers before changing any production routes.
 3. Check the Worker response and Cloudflare request ID:
 
@@ -37,11 +37,11 @@ The old/new Worker route handoff has the same short gap in reverse; a route must
 2. Reattach both hosts to `aayush-portfolio`.
 3. After each route change, run the two `curl -sI` checks above and confirm the expected response, a fresh `cf-ray`, DNS resolution, and cache behavior.
 
-The new site is static and has no backend: the old Worker's secrets are **not needed**, and its bindings are **not needed**. Do not copy old secret values or bindings to `finding-aayush`.
+The new site needs only the bindings in `wrangler.brain.jsonc`: the old Worker's secrets are **not needed**, and its bindings are **not needed**. Do not copy old secret values or bindings to `finding-aayush`.
 
 ## v7 preview with the robot's brain
 
-The chat and the robot's voice need a Worker script and a Workers AI binding. That config is `wrangler.brain.jsonc` (worker name `aayush04-preview`). `wrangler.jsonc` is unchanged and still describes the static live worker: do not deploy it for the preview.
+The chat and the robot's voice need a Worker script and a Workers AI binding. That config is `wrangler.brain.jsonc` (worker name `aayush04-preview`). Never deploy `wrangler.jsonc`: it is static only and would remove the AI.
 
 - **Local:** `npm run build`, then `npx wrangler dev -c wrangler.brain.jsonc` and open `http://127.0.0.1:8787`. The AI binding calls Cloudflare even locally, so it needs a logged-in wrangler and spends the account's free neurons.
 - **Preview deploy (first mate only):** `npm run build`, then deploy with `-c wrangler.brain.jsonc`.

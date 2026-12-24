@@ -51,7 +51,8 @@ export function createListener(): Listener {
   let analyser: AnalyserNode | null = null;
   let samples: Uint8Array<ArrayBuffer> | null = null;
   let timer = 0;
-  let live = false;
+  /** Each start() has its own number. After a stop or a newer start, an older attempt must let go of whatever it still gets. */
+  let attempt = 0;
   let level = 0;
 
   const read = () => {
@@ -63,7 +64,7 @@ export function createListener(): Listener {
   };
 
   const release = () => {
-    live = false;
+    attempt++;
     window.clearInterval(timer);
     if (rec) {
       rec.onend = rec.onerror = rec.onresult = null;
@@ -86,7 +87,9 @@ export function createListener(): Listener {
     start(h) {
       const C = ctor();
       if (!C) return h.onProblem('unsupported');
-      live = true;
+      release();
+      const mine = attempt;
+      const live = () => mine === attempt;
       let text = '';
       let ended = false;
       let restarts = 0;
@@ -101,8 +104,9 @@ export function createListener(): Listener {
       const begin = async () => {
         // The meter first: it is what asks for permission, so a refusal is known before recognition starts.
         try {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          if (!live) return stream.getTracks().forEach((t) => t.stop());
+          const got = await navigator.mediaDevices.getUserMedia({ audio: true });
+          if (!live()) return got.getTracks().forEach((t) => t.stop());
+          stream = got;
           actx = new AudioContext();
           const src = actx.createMediaStreamSource(stream);
           analyser = actx.createAnalyser();
@@ -110,7 +114,7 @@ export function createListener(): Listener {
           samples = new Uint8Array(new ArrayBuffer(analyser.fftSize));
           src.connect(analyser);
         } catch (e) {
-          if (!live) return;
+          if (!live()) return;
           const name = (e as DOMException).name;
           if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'NotFoundError') {
             release();
@@ -118,9 +122,9 @@ export function createListener(): Listener {
           }
           analyser = null; // no meter: recognition alone still works
         }
-        if (!live) return;
+        if (!live()) return;
         const run = () => {
-          if (!live) return;
+          if (!live()) return;
           const r = new C();
           rec = r;
           r.lang = 'en-IN';
@@ -141,7 +145,7 @@ export function createListener(): Listener {
             }
           };
           r.onend = () => {
-            if (ended || !live) return;
+            if (ended || !live()) return;
             if (text.trim()) return finish();
             if (restarts++ < 6 && performance.now() - t0 < GIVE_UP_MS) run();
             else finish();

@@ -212,7 +212,6 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     running: () => raf !== 0,
     destroy() {
       dead = true;
-      palette.disconnect();
       cancelAnimationFrame(raf);
       raf = 0;
       removeEventListener('resize', onResize);
@@ -232,7 +231,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   /** The rectangle the head is drawn in: it glides to the box, so a change of layout never makes him jump. */
   const at = { left: 0, top: 0, width: 0, height: 0 };
 
-  // The two light colours and the one behind his dots belong to the page's palette (--iv-key, --iv-rim, --iv-under); read again whenever the palette is switched.
+  // The two light colours and the one behind his dots belong to the page's palette (--iv-key, --iv-rim, --iv-under).
   const light = { key: [1, 0.85, 0.66], rim: [0.18, 0.71, 0.65], under: [0.078, 0.051, 0.039] };
   const readLight = () => {
     const css = getComputedStyle(canvas);
@@ -240,8 +239,6 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     light.rim = rgb(css.getPropertyValue('--iv-rim')) ?? [0.18, 0.71, 0.65];
     light.under = rgb(css.getPropertyValue('--iv-under')) ?? [0.078, 0.051, 0.039];
   };
-  const palette = new MutationObserver(readLight);
-  palette.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-palette'] });
   readLight();
 
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
@@ -265,6 +262,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   };
   const onLost = (e: Event) => {
     e.preventDefault();
+    canvas.style.visibility = 'hidden'; // a lost context paints white: show the wall instead
     cancelAnimationFrame(raf);
     raf = 0;
   };
