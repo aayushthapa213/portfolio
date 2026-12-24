@@ -62,7 +62,7 @@ export async function ask(req: AskRequest, onEvent: (e: AskEvent) => void, signa
 /** null when the server cannot say (no worker, no Durable Object): the page then works as if voice is unavailable. */
 export async function quota(visit: string, signal?: AbortSignal): Promise<Quota | null> {
   try {
-    const res = await fetch(`/api/quota?visit=${encodeURIComponent(visit)}`, { signal });
+    const res = await fetch('/api/quota', { headers: { 'x-visit': visit }, signal });
     if (!res.ok || !res.headers.get('content-type')?.includes('json')) return null;
     const q = (await res.json()) as Partial<Quota>;
     return typeof q.spokenLeft === 'number' && typeof q.voice === 'boolean' ? { spokenLeft: q.spokenLeft, voice: q.voice } : null;

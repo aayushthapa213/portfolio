@@ -44,15 +44,15 @@ async function brain(ai = {}) {
       },
     },
   };
-  const fetchPath = (path, body, ip = '203.0.113.5') =>
-    handler.fetch(new Request(`https://site.test${path}`, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { 'cf-connecting-ip': ip } }), env);
+  const fetchPath = (path, body, ip = '203.0.113.5', headers = {}) =>
+    handler.fetch(new Request(`https://site.test${path}`, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { 'cf-connecting-ip': ip, ...headers } }), env);
   const ask = async (message, { visit = 'e2e-visit-1', via = 'text', ip } = {}) => {
     const res = await fetchPath('/api/chat', { persona: 'aayush', message, history: [], visit, via }, ip);
     const events = (await res.text()).split('\n\n').filter(Boolean).map((l) => JSON.parse(l.slice(6)));
     return { done: events.at(-1), text: events.map((e) => e.v ?? '').join(''), show: events.find((e) => e.t === 'show')?.show, visit };
   };
   const speak = (reply) => fetchPath('/api/tts', { text: reply.text, visit: reply.visit, say: reply.done.say });
-  const quota = async (visit = 'e2e-visit-1') => (await fetchPath(`/api/quota?visit=${visit}`)).json();
+  const quota = async (visit = 'e2e-visit-1') => (await fetchPath('/api/quota', undefined, undefined, { 'x-visit': visit })).json();
   return { ask, speak, quota, post: fetchPath, calls };
 }
 

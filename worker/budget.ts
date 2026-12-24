@@ -93,10 +93,17 @@ export class Ledger {
     return !this.get('spent') && this.get('speech') < SPEECH_CAP;
   }
 
-  async quota(visit: string): Promise<Quota> {
+  /** Voice questions still open to this visit: its own five, or fewer when its address is near the day's limit. */
+  private spokenLeft(visitKey: string, ipKey: string | null): number {
+    const mine = VOICE_QUESTIONS - this.get(visitKey);
+    return Math.max(0, ipKey ? Math.min(mine, IP_VOICE_QUESTIONS - this.get(ipKey)) : mine);
+  }
+
+  async quota(visit: string, ip?: string): Promise<Quota> {
     this.roll();
-    const k = await this.key('visit', visit);
-    return { spokenLeft: Math.max(0, VOICE_QUESTIONS - this.get(`voice:${k}`)), voice: this.voiceOpen() };
+    const v = `voice:${await this.key('visit', visit)}`;
+    const i = ip ? `voice:${await this.key('ip', ip)}` : null;
+    return { spokenLeft: this.spokenLeft(v, i), voice: this.voiceOpen() };
   }
 
   /** One of the visit's voice questions. Not taken when nothing could be spoken anyway. */
@@ -109,15 +116,14 @@ export class Ledger {
       this.add(v, 1);
       this.add(i, 1);
     }
-    const spokenLeft = this.get(i) >= IP_VOICE_QUESTIONS ? 0 : Math.max(0, VOICE_QUESTIONS - this.get(v));
-    return { ok, quota: { spokenLeft, voice: this.voiceOpen() } };
+    return { ok, quota: { spokenLeft: this.spokenLeft(v, i), voice: this.voiceOpen() } };
   }
 
   async refundVoice({ visit, ip }: Required<Who>): Promise<Quota> {
     this.roll();
     this.add(`voice:${await this.key('visit', visit)}`, -1);
     this.add(`voice:${await this.key('ip', ip)}`, -1);
-    return this.quota(visit);
+    return this.quota(visit, ip);
   }
 
   /** Permission to speak exactly this text, once, soon. */
@@ -150,6 +156,16 @@ export class Ledger {
     this.roll();
     this.add('chat', -neurons);
     this.add(`chat:${await this.key('ip', ip)}`, -1);
+  }
+
+  /**
+   * Replaces a finished reply's reservation with what it really used. A reply that began before 00:00 UTC has nothing
+   * left to give back: its reservation went with that day.
+   */
+  async settleChat(reserved: number, used: number, takenAt: number): Promise<void> {
+    this.roll();
+    const sameDay = Math.floor(takenAt / 86_400_000) === Math.floor(this.now() / 86_400_000);
+    if (sameDay || used > reserved) this.add('chat', used - reserved);
   }
 
   /** The AI Aayush needs a signed permission. The robot does not, and has its own smaller share. */
@@ -188,7 +204,7 @@ export class Ledger {
   }
 }
 
-const OPS = ['quota', 'takeVoice', 'refundVoice', 'sign', 'takeChat', 'refundChat', 'takeSpeech', 'refundSpeech', 'exhausted'] as const;
+const OPS = ['quota', 'takeVoice', 'refundVoice', 'sign', 'takeChat', 'refundChat', 'settleChat', 'takeSpeech', 'refundSpeech', 'exhausted'] as const;
 type Op = (typeof OPS)[number];
 export type BudgetClient = { [K in Op]: (...args: Parameters<Ledger[K]>) => Promise<Awaited<ReturnType<Ledger[K]>>> };
 
