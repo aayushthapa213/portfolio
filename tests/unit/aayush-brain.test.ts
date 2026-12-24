@@ -7,7 +7,7 @@ import { MAX_SPOKEN_CHARS, VOICE_QUESTIONS, type AskEvent } from '../../src/feat
 import { AAYUSH_FACTS, aayushMessages, sentenceGate, UNKNOWN_LINE } from '../../worker/aayush.ts';
 import { handler as worker, type Env } from '../../worker/brain.ts';
 import { quota as pageQuota } from '../../src/features/interview/client.ts';
-import { deltas, newMeter, STREAM_IDLE_MS } from '../../worker/stream.ts';
+import { deltas, newMeter, STREAM_IDLE_MS, STREAM_MAX_MS } from '../../worker/stream.ts';
 import {
   Budget,
   CHAT_CAP,
@@ -546,6 +546,31 @@ describe('a silent model stream', () => {
       expect(failed).toBeInstanceOf(Error);
       expect(cancelled).toHaveBeenCalled();
       expect(meter.ended).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it(`is ended ${STREAM_MAX_MS / 1000} seconds after it starts, even while it keeps sending`, async () => {
+    vi.useFakeTimers();
+    try {
+      const cancelled = vi.fn();
+      const trickle = new ReadableStream<Uint8Array>({
+        async pull(c) {
+          await new Promise((r) => setTimeout(r, STREAM_IDLE_MS - 1000));
+          c.enqueue(new TextEncoder().encode(line({ response: 'and ' })));
+        },
+        cancel: () => cancelled(),
+      });
+      let failed: unknown;
+      void (async () => {
+        for await (const _ of deltas(trickle)) void _;
+      })().catch((e) => (failed = e));
+      await vi.advanceTimersByTimeAsync(STREAM_MAX_MS - 1);
+      expect(failed).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(failed).toBeInstanceOf(Error);
+      expect(cancelled).toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

@@ -76,6 +76,8 @@ export function sse<E>(run: (send: (e: E) => void) => Promise<void>): Response {
 
 /** A model stream that sends nothing for this long is ended. */
 export const STREAM_IDLE_MS = 8_000;
+/** And any stream is ended this long after it starts, however steadily it trickles. The page has given up by then. */
+export const STREAM_MAX_MS = 20_000;
 
 /** What one model stream showed it used. `ended` is true only for a stream that reached its own end marker. */
 export interface Meter {
@@ -110,8 +112,9 @@ export async function* deltas(stream: ReadableStream<Uint8Array>, meter: Meter =
   const reader = stream.getReader();
   const dec = new TextDecoder();
   let buf = '';
+  const end = Date.now() + STREAM_MAX_MS;
   for (;;) {
-    const { done, value } = await readWithin(reader, STREAM_IDLE_MS);
+    const { done, value } = await readWithin(reader, Math.max(0, Math.min(STREAM_IDLE_MS, end - Date.now())));
     buf += done ? dec.decode() + '\n' : dec.decode(value, { stream: true });
     let nl: number;
     while ((nl = buf.indexOf('\n')) >= 0) {
