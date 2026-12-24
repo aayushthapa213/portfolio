@@ -2,6 +2,7 @@
 // each from the robot and, at step b, the AI Aayush: about 10 neurons).
 //   node scripts/release/check.mjs a https://<host> [--ai]     today's site with the Budget class added
 //   node scripts/release/check.mjs b https://<host> [--ai]     the landing
+/* global fetch, URL */
 const [step, base, flag] = process.argv.slice(2);
 if (!['a', 'b'].includes(step) || !base) {
   console.error('usage: node scripts/release/check.mjs a|b <base url> [--ai]');
