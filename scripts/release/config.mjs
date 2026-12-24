@@ -1,8 +1,14 @@
 // Run before a rehearsal or a launch. Reads wrangler.brain.jsonc of the checkouts to be released, stops on anything
 // that would make the two steps unsafe, and writes the rehearsal's own config beside each. No network.
+// It prints both commits, and stops on a changed tracked file, on a step a other than the reviewed commit, and on a
+// dist/ built before the commit that is checked out.
 //   node scripts/release/config.mjs <checkout of step a> <checkout of step b>
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+/** The reviewed step a (branch fm/v9-cutover-a). */
+const STEP_A = 'd275e80';
 
 export const REHEARSAL_NAME = 'aayush04-rehearsal';
 /** Rate limit counters are shared by every Worker on the account that uses the same namespace_id. */
@@ -24,6 +30,22 @@ for (const { dir, c } of configs) {
   must(readFileSync(join(dir, 'worker', 'index.ts'), 'utf8').includes('export { Budget }'), `${dir}: worker/index.ts does not export Budget`);
   must(c.ratelimits?.every((r) => r.name in REHEARSAL_LIMIT_IDS), `${dir}: a rate limit this script does not know`);
 }
+const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
+for (const [step, dir] of [['a', a], ['b', b]]) {
+  const commit = git(dir, 'rev-parse', 'HEAD');
+  console.log(`step ${step}: ${git(dir, 'log', '-1', '--format=%h %s')}  (${dir})`);
+  must(step !== 'a' || commit.startsWith(STEP_A), `step a is ${commit.slice(0, 7)}, not the reviewed ${STEP_A}`);
+  const changed = git(dir, 'status', '--porcelain', '--untracked-files=no');
+  must(!changed, `${dir}: tracked files have changed:\n${changed}`);
+  let built = 0;
+  try {
+    built = statSync(join(dir, 'dist', 'index.html')).mtimeMs;
+  } catch {
+    must(false, `${dir}: no dist/; run npm ci && npm run build there`);
+  }
+  must(built >= Number(git(dir, 'log', '-1', '--format=%ct')) * 1000, `${dir}: dist/ is older than the commit; build again`);
+}
+
 const [ca, cb] = configs.map((x) => x.c);
 must(
   JSON.stringify(ca.migrations) === JSON.stringify([{ tag: 'v1', new_sqlite_classes: ['Budget'] }]),

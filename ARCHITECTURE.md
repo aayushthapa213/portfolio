@@ -76,5 +76,5 @@ rendered so scroll position and focus survive. Under the world it is invisible, 
 
 ## Deploy target
 
-Cloudflare Workers static assets with single-page-application fallback (`wrangler.jsonc`: asset-only Worker,
-`dist/`, no routes). Nothing is deployed from this repository yet.
+One Cloudflare Worker, `wrangler.brain.jsonc`: the static assets in `dist/` with single-page-application fallback, and
+`/api/*` for the AI. See `docs/DEPLOY.md`.

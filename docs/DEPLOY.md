@@ -1,52 +1,64 @@
-# Production cut-over
+# Deploying
 
-The production hostname remains on the existing `aayush-portfolio` Worker until the first mate authorizes cut-over. This repository's `wrangler.jsonc` intentionally has no routes.
+The one config is `wrangler.brain.jsonc`: the site and its AI (`/api/*`). There is no `wrangler.jsonc` any more; it
+deployed static files only and would have removed the AI. **Always pass `-c wrangler.brain.jsonc`.** A bare
+`wrangler deploy` is never right here.
 
-## Deploy and verify the new Worker
+`main`, and every worktree made before this change, still holds the old static config and the old `deploy:prod`. Until
+`main` has the merged landing, do not run `npm run deploy:prod` or `wrangler deploy` there.
 
-1. From the release branch, run `npm run deploy:prod`. This builds `dist/` and deploys the site with its AI (`wrangler.brain.jsonc`) to the live Worker `finding-aayush`. The first deploy with the `Budget` migration needs the two-step cut-over in the v9 landing review, because Cloudflare cannot roll back across that migration.
-2. Open `https://finding-aayush.<account-subdomain>.workers.dev/` and verify the landing page, navigation, projects, 3D journey, the Aayush Jr. guide robot, contact links, and security headers before changing any production routes.
-3. Check the Worker response and Cloudflare request ID:
+| Worker | Holds | Command |
+|---|---|---|
+| `finding-aayush` | the live site; `aayush04.com.np` and `www.aayush04.com.np` are attached to it | `npm run deploy:prod` from the released checkout |
+| `aayush04-preview` | preview (the config's own name) | `npm run build`, then `npx wrangler deploy -c wrangler.brain.jsonc` |
 
-   ```sh
-   curl -sI https://finding-aayush.<account-subdomain>.workers.dev/
-   ```
+Deploys are the first mate's.
 
-   Confirm `HTTP 200`, the expected security headers, and a `cf-ray` response header.
+## Releasing the landing
 
-## Move production traffic
+The first release with the `Budget` Durable Object goes out in two steps, because Cloudflare cannot roll back across its
+migration. Follow [scripts/release/README.md](../scripts/release/README.md), not `npm run deploy:prod`. Later releases
+can use `npm run deploy:prod`; keep the migration `v1` and the `Budget` export.
 
-Cloudflare cannot attach the same host routes to both Workers at once. Detach the production custom domains/routes from `aayush-portfolio` first, then attach them to `finding-aayush`; expect a short handoff gap between those actions. Do not change DNS records as part of this Worker route move.
+## Domains
 
-1. In Cloudflare, remove `aayush04.com.np/*` and `www.aayush04.com.np/*` from the old `aayush-portfolio` Worker (including any matching custom-domain attachment).
-2. Attach both `aayush04.com.np/*` and `www.aayush04.com.np/*` to `finding-aayush`.
-3. After each route change, check both hostnames:
+Both custom domains moved from `aayush-portfolio` to `finding-aayush` on 2026-12-09. They are attached in Cloudflare, not
+in the config: a deploy or rollback does not touch them. Do not change DNS records.
 
-   ```sh
-   curl -sI https://aayush04.com.np/
-   curl -sI https://www.aayush04.com.np/
-   ```
+After any release, check both:
 
-   Confirm the expected response and a fresh `cf-ray` header. Verify the page content as well: `cf-ray` confirms Cloudflare handled the request, but does not identify which Worker served it. Check DNS resolution and Cloudflare cache behavior if responses do not match the new Worker.
+```sh
+curl -sI https://aayush04.com.np/
+curl -sI https://www.aayush04.com.np/
+```
+
+Expect `HTTP 200` and a `cf-ray` header. `cf-ray` shows Cloudflare answered, not which Worker: check the page content too.
 
 ## Roll back
 
-The old/new Worker route handoff has the same short gap in reverse; a route must be detached from `finding-aayush` before it can be reattached to `aayush-portfolio`.
+For a bad release, roll the Worker back to the version id noted before it (see the runbook). That leaves the domains
+alone.
 
-1. Remove `aayush04.com.np/*` and `www.aayush04.com.np/*` (and any matching custom-domain attachment) from `finding-aayush`.
-2. Reattach both hosts to `aayush-portfolio`.
-3. After each route change, run the two `curl -sI` checks above and confirm the expected response, a fresh `cf-ray`, DNS resolution, and cache behavior.
+The last resort moves both hosts to the older site on `aayush-portfolio`. A host cannot be attached to two Workers, so the
+site is down for a short while.
 
-The new site needs only the bindings in `wrangler.brain.jsonc`: the old Worker's secrets are **not needed**, and its bindings are **not needed**. Do not copy old secret values or bindings to `finding-aayush`.
+1. In Cloudflare, remove both hosts' custom domains from `finding-aayush`.
+2. Attach both to `aayush-portfolio`.
+3. Run the two `curl -sI` checks above and check the content.
 
-## v7 preview with the robot's brain
+`aayush-portfolio` needs its own secrets and bindings, which it still has. The new site needs none of them; do not copy
+them to `finding-aayush`.
 
-The chat and the robot's voice need a Worker script and a Workers AI binding. That config is `wrangler.brain.jsonc` (worker name `aayush04-preview`). Never deploy `wrangler.jsonc`: it is static only and would remove the AI.
+## Local and checks
 
-- **Local:** `npm run build`, then `npx wrangler dev -c wrangler.brain.jsonc` and open `http://127.0.0.1:8787`. The AI binding calls Cloudflare even locally, so it needs a logged-in wrangler and spends the account's free neurons.
-- **Preview deploy (first mate only):** `npm run build`, then deploy with `-c wrangler.brain.jsonc`.
-- **What it needs:** the `AI` binding, the `ASSETS` binding with `run_worker_first: ["/api/*"]`, and the two `ratelimits` bindings (`CHAT_LIMIT`, `TTS_LIMIT`). All are in the config. No secrets, KV, D1 or routes. `public/_headers` allows the microphone for this origin.
-- **Check after deploy:** `GET /api/health` returns `{"ok":true,...}`; then open the site, tap "Talk to me" and ask a question.
-- **Without the Worker** (any static host) the chat still opens and still navigates with the keyword matcher; free-form questions get the "I'm tired" line.
-- **Fixed voice lines** are pre-rendered in `public/audio/aj/`. After changing them in `src/features/chat/intents.ts`, run `node scripts/render-voice-clips.mjs` against the local Worker.
-- **End-to-end check:** `node scripts/check-chat-e2e.mjs` against the local Worker (real Chrome, real pointer events, spends a few hundred neurons).
+- **Local:** `npm run build`, then `npx wrangler dev -c wrangler.brain.jsonc` and open `http://127.0.0.1:8787`. The AI
+  binding calls Cloudflare even locally, so it needs a logged-in wrangler and spends the account's free neurons.
+- **What it needs:** the `AI`, `ASSETS` and `BUDGET` bindings and the two rate limits, all in the config. No secrets, KV,
+  D1 or routes. `public/_headers` allows the microphone for this origin.
+- **Check after deploy:** `GET /api/health` returns `{"ok":true,...}`; then open the site and ask a question.
+- **Without the Worker** (any static host) the robot's chat still opens and navigates by keyword; free-form questions get
+  the "I'm tired" line.
+- **Fixed robot voice lines** are pre-rendered in `public/audio/aj/`. After changing them in
+  `src/features/chat/intents.ts`, run `node scripts/render-voice-clips.mjs` against the local Worker.
+- **End-to-end check:** `node scripts/check-chat-e2e.mjs` (mocked AI; `--browser` is real Chrome and spends neurons).
+- **Answers:** `node scripts/ask-questions.mjs <base url> <questions.json>` (spends about 6 neurons a model question).
