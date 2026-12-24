@@ -2,7 +2,7 @@
 //   node scripts/ask-questions.mjs <base url> <questions.json> [--only=3,5] [--out=replies.json] [--count]
 // questions.json: [{ id, question, expected, must_not_say: [] }]. --count sends nothing: it says how many questions would
 // reach the model (the rest have recorded answers). A model reply costs about 6 neurons of the account's 10,000 a day.
-/* global fetch */
+/* global fetch, URL */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { findAnswer } from '../src/features/interview/brain/answers.ts';
