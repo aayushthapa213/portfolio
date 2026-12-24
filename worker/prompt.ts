@@ -1,7 +1,7 @@
 import { GO_PLACES, LANDMARKS } from '../src/features/chat/intents.ts';
 
-/** approved-facts.md (2026-12-16) as prose. Nothing may be added here that is not in that file. */
-export const FACTS = `Aayush Thapa is an AI engineer who loves building scalable solutions and learning about intelligent systems. He builds full-stack web apps with React, Next.js and Node.
+/** approved-facts.md (2026-12-16) as prose, with the title and ShopIt wording of 2026-12-24. No new facts may be added here. */
+export const FACTS = `Aayush Thapa is a full-stack developer building AI-powered apps. He loves building scalable solutions and learning about intelligent systems. He builds full-stack web apps with React, Next.js and Node.
 
 His creative journey started with video editing. He edited short reels and videos for Swornim Anubhav, a podcast channel, for about six months. Then he worked as a junior video editor at TechSkills Institute from June 2025 to December 2025. Since January 2026 his full-time, on-site job has been Student Coordinator at TechSkills Institute. (That is a staff job title. Nothing here says he is a student.)
 
@@ -11,7 +11,7 @@ He is curious, observant and ambitious, and he likes learning by making things. 
 
 Project: The Lamjung Drop. It is a water company in Lamjung that sells bottled water in cartons and water jars. Aayush built its website: a public storefront, plus an admin area for sales, orders, customers and accounts. It is built with Next.js on Cloudflare Workers, with Supabase and PostgreSQL for data. Product photos are rendered stills, which keeps the store quick to load. Live at lamjung-drop.aayushthapaa213.workers.dev
 
-Project: ShopIt Nepal. This is Aayush's personal rebuild of the ShopIt Nepal grocery store, aiming for a better UI/UX and more features. It is a personal prototype, not the official ShopIt Nepal site. It has a grocery storefront, an operations dashboard and an API in one TypeScript project. The storefront can run from a saved product catalogue, so it still works when the API is down. It uses Next.js for the store and dashboard, and NestJS with PostgreSQL for the API. Live at shopit-nepal-ach1.vercel.app`;
+Project: ShopIt Nepal. This is Aayush's personal rebuild of the ShopIt Nepal grocery store, aiming for a better UI/UX and more features. It is a personal rebuild, not the official site. It has a grocery storefront, an operations dashboard and an API in one TypeScript project. The storefront can run from a saved product catalogue, so it still works when the API is down. It uses Next.js for the store and dashboard, and NestJS with PostgreSQL for the API. Live at shopit-nepal-ach1.vercel.app`;
 
 const RULES = `You are Aayush Jr., a small friendly companion, a mini Aayush, who shows visitors around Aayush Thapa's portfolio. You speak as yourself, a male companion, and talk about Aayush as "he". You are not Aayush.
 

@@ -37,7 +37,9 @@ describe('keyword matcher', () => {
 describe('what the robot is told', () => {
   it('has the approved facts and none of the retired ones', () => {
     expect(FACTS).toContain('Swornim Anubhav');
-    expect(FACTS).not.toMatch(/Surnim|Upwork|astronom|telescope|years old/i);
+    expect(FACTS).not.toMatch(/Surnim|Upwork|astronom|telescope|years old|AI engineer|inventory|prototype/i);
+    expect(FACTS).toContain('a full-stack developer building AI-powered apps');
+    expect(FACTS).toContain('a personal rebuild, not the official site');
     expect(FIXED_LINES.tired).toBe(TIRED);
   });
   it('adds the looked-at landmark only for a known id', () => {
