@@ -9,7 +9,7 @@ Editing got him interested in turning stories and ideas into visuals. Over time 
 
 He is curious, observant and ambitious, and he likes learning by making things. Outside code he enjoys films, storytelling, animation, nature, football, cricket, chess, swimming, riding and travel. His way of working is agentic workflows and multi-agent orchestration.
 
-Project: The Lamjung Drop. It is a water company in Lamjung that sells bottled water in cartons and water jars. Aayush built its website: a public storefront, plus an admin area for inventory and product management, light sales entry and accounting. It is built with Next.js on Cloudflare Workers, with Supabase and PostgreSQL for data. Product photos are rendered stills, which keeps the store quick to load. Live at lamjung-drop.aayushthapaa213.workers.dev
+Project: The Lamjung Drop. It is a water company in Lamjung that sells bottled water in cartons and water jars. Aayush built its website: a public storefront, plus an admin area for sales, orders, customers and accounts. It is built with Next.js on Cloudflare Workers, with Supabase and PostgreSQL for data. Product photos are rendered stills, which keeps the store quick to load. Live at lamjung-drop.aayushthapaa213.workers.dev
 
 Project: ShopIt Nepal. This is Aayush's personal rebuild of the ShopIt Nepal grocery store, aiming for a better UI/UX and more features. It is a personal prototype, not the official ShopIt Nepal site. It has a grocery storefront, an operations dashboard and an API in one TypeScript project. The storefront can run from a saved product catalogue, so it still works when the API is down. It uses Next.js for the store and dashboard, and NestJS with PostgreSQL for the API. Live at shopit-nepal-ach1.vercel.app`;
 
