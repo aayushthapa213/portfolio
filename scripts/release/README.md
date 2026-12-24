@@ -152,6 +152,8 @@ Expect: it asks to confirm and names `aayush04-rehearsal` only. Answer no if it 
 
 ## Notes
 
+- The domains were attached to `finding-aayush` on 2026-12-09 outside the config, and stayed through later deploys with no
+  `routes` (18 Dec). The rehearsal has no domains, so the check after 2a is what confirms it again.
 - Later releases must keep the `migrations` entry `v1` and the `Budget` export. A new migration blocks rollback across it.
 - The preview Worker `aayush04-preview` uses the same rate limit ids as production and the same neuron allowance.
 - Workers logs are off in the landing's config (`observability`, `logpush`). `wrangler tail` still shows live requests,
