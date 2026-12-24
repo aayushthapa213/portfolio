@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
+import { connectNavigation } from '../../src/app/navBridge.ts';
 import { content } from '../../src/data/content.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
 
@@ -118,12 +119,35 @@ describe('shell', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it('an unknown address says so and leads back; an old known one goes to its view', async () => {
+    go('/some/old/page');
+    expect(h1s().map((h) => h.textContent)).toEqual(['There is no page here']);
+    expect(screen.getByRole('link', { name: /Back to the start/ }).getAttribute('href')).toBe('/');
+    await userEvent.setup().click(screen.getByRole('link', { name: 'See the projects' }));
+    await waitFor(() => expect(h1s()[0]!.textContent).toBe('My projects'));
+    expect(location.pathname + location.hash).toBe('/#projects');
+    cleanup();
+    history.replaceState(null, '', '/cv');
+    connectNavigation();
+    expect(location.pathname + location.hash).toBe('/#resume');
+  });
+
+  it('the résumé page holds the résumé itself, with his work and a way back', () => {
+    go('#resume');
+    const main = screen.getByRole('main');
+    for (const name of ['Work', 'Projects', 'Education', 'Skills']) expect(within(main).getByRole('heading', { level: 2, name })).toBeTruthy();
+    expect(within(main).getByRole('button', { name: 'Print or save as PDF' })).toBeTruthy();
+    expect(within(main).getByRole('link', { name: /Back to the start/ }).getAttribute('href')).toBe('#');
+    expect(main.textContent).not.toMatch(/\(\d{4} to/);
+  });
+
   it('renders approved contact details as links', () => {
     go('#contact');
     const hrefs = within(screen.getByRole('main'))
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual([
+      '#', // the way back to the start
       'https://github.com/aayushthapa213',
       'https://www.linkedin.com/in/aayushthapaa/',
       'mailto:aayushthapaa213@gmail.com',

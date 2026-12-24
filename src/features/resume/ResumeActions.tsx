@@ -16,7 +16,7 @@ export function ResumeActions() {
           Résumé PDF: <TodoMark />
         </p>
       ) : null}
-      <ButtonLink href="#resume/print">Printable résumé</ButtonLink>
+      <ButtonLink href="#resume">Open the résumé</ButtonLink>
     </div>
   );
 }

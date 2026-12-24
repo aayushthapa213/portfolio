@@ -20,7 +20,9 @@ export type Route =
   | { view: 'chapters'; chapter: ChapterId | null }
   | { view: 'resume'; print: boolean }
   | { view: 'contact' }
-  | { view: 'journey'; place: string | null };
+  | { view: 'journey'; place: string | null }
+  /** The path itself is not the site's (/some/old/page). */
+  | { view: 'missing' };
 
 export const HASH_EVENT = 'fa:hash';
 
@@ -44,6 +46,27 @@ export function parseHash(hash: string): Route {
       return { view: 'home' };
   }
 }
+
+/** Paths of the earlier portfolio and the ones people type by hand, and where they live now. */
+const PATHS: Record<string, string> = {
+  cv: '#resume', resume: '#resume', projects: '#projects', project: '#projects', work: '#projects', skills: '#skills',
+  about: '', education: '#education', contact: '#contact', world: '#journey', journey: '#journey',
+};
+const BASE = import.meta.env.BASE_URL;
+const pathPart = () => location.pathname.slice(BASE.length - 1).replace(/^\/+|\/+$|\.html$/g, '').toLowerCase();
+
+/** The site lives at one path. A known old path goes to its view; any path goes away once a view is chosen. */
+export function tidyPath(): void {
+  const part = pathPart();
+  if (part === '' && location.pathname.startsWith(BASE)) return;
+  const known = part === 'index' ? '' : PATHS[part];
+  if (known === undefined && location.hash.length < 2) return; // an unknown address says so
+  history.replaceState(history.state, '', BASE + location.search + (location.hash.length > 1 ? location.hash : known));
+}
+export const isMissingPath = (): boolean => location.hash.length < 2 && pathPart() !== '';
+
+/** The landing's address: a plain #, so nothing reloads, except from an unknown path. */
+export const homeHref = (): string => (isMissingPath() ? BASE : '#');
 
 export const projectHash = (slug: string) => `#projects/${slug}`;
 export const chapterHash = (id: ChapterId) => `#chapters/${id}`;
@@ -101,8 +124,12 @@ export function replaceHash(hash: string): void {
 
 export function subscribeHash(fn: () => void): () => void {
   const events = ['popstate', 'hashchange', HASH_EVENT];
-  for (const e of events) window.addEventListener(e, fn);
+  const change = () => {
+    tidyPath();
+    fn();
+  };
+  for (const e of events) window.addEventListener(e, change);
   return () => {
-    for (const e of events) window.removeEventListener(e, fn);
+    for (const e of events) window.removeEventListener(e, change);
   };
 }

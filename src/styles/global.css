@@ -3,6 +3,7 @@
 @import './tokens.css';
 @import '../features/bubble/bubble-tokens.css';
 @import '../features/chat/chat.css';
+@import './graphite.css';
 
 /* A phone held sideways. */
 @custom-variant short (@media (max-height: 500px));
@@ -12,7 +13,8 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-void font-sans text-ink antialiased;
+    @apply font-sans text-ink antialiased;
+    background: #0b0b0b; /* the landing's wall; the world paints its own */
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
   }
@@ -612,8 +614,13 @@
   .cv dt {
     @apply mt-3 font-semibold;
   }
+  .cv p,
+  .cv a,
+  .cv dd {
+    overflow-wrap: anywhere;
+  }
   .cv-line {
-    @apply mt-3 text-sm text-stone;
+    @apply mt-4 flex flex-wrap gap-x-6;
   }
 }
 

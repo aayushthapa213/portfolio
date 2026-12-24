@@ -56,7 +56,7 @@ export function Dialog({ titleId, onClose, returnFocus, children }: Props) {
   }, []);
 
   return (
-    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="scrim theme-graphite" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={root} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="panel">
         <div className="sticky top-0 flex justify-end bg-void p-3">
           <button type="button" className="btn" onClick={onClose}>

@@ -1,0 +1,125 @@
+/*
+ * The reading pages (projects, case studies, résumé, contact, chapters) wear the landing's graphite: the same variables,
+ * the landing's values (interview.css), so every utility follows. The world keeps the golden-hour set of tokens.css.
+ */
+@layer components {
+  .theme-graphite {
+    --color-void: var(--iv-bg);
+    --color-ink: var(--iv-text);
+    --color-stone: var(--iv-muted);
+    --color-hairline: var(--iv-line);
+    --color-ember: var(--iv-text);
+    --font-display: var(--iv-fd);
+    --font-sans: var(--iv-fb);
+    --font-mono: var(--iv-fb);
+    --text-display: var(--iv-display);
+    --text-display--line-height: 1.04;
+    --text-heading: var(--iv-heading);
+    --text-heading--line-height: 1.2;
+    --text-body: var(--iv-body);
+    --text-body--line-height: 1.5;
+    --text-small: var(--iv-small);
+    /* Tailwind's stock names were resolved at :root, so they are pointed at the four sizes again here. */
+    --text-xs: var(--iv-small);
+    --text-sm: var(--iv-small);
+    --text-xl: var(--iv-heading);
+    --text-2xl: var(--iv-heading);
+    --text-3xl: var(--iv-heading);
+    --text-4xl: var(--iv-display);
+    --text-5xl: var(--iv-display);
+    --text-3xl--line-height: 1.2;
+    --text-4xl--line-height: 1.04;
+    --text-5xl--line-height: 1.04;
+    --bubble-bg: var(--iv-raise);
+    --bubble-ink: var(--iv-text);
+    --bubble-line: var(--iv-line);
+    --bubble-accent: var(--iv-text);
+    --bubble-on-accent: var(--iv-ink);
+    --bubble-soft: var(--iv-raise-hi);
+    --bubble-alert: var(--iv-second);
+    --bubble-shadow: rgb(0 0 0 / 0.5);
+    font-family: var(--iv-fb);
+    font-size: var(--iv-body);
+    line-height: 1.5;
+    color: var(--iv-text);
+  }
+  .theme-page {
+    background: radial-gradient(90rem 44rem at 70% 0, var(--iv-glow), transparent 75%), var(--iv-bg);
+  }
+  .theme-graphite :is(h1, h2, h3) {
+    font-weight: var(--iv-w);
+    letter-spacing: var(--iv-tr2);
+  }
+  .theme-graphite :is(.display, .text-4xl, .text-5xl) {
+    letter-spacing: var(--iv-tr);
+  }
+
+  /* the landing's keys */
+  .theme-graphite .btn {
+    @apply rounded-xl border-0 py-0 transition-[background-color,transform,box-shadow] duration-200 hover:translate-y-0;
+    --lip: 3px;
+    background: var(--iv-raise);
+    color: var(--iv-text);
+    font: 650 var(--iv-small) / 1 var(--iv-fb);
+    box-shadow: inset 0 1px 0 rgb(255 240 214 / 0.16), 0 var(--lip) 0 var(--iv-lip), 0 calc(var(--lip) + 4px) 12px rgb(0 0 0 / 0.3);
+  }
+  .theme-graphite .btn:hover {
+    background: var(--iv-raise-hi);
+  }
+  .theme-graphite .btn:active {
+    --lip: 0px;
+    transform: translateY(3px);
+  }
+  .theme-graphite .btn-primary {
+    background: var(--iv-act);
+    color: var(--iv-ink);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 var(--lip) 0 var(--iv-act-lip), 0 calc(var(--lip) + 4px) 12px rgb(0 0 0 / 0.3);
+  }
+  .theme-graphite .btn-primary:hover {
+    background: var(--iv-act-hi);
+  }
+  .theme-graphite .link {
+    text-decoration-color: var(--iv-line);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    transition: text-decoration-color var(--iv-t);
+  }
+  .theme-graphite .link:hover {
+    text-decoration-color: var(--iv-accent);
+  }
+  .theme-graphite .aj-launch {
+    border-width: 1px;
+    border-radius: 12px;
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  /* the header stands where the landing's does */
+  .theme-graphite .site-header {
+    border-color: color-mix(in srgb, var(--iv-line) 55%, transparent);
+    font-size: var(--iv-small);
+  }
+  .theme-graphite .site-header .wrap {
+    max-width: none;
+    padding-inline: var(--iv-pad);
+  }
+  .theme-graphite .site-header :is(.nav-link, button) {
+    font: 550 var(--iv-small) / 1.2 var(--iv-fb);
+  }
+  .site-mark {
+    font: var(--iv-w) var(--iv-heading) / 1 var(--iv-fd);
+    letter-spacing: var(--iv-tr2);
+  }
+
+  /* one frame for pictures, as on the landing */
+  .shot {
+    @apply block h-auto w-full rounded-xl;
+    background: var(--iv-raise);
+    box-shadow: 0 0 0 1px var(--iv-line), 0 24px 60px -30px #000;
+  }
+}
+
+@media print {
+  .theme-graphite {
+    background: none !important;
+  }
+}

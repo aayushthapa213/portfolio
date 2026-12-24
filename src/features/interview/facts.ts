@@ -22,6 +22,9 @@ export const PRIVACY_SHORT = "This is an AI. Your browser's speech service hears
 export const STAGE_SLUGS: readonly ProjectSlug[] = ['buildmypc', 'lamjung-drop', 'shopit-nepal', 'ird-coupon-checker'];
 export const isStageSlug = (s: string): s is ProjectSlug => (STAGE_SLUGS as readonly string[]).includes(s);
 
+/** A real screenshot, 1440x900. */
+export const shotOf = (slug: string) => (isStageSlug(slug) ? `${import.meta.env.BASE_URL}images/demos/${slug}-desktop.webp` : null);
+
 export interface StageProject {
   slug: ProjectSlug;
   name: string;
@@ -41,7 +44,7 @@ export interface StageProject {
 const text = (p: Project, k: 'name' | 'summary') => valueOf(p[k]) ?? '';
 
 /** The only project with a caveat: the brief says so, and it is the one honest thing to add. */
-const CAVEAT: Partial<Record<ProjectSlug, string>> = { 'shopit-nepal': ' This is a personal rebuild, not the official site.' };
+export const CAVEAT: Partial<Record<ProjectSlug, string>> = { 'shopit-nepal': ' This is a personal rebuild, not the official site.' };
 
 export function stageProjects(): StageProject[] {
   return STAGE_SLUGS.flatMap((slug) => {

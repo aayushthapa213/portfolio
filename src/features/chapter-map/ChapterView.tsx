@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
+import { Value } from '../../components/accessibility/Value.tsx';
 import { enterWorld } from '../../components/navigation/enterWorld.ts';
 import { Page } from '../../components/Page.tsx';
 import { BUILT_3D } from '../../data/chapters.ts';
 import { content } from '../../data/content.ts';
-import { isShown, valueOf } from '../../data/select.ts';
+import { isShown, skillsByEvidence, valueOf } from '../../data/select.ts';
 import type { Approved, ChapterId } from '../../data/types.ts';
 import { experienceStore, useExperience } from '../../stores/experienceStore.ts';
 import { chapterHash } from '../../utils/nav.ts';
@@ -71,12 +71,16 @@ function Body({ id }: { id: ChapterId }) {
       const experiments = projects.filter((p) => ['Experiment', 'Concept'].includes(valueOf(p.status) ?? ''));
       return (
         <>
-          <Block title="Areas">
-            <SkillGroups labels={['Currently exploring']} />
-          </Block>
-          <Block title="Experiments">
-            {experiments.length ? <ProjectGrid projects={experiments} level={3} /> : <TodoMark />}
-          </Block>
+          {skillsByEvidence(content.skills, 'Currently exploring').length > 0 && (
+            <Block title="Areas">
+              <SkillGroups labels={['Currently exploring']} />
+            </Block>
+          )}
+          {experiments.length > 0 && (
+            <Block title="Experiments">
+              <ProjectGrid projects={experiments} level={3} />
+            </Block>
+          )}
         </>
       );
     }
