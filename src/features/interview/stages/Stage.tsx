@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { contactInfo, milestones, proofsOf, skillGroups, stageProjects, STAGE_SLUGS, strongest, type Milestone, type SkillGroup, type StageProject } from '../facts.ts';
 import { Icon } from '../Icons.tsx';
-import { useLandingLife } from '../lifecycle.ts';
+import { landingLife, useLandingLife } from '../lifecycle.ts';
+import { ProjectLink } from '../../projects/ProjectLink.tsx';
 import type { Session, Stage as StageState } from '../session.ts';
 import { clipFor } from './clip.ts';
 
@@ -115,7 +116,7 @@ function useScroller<T extends HTMLElement>(step: number, layout: unknown = null
 const mark = (i: number, step: number) => ({ 'data-lit': i < step || undefined, 'data-now': i === step - 1 || undefined });
 
 type Proof = SkillGroup['skills'][number]['projects'];
-function Proofs({ of, session }: { of: Proof; session: Session }) {
+function Proofs({ of, session, group }: { of: Proof; session: Session; group: string | null }) {
   return (
     <div className="iv-proofs">
       {of.map((p) =>
@@ -124,9 +125,9 @@ function Proofs({ of, session }: { of: Proof; session: Session }) {
             {p.name}
           </button>
         ) : (
-          <a key={p.slug} className="iv-textbtn" href={`#projects/${p.slug}`}>
+          <ProjectLink key={p.slug} slug={p.slug} className="iv-textbtn" onOpen={() => landingLife.setState({ back: { group, slug: p.slug } })}>
             {p.name}
-          </a>
+          </ProjectLink>
         ),
       )}
     </div>
@@ -135,8 +136,15 @@ function Proofs({ of, session }: { of: Proof; session: Session }) {
 
 /** Groups first, each with its strongest skills and the projects behind them; one group at a time opens to all its skills. */
 function Skills({ step, session }: { step: number; session: Session }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const box = useScroller<HTMLDivElement>(step, open);
+  const [back] = useState(() => landingLife.getState().back);
+  const [open, setOpen] = useState<string | null>(back?.group ?? null);
+  const box = useScroller<HTMLDivElement>(open ? 0 : step, open); // an opened group holds still while he talks on
+  // Back from a case study: focus is on the link that opened it.
+  useEffect(() => {
+    if (!back) return;
+    landingLife.setState({ back: null });
+    box.current?.querySelector<HTMLElement>(`[data-project-link="${back.slug}"]`)?.focus();
+  }, [back, box]);
   const toggle = (title: string) => setOpen((o) => (o === title ? null : title));
   // The other groups fold to their heads, so the open one starts near the top.
   useEffect(() => {
@@ -164,7 +172,7 @@ function Skills({ step, session }: { step: number; session: Session }) {
                         <b>{s.name}</b>
                         <span>{s.evidence}</span>
                       </p>
-                      <Proofs of={s.projects} session={session} />
+                      <Proofs of={s.projects} session={session} group={g.title} />
                     </li>
                   ))}
                 </ul>
@@ -175,7 +183,7 @@ function Skills({ step, session }: { step: number; session: Session }) {
                       <li key={s.name}>{s.name}</li>
                     ))}
                   </ul>
-                  <Proofs of={proofsOf(top)} session={session} />
+                  <Proofs of={proofsOf(top)} session={session} group={null} />
                 </>
               )}
             </section>

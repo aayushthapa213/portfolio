@@ -32,11 +32,6 @@ export function SiteFooter() {
                 Résumé
               </a>
             </li>
-            <li>
-              <a className="link inline-flex min-h-11 items-center" href="#chapters">
-                Explore the chapters
-              </a>
-            </li>
           </ul>
         </div>
         <a className="link inline-flex min-h-11 items-center self-start" href={homeHref()}>

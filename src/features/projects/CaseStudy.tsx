@@ -28,17 +28,6 @@ function Links({ project }: { project: Project }) {
   if (!showRepository && !showLive) return null;
   return (
     <ul className="mt-4 flex flex-wrap gap-x-6">
-      {showRepository && (
-        <li className="flex min-h-11 flex-wrap items-center gap-2">
-          {code.length ? (
-            code.map((link) => <ExternalLink key={link.url} href={link.url}>{link.name}</ExternalLink>)
-          ) : isPrivate ? (
-            'Private repository'
-          ) : (
-            <TodoMark />
-          )}
-        </li>
-      )}
       {showLive && (
         <li className="flex min-h-11 flex-wrap items-center gap-2">
           {live ? (
@@ -47,6 +36,17 @@ function Links({ project }: { project: Project }) {
             <>
               Live demo: <TodoMark />
             </>
+          )}
+        </li>
+      )}
+      {showRepository && (
+        <li className="flex min-h-11 flex-wrap items-center gap-2">
+          {code.length ? (
+            code.map((link) => <ExternalLink key={link.url} href={link.url}>{link.name}</ExternalLink>)
+          ) : isPrivate ? (
+            'Private repository'
+          ) : (
+            <TodoMark />
           )}
         </li>
       )}

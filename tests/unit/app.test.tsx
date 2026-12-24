@@ -61,6 +61,35 @@ describe('shell', () => {
     expect(document.querySelector('.iv')?.getAttribute('data-mode')).toBe('stage');
   });
 
+  it('Close brings back the Skills topic a case study was opened from, with focus on its link', async () => {
+    const user = userEvent.setup();
+    go('#');
+    await user.click(screen.getByRole('button', { name: 'Skills' }));
+    await user.click(await screen.findByRole('button', { name: /AI and data/ }));
+    await user.click((await screen.findAllByRole('link', { name: 'Face-Recognition Attendance System' }))[0]!);
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-project-link')).toBe('face-attendance-prototype'));
+    expect(location.hash).toBe('');
+    expect(screen.getByRole('button', { name: /AI and data/ }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it.each([
+    ['#', 'Aayush Thapa | Full-stack developer building AI-powered apps'], ['#projects', 'Projects | Aayush Thapa'], ['#resume', 'Résumé | Aayush Thapa'],
+    ['#contact', 'Contact | Aayush Thapa'], ['#projects/this-portfolio', 'This portfolio | Aayush Thapa'],
+  ])('%s has its own browser title', (hash, title) => {
+    go(hash);
+    expect(document.title).toBe(title);
+  });
+
+  it('counts the live projects and links each to its site; email comes first on Contact', () => {
+    go('#projects');
+    expect(screen.getByRole('main').textContent).toContain('Five of them are live.');
+    expect(screen.getAllByRole('link', { name: /^Visit site/ })).toHaveLength(5);
+    cleanup();
+    go('#contact');
+    expect(within(screen.getByRole('main')).getAllByRole('term').map((t) => t.textContent)).toEqual(['Email', 'LinkedIn', 'GitHub', 'Résumé']);
+  });
+
   it('says ShopIt is a personal rebuild in the list, the case study and the résumé', async () => {
     const words = /a personal rebuild, not the official site/i;
     go('#projects');
@@ -167,9 +196,10 @@ describe('shell', () => {
       .map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual([
       '#', // the way back to the start
-      'https://github.com/aayushthapa213',
-      'https://www.linkedin.com/in/aayushthapaa/',
       'mailto:aayushthapaa213@gmail.com',
+      'https://www.linkedin.com/in/aayushthapaa/',
+      'https://github.com/aayushthapa213',
+      '#resume',
     ]);
   });
 

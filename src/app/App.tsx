@@ -5,7 +5,7 @@ import { SiteFooter } from '../components/navigation/SiteFooter.tsx';
 import { SiteHeader } from '../components/navigation/SiteHeader.tsx';
 import { WorldNotice } from '../components/overlays/WorldNotice.tsx';
 import { content } from '../data/content.ts';
-import { findProject } from '../data/select.ts';
+import { findProject, textOf } from '../data/select.ts';
 import { isWorld2 } from '../data/worldBridge.ts';
 import { CaseStudy } from '../features/projects/CaseStudy.tsx';
 import { useRoute } from '../hooks/useRoute.ts';
@@ -21,6 +21,17 @@ import { RouteView } from './routes.tsx';
 const viewKey = (r: Route) =>
   r.view === 'chapters' ? `chapters/${r.chapter}` : r.view === 'resume' ? `resume/${r.print}` : r.view;
 const hasPanel = (r: Route) => r.view === 'projects' && r.slug !== null;
+/** The tab, bookmark and history name of each view. */
+function titleOf(route: Route): string {
+  const name = textOf(content.profile.name);
+  const view = {
+    home: null, projects: 'Projects', skills: 'Skills', education: 'Education', resume: 'Résumé', contact: 'Contact',
+    chapters: 'Chapters', journey: '3D village', missing: 'Page not found',
+  }[route.view];
+  const project = route.view === 'projects' && route.slug ? findProject(content.projects, route.slug) : undefined;
+  const chapter = route.view === 'chapters' ? content.chapters.find((c) => c.id === route.chapter) : undefined;
+  return view ? `${project ? textOf(project.name) : (chapter?.title ?? view)} | ${name}` : `${name} | ${textOf(content.profile.headline)}`;
+}
 const HOME: Route = { view: 'home' };
 
 /**
@@ -46,6 +57,10 @@ export function App() {
   // The landing runs nothing (mic, voice, frame loops, listeners) while the world or a case study covers it.
   const covered = world || project !== undefined;
   useEffect(() => setSuspended(covered), [covered]);
+
+  useEffect(() => {
+    document.title = titleOf(route);
+  }, [route]);
 
   // A new view starts at the top with focus on its heading.
   useEffect(() => {

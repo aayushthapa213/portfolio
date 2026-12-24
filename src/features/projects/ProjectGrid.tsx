@@ -1,5 +1,6 @@
+import { ExternalLink } from '../../components/accessibility/ExternalLink.tsx';
 import { Value } from '../../components/accessibility/Value.tsx';
-import { isShown, textOf } from '../../data/select.ts';
+import { isShown, textOf, valueOf } from '../../data/select.ts';
 import type { Project } from '../../data/types.ts';
 import { shotOf } from '../interview/facts.ts';
 import { ProjectLink } from './ProjectLink.tsx';
@@ -21,9 +22,16 @@ export function ProjectGrid({ projects, level = 2 }: { projects: readonly Projec
               <Value field={p.summary} />
             </p>
           )}
-          <ProjectLink slug={p.slug} className="link mt-3 inline-flex min-h-11 items-center" label={`Open case study: ${textOf(p.name)} (${p.slug})`}>
-            Open case study
-          </ProjectLink>
+          <div className="mt-3 flex flex-wrap gap-x-6">
+            <ProjectLink slug={p.slug} className="link inline-flex min-h-11 items-center" label={`Open case study: ${textOf(p.name)} (${p.slug})`}>
+              Open case study
+            </ProjectLink>
+            {valueOf(p.liveUrl) && (
+              <ExternalLink href={valueOf(p.liveUrl)!}>
+                Visit site<span className="sr-only">: {textOf(p.name)}</span>
+              </ExternalLink>
+            )}
+          </div>
           </div>
         </li>
       ))}

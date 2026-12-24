@@ -442,6 +442,10 @@ export function createSession(deps: Deps) {
       set({ topic, stage: topic === 'contact' ? { kind: 'contact' } : null });
       return sayLines([{ id: `topic-${topic}`, text: topicLine(topic) }]);
     },
+    /** The Skills topic as the visitor left it for a case study: all there, nothing said again. */
+    reopenSkills() {
+      set({ topic: 'skills', stage: { kind: 'skills', step: ALL } });
+    },
     /** Opens project `index` (0 to 3) and says its line; `first` adds the lead-in. */
     openProject(index: number, first = false) {
       deps.speaker.unlock();

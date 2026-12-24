@@ -317,9 +317,11 @@ describe('gallery exhibits', () => {
     );
   const first = STOPS.findIndex((s) => s.scene === 'gallery');
   const links = () => within(screen.getByRole('navigation', { name: 'Exhibits' })).getAllByRole('link');
+  /** This site is a project too, but it has no place inside its own world. */
+  const walked = content.projects.filter((p) => p.slug !== 'this-portfolio');
 
   it('has a stop for every project, in the order of the walk', () => {
-    expect(EXHIBITS.map((e) => e.slug)).toEqual(content.projects.map((p) => p.slug));
+    expect(EXHIBITS.map((e) => e.slug)).toEqual(walked.map((p) => p.slug));
     const hall = STOPS.filter((s) => s.scene === 'gallery');
     expect(hall.map((s) => s.id)).toEqual(Array.from({ length: 7 }, (_, i) => `gallery_${i}`));
     expect(hall.slice(1).map((s) => s.exhibit)).toEqual(EXHIBITS.map((e) => e.slug));
@@ -328,9 +330,9 @@ describe('gallery exhibits', () => {
   it('lists a button per bay with its name, with no status label, each deep-linking to its case study', async () => {
     const user = userEvent.setup();
     hud(first);
-    expect(links().map((a) => a.textContent)).toEqual(content.projects.map((p) => textOf(p.name)));
+    expect(links().map((a) => a.textContent)).toEqual(walked.map((p) => textOf(p.name)));
     for (const [i, link] of links().entries()) {
-      const { slug } = content.projects[i]!;
+      const { slug } = walked[i]!;
       expect(link.getAttribute('href')).toBe(`#projects/${slug}`);
       await user.click(link);
       expect(location.hash).toBe(`#projects/${slug}`);
