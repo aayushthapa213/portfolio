@@ -52,7 +52,7 @@ export const projects: Project[] = [
     repo: verified({ visibility: 'private' }),
     liveUrl: verified('https://lamjung-drop.aayushthapaa213.workers.dev'),
     problem: verified('A drinking-water supplier needs a wholesale website alongside tools for managing sales and orders.'),
-    implementation: verified('The site combines a public storefront with an internal workspace for sales and orders.'),
+    implementation: verified('The site combines a public storefront with an admin area for sales, orders, customers and accounts.'),
     architecture: verified('A Next.js application runs on Cloudflare Workers and uses Supabase with PostgreSQL for its data layer.'),
     decisions: verified('Product imagery uses rendered stills rather than an interactive 3D viewer.'),
     tradeoffs: verified('Rendered product images keep the storefront simpler to load, but visitors cannot rotate products in the page.'),

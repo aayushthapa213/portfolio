@@ -70,7 +70,7 @@ const atlas = (name: string) => ({ t1: `world2/boards/${name}-1024.webp`, t2: `w
 export const BOARDS: BoardContent[] = [
   {
     id: 'b1', anchor: 'board_b1', title: 'The Lamjung Drop',
-    line: 'A storefront for a water company in Lamjung, plus an admin area for sales, orders and expenses.',
+    line: 'A storefront for a water company in Lamjung, plus an admin area for sales, orders, customers and accounts.',
     atlas: atlas('lamjung-drop'), link: 'https://lamjung-drop.aayushthapaa213.workers.dev', talk: true,
   },
   {
