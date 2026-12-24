@@ -9,7 +9,7 @@ import { MAX_SPOKEN_CHARS, type AskEvent, type AskRequest, type Quota, type Spea
 import { aayushMessages, sentenceGate, UNKNOWN_LINE } from './aayush.ts';
 import { budgetClient, type BudgetClient, type BudgetNamespace } from './budget.ts';
 import { systemPrompt } from './prompt.ts';
-import { deltas, isQuotaError, markerFilter, sse } from './stream.ts';
+import { deltas, isQuotaError, markerFilter, newMeter, sse, type Meter } from './stream.ts';
 
 interface Limiter {
   limit(o: { key: string }): Promise<{ success: boolean }>;
@@ -36,9 +36,15 @@ const MAX_TOKENS = 120;
 const VISIT = /^[A-Za-z0-9_-]{8,64}$/;
 /** aura-1: 1,363.64 neurons per 1,000 characters. */
 const speechNeurons = (text: string) => Math.ceil(text.length * 1.36364);
-/** llama-3.1-8b-fp8-fast: 4,119 neurons per million tokens in, 34,868 out. Rounded up. */
-const chatNeurons = (messages: { content: string }[]) =>
-  Math.ceil((messages.reduce((n, m) => n + m.content.length, 0) / 3) * 0.004119 + MAX_TOKENS * 0.034868);
+/** llama-3.1-8b-fp8-fast: 4,119 neurons per million tokens in, 34,868 out. */
+const tokenNeurons = (tokensIn: number, tokensOut: number) => tokensIn * 0.004119 + tokensOut * 0.034868;
+/** Three characters a token overstates English, on purpose. */
+const tokensIn = (messages: { content: string }[]) => messages.reduce((n, m) => n + m.content.length, 0) / 3;
+/** Reserved before a reply: the longest it can be. */
+const chatNeurons = (messages: { content: string }[]) => Math.ceil(tokenNeurons(tokensIn(messages), MAX_TOKENS));
+/** What a finished stream cost: its own usage, else the length of the text. Never fewer tokens out than pieces came. */
+const usedNeurons = (messages: { content: string }[], meter: Meter) =>
+  tokenNeurons(meter.promptTokens || tokensIn(messages), Math.max(meter.completionTokens ?? Math.ceil(meter.chars / 3), meter.pieces));
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 
@@ -69,11 +75,59 @@ async function ledger<T>(env: Env, call: (b: BudgetClient) => Promise<T>): Promi
   }
 }
 
+/** The model did not answer in time. It may still be working, so its reservation stands. */
+class ModelTimeout extends Error {}
+
 async function runModel(env: Env, messages: { role: string; content: string }[], temperature: number): Promise<ReadableStream<Uint8Array>> {
-  return (await Promise.race([
-    env.AI.run(CHAT_MODEL, { messages, stream: true, max_tokens: MAX_TOKENS, temperature }),
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), MODEL_TIMEOUT_MS)),
-  ])) as ReadableStream<Uint8Array>;
+  const run = env.AI.run(CHAT_MODEL, { messages, stream: true, max_tokens: MAX_TOKENS, temperature }) as Promise<ReadableStream<Uint8Array>>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      run,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new ModelTimeout('timeout')), MODEL_TIMEOUT_MS);
+      }),
+    ]);
+  } catch (error) {
+    if (error instanceof ModelTimeout) void run.then((late) => late.cancel()).catch(() => {});
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * One model reply against its reservation (`reserved` is true when it was booked). A stream that ends properly is
+ * booked at what it used. One that breaks, stalls or is abandoned keeps the whole reservation. Only a call the model
+ * refused outright is given back. `said` tells whether the visitor got anything, which decides their own reply count.
+ */
+async function modelReply(
+  env: Env,
+  o: {
+    messages: { role: string; content: string }[];
+    temperature: number;
+    who: { ip: string };
+    neurons: number;
+    reserved: boolean;
+    takenAt: number;
+    said: () => boolean;
+    feed: (delta: string) => void;
+  },
+): Promise<void> {
+  const meter = newMeter();
+  let started = false;
+  try {
+    const stream = await runModel(env, o.messages, o.temperature);
+    started = true;
+    for await (const delta of deltas(stream, meter)) o.feed(delta);
+  } catch (error) {
+    if (o.reserved && !o.said()) {
+      const unused = started || error instanceof ModelTimeout ? 0 : o.neurons;
+      await ledger(env, (b) => b.refundChat(o.who, unused));
+    }
+    throw error;
+  }
+  if (o.reserved && meter.ended) await ledger(env, (b) => b.settleChat(o.neurons, usedNeurons(o.messages, meter), o.takenAt));
 }
 
 export function parseChat(body: unknown): { message: string; history: Turn[]; at: string | null } | null {
@@ -106,21 +160,30 @@ async function guide(req: Request, env: Env, body: unknown): Promise<Response> {
   const neurons = chatNeurons(messages);
   const who = { ip: ipOf(req) };
   let ok = await allowed(env.CHAT_LIMIT, req);
+  const takenAt = Date.now();
   const reserved = ok ? await ledger(env, (b) => b.takeChat(who, neurons)) : null;
   if (reserved === false) ok = false;
   return sse<Event>(async (send) => {
     let said = false;
     if (ok) {
       try {
-        const result = await runModel(env, messages, 0.3);
         const filter = markerFilter();
-        for await (const delta of deltas(result)) {
-          const v = filter.push(delta);
-          if (v) {
-            said = true;
-            send({ t: 'text', v });
-          }
-        }
+        await modelReply(env, {
+          messages,
+          temperature: 0.3,
+          who,
+          neurons,
+          reserved: reserved === true,
+          takenAt,
+          said: () => said,
+          feed: (delta) => {
+            const v = filter.push(delta);
+            if (v) {
+              said = true;
+              send({ t: 'text', v });
+            }
+          },
+        });
         const tail = filter.end();
         if (tail.text.trim()) {
           said = true;
@@ -130,7 +193,6 @@ async function guide(req: Request, env: Env, body: unknown): Promise<Response> {
         if (said) return send({ t: 'done', source: 'model' });
       } catch (error) {
         if (said) return send({ t: 'done', source: 'model' });
-        if (reserved) await ledger(env, (b) => b.refundChat(who, neurons));
         if (isQuotaError(error)) await ledger(env, (b) => b.exhausted());
       }
     }
@@ -158,7 +220,7 @@ async function aayush(req: Request, env: Env, body: Record<string, unknown>): Pr
   if (!input) return json({ error: 'bad-request' }, 400);
   const who = { visit: input.visit, ip: ipOf(req) };
   const taken = input.via === 'voice' ? await ledger(env, (b) => b.takeVoice(who)) : null;
-  let quota = taken?.quota ?? (await ledger(env, (b) => b.quota(input.visit))) ?? NO_VOICE;
+  let quota = taken?.quota ?? (await ledger(env, (b) => b.quota(input.visit, who.ip))) ?? NO_VOICE;
   const hit = findAnswer(input.message);
   const rateOk = hit ? false : await allowed(env.CHAT_LIMIT, req);
 
@@ -179,6 +241,7 @@ async function aayush(req: Request, env: Env, body: Record<string, unknown>): Pr
     const messages = aayushMessages(input.message, input.history);
     const neurons = chatNeurons(messages);
     // false = over the day's share; null = nothing to count in, and text still works.
+    const takenAt = Date.now();
     const reserved = rateOk ? await ledger(env, (b) => b.takeChat(who, neurons)) : false;
     if (rateOk && reserved !== false) {
       const gate = sentenceGate();
@@ -186,7 +249,16 @@ async function aayush(req: Request, env: Env, body: Record<string, unknown>): Pr
         if (v) send({ t: 'text', v });
       };
       try {
-        for await (const delta of deltas(await runModel(env, messages, 0.2))) emit(gate.push(delta));
+        await modelReply(env, {
+          messages,
+          temperature: 0.2,
+          who,
+          neurons,
+          reserved: reserved === true,
+          takenAt,
+          said: () => gate.said !== '',
+          feed: (delta) => emit(gate.push(delta)),
+        });
         emit(gate.end());
         // Everything the model said was refused by the gate.
         if (!gate.said) emit(gate.push(`${UNKNOWN_LINE} `));
@@ -194,7 +266,6 @@ async function aayush(req: Request, env: Env, body: Record<string, unknown>): Pr
       } catch (error) {
         emit(gate.end(false));
         if (gate.said) return finish('model', gate.said);
-        if (reserved) await ledger(env, (b) => b.refundChat(who, neurons));
         if (isQuotaError(error)) {
           await ledger(env, (b) => b.exhausted());
           quota = { ...quota, voice: false };
@@ -218,10 +289,11 @@ async function chat(req: Request, env: Env): Promise<Response> {
   return guide(req, env, body);
 }
 
+/** The visit id comes in a header, never in the address, so no log of addresses holds it. */
 async function quota(req: Request, env: Env): Promise<Response> {
-  const visit = new URL(req.url).searchParams.get('visit') ?? '';
+  const visit = req.headers.get('x-visit') ?? '';
   if (!VISIT.test(visit)) return json({ error: 'bad-request' }, 400);
-  return json((await ledger(env, (b) => b.quota(visit))) ?? NO_VOICE);
+  return json((await ledger(env, (b) => b.quota(visit, ipOf(req)))) ?? NO_VOICE);
 }
 
 type Audio = { res: Response } | { failed: 'quota' | 'other' };

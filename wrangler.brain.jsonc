@@ -12,6 +12,9 @@
     "run_worker_first": ["/api/*"]
   },
   "ai": { "binding": "AI" },
+  // Nothing is stored about a request: no request log (it would hold the visitor's IP and headers), no console log.
+  "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
+  "logpush": false,
   // Daily AI budget and visitor limits (worker/budget.ts). Before rolling back past this migration, read the
   // rollback note in the v9 brain report.
   "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "Budget" }] },

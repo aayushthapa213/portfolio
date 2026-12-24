@@ -74,13 +74,44 @@ export function sse<E>(run: (send: (e: E) => void) => Promise<void>): Response {
   return new Response(body, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+/** A model stream that sends nothing for this long is ended. */
+export const STREAM_IDLE_MS = 8_000;
+
+/** What one model stream showed it used. `ended` is true only for a stream that reached its own end marker. */
+export interface Meter {
+  ended: boolean;
+  promptTokens?: number;
+  completionTokens?: number;
+  chars: number;
+  pieces: number;
+}
+export const newMeter = (): Meter => ({ ended: false, chars: 0, pieces: 0 });
+
+/** reader.read(), but a silent stream is cancelled and throws. */
+async function readWithin(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      reader.read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('stream idle')), ms);
+      }),
+    ]);
+  } catch (error) {
+    reader.cancel().catch(() => {});
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Text deltas out of a Workers AI event stream. */
-export async function* deltas(stream: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+export async function* deltas(stream: ReadableStream<Uint8Array>, meter: Meter = newMeter()): AsyncGenerator<string> {
   const reader = stream.getReader();
   const dec = new TextDecoder();
   let buf = '';
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await readWithin(reader, STREAM_IDLE_MS);
     buf += done ? dec.decode() + '\n' : dec.decode(value, { stream: true });
     let nl: number;
     while ((nl = buf.indexOf('\n')) >= 0) {
@@ -88,13 +119,32 @@ export async function* deltas(stream: ReadableStream<Uint8Array>): AsyncGenerato
       buf = buf.slice(nl + 1);
       if (!line.startsWith('data:')) continue;
       const data = line.slice(5).trim();
-      if (data === '[DONE]') return;
+      if (data === '[DONE]') {
+        meter.ended = true;
+        return;
+      }
+      let text: unknown;
       try {
-        const chunk = JSON.parse(data) as { response?: unknown; choices?: { delta?: { content?: unknown } }[] };
-        const text = chunk.response ?? chunk.choices?.[0]?.delta?.content;
-        if (typeof text === 'string' || typeof text === 'number') yield String(text);
+        const chunk = JSON.parse(data) as {
+          response?: unknown;
+          choices?: { delta?: { content?: unknown } }[];
+          usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
+        };
+        text = chunk.response ?? chunk.choices?.[0]?.delta?.content;
+        const { prompt_tokens: i, completion_tokens: o } = chunk.usage ?? {};
+        // Every chunk carries its own share ("0 in, 1 out") and one near the end carries the total: keep the largest.
+        if (typeof i === 'number') meter.promptTokens = Math.max(meter.promptTokens ?? 0, i);
+        if (typeof o === 'number') meter.completionTokens = Math.max(meter.completionTokens ?? 0, o);
       } catch {
         /* a partial or unknown event */
+      }
+      if (typeof text === 'string' || typeof text === 'number') {
+        const piece = String(text);
+        if (piece) {
+          meter.chars += piece.length;
+          meter.pieces++;
+        }
+        yield piece;
       }
     }
     if (done) return;

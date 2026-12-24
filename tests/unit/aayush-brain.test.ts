@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { ANSWERS, findAnswer, topicOf } from '../../src/features/interview/brain/answers.ts';
@@ -5,6 +6,8 @@ import { journey } from '../../src/features/interview/brain/journey.ts';
 import { MAX_SPOKEN_CHARS, VOICE_QUESTIONS, type AskEvent } from '../../src/features/interview/contract.ts';
 import { AAYUSH_FACTS, aayushMessages, sentenceGate, UNKNOWN_LINE } from '../../worker/aayush.ts';
 import { handler as worker, type Env } from '../../worker/brain.ts';
+import { quota as pageQuota } from '../../src/features/interview/client.ts';
+import { deltas, newMeter, STREAM_IDLE_MS } from '../../worker/stream.ts';
 import {
   Budget,
   CHAT_CAP,
@@ -64,7 +67,8 @@ const ask = async (env: Env, message: string, over: Record<string, unknown> = {}
   const show = events.find((e) => e.t === 'show');
   return { events, done, text, show: show?.t === 'show' ? show.show : undefined };
 };
-const quota = async (env: Env, visit = VISIT) => (await worker.fetch(new Request(`https://site.test/api/quota?visit=${visit}`), env)).json();
+const quota = async (env: Env, visit = VISIT, ip = '203.0.113.5') =>
+  (await worker.fetch(new Request('https://site.test/api/quota', { headers: { 'x-visit': visit, 'cf-connecting-ip': ip } }), env)).json();
 const speak = (env: Env, text: string, say: string | undefined, visit = VISIT, ip?: string) =>
   worker.fetch(post('/api/tts', { text, visit, say }, ip), env);
 const speechCalls = (run: ReturnType<typeof modelSaying>) => run.mock.calls.filter(([m]) => m.includes('aura')).length;
@@ -409,5 +413,194 @@ describe('the daily ledger', () => {
     expect(ipGroup('2001:db8:1:2:aaaa::1')).toBe(ipGroup('2001:0db8:0001:0002:bbbb:cccc:dddd:eeee'));
     expect(ipGroup('2001:db8:1:3::1')).not.toBe(ipGroup('2001:db8:1:2::1'));
     expect(ipGroup('::ffff:203.0.113.5')).toBe('203.0.113.5');
+  });
+});
+
+const line = (o: unknown) => `data: ${JSON.stringify(o)}\n\n`;
+const DONE = 'data: [DONE]\n\n';
+/** A model stream that sends these chunks and then ends, breaks, or says nothing more. */
+function modelStream(chunks: string[], then: 'end' | 'break' | 'stall' = 'end', cancelled?: () => void) {
+  const enc = new TextEncoder();
+  const left = [...chunks];
+  return new ReadableStream<Uint8Array>({
+    pull(c) {
+      const next = left.shift();
+      if (next !== undefined) return c.enqueue(enc.encode(next));
+      if (then === 'end') c.close();
+      else if (then === 'break') c.error(new Error('connection lost'));
+      else return new Promise(() => {});
+    },
+    cancel: () => cancelled?.(),
+  });
+}
+/** An env on a ledger whose chat total the test can read. */
+function booked(run: () => Promise<unknown>) {
+  const sql = sqlite();
+  const env = { AI: { run: vi.fn(run) }, BUDGET: namespace(sql) } as unknown as Env;
+  const chat = () => (sql.exec("SELECT n FROM counters WHERE k = 'chat'").toArray()[0]?.n as number | undefined) ?? 0;
+  const replies = () => (sql.exec("SELECT n FROM counters WHERE k LIKE 'chat:ip:%'").toArray()[0]?.n as number | undefined) ?? 0;
+  return { env, chat, replies };
+}
+/** What a short typed question with no history reserves: more than 120 tokens out. */
+const RESERVED = 120 * 0.034868;
+
+describe('booking what a reply really cost', () => {
+  const ROBOT = { message: 'tell me about him' };
+  const robot = async (env: Env) => (await worker.fetch(post('/api/chat', ROBOT), env)).text();
+
+  it.each([
+    ['the AI Aayush', (env: Env) => ask(env, 'how does compatibility work?')],
+    ['the robot', robot],
+  ])('%s: books the usage the model reports and returns the rest', async (_, talk) => {
+    const b = booked(async () => modelStream([line({ response: 'I used rules.' }), line({ response: '', usage: { prompt_tokens: 900, completion_tokens: 20 } }), DONE]));
+    await talk(b.env);
+    expect(b.chat()).toBeCloseTo(900 * 0.004119 + 20 * 0.034868, 6);
+    expect(b.replies()).toBe(1);
+  });
+
+  it('reads the real shape: a share in every chunk, the total near the end', async () => {
+    const chunk = (response: string, i: number, o: number) => line({ response, usage: { prompt_tokens: i, completion_tokens: o } });
+    const shares = [chunk('', 41, 0), chunk('I used ', 0, 1), chunk('rules.', 0, 1), chunk('', 0, 0)];
+    const whole = booked(async () => modelStream([...shares, chunk('', 41, 8), DONE]));
+    await ask(whole.env, 'how does compatibility work?');
+    expect(whole.chat()).toBeCloseTo(41 * 0.004119 + 8 * 0.034868, 6);
+    const noTotal = booked(async () => modelStream([...shares, DONE]));
+    await ask(noTotal.env, 'how does compatibility work?');
+    expect(noTotal.chat()).toBeCloseTo(41 * 0.004119 + 2 * 0.034868, 6);
+  });
+
+  it('estimates from the text length when usage is missing, below the reservation', async () => {
+    const b = booked(async () => modelStream([line({ response: 'I used rules.' }), DONE]));
+    await ask(b.env, 'how does compatibility work?');
+    const input = aayushMessages('how does compatibility work?', []).reduce((n, m) => n + m.content.length, 0) / 3;
+    expect(b.chat()).toBeCloseTo(input * 0.004119 + Math.ceil('I used rules.'.length / 3) * 0.034868, 6);
+  });
+
+  it.each([
+    ['breaks after text', [line({ response: 'I used rules. ' })], 'break'],
+    ['breaks before any text', [], 'break'],
+    ['ends without its end marker', [line({ response: 'I used rules.' })], 'end'],
+  ] as const)('keeps the whole reservation when the stream %s', async (_, chunks, then) => {
+    const b = booked(async () => modelStream([...chunks], then));
+    await ask(b.env, 'how does compatibility work?');
+    expect(b.chat()).toBeGreaterThan(RESERVED);
+  });
+
+  it('keeps the neurons but not the visitor’s reply count when a broken stream said nothing', async () => {
+    const b = booked(async () => modelStream([], 'break'));
+    expect((await ask(b.env, 'how does compatibility work?')).done.source).toBe('tired');
+    expect(b.chat()).toBeGreaterThan(RESERVED);
+    expect(b.replies()).toBe(0);
+  });
+
+  it('gives everything back when the model refuses the call outright', async () => {
+    const b = booked(async () => Promise.reject(new Error('capacity')));
+    await ask(b.env, 'how does compatibility work?');
+    expect([b.chat(), b.replies()]).toEqual([0, 0]);
+  });
+
+  it('keeps the reservation when the model does not answer in time', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const b = booked(() => new Promise(() => {}));
+      let out: Awaited<ReturnType<typeof ask>> | undefined;
+      void ask(b.env, 'how does compatibility work?').then((r) => (out = r));
+      while (!out) {
+        await new Promise((r) => setImmediate(r));
+        await vi.advanceTimersByTimeAsync(1000);
+      }
+      expect(out.done.source).toBe('tired');
+      expect(b.chat()).toBeGreaterThan(RESERVED);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a reply that crosses 00:00 UTC takes nothing off the new day', async () => {
+    const clock = { t: Date.parse('2026-12-22T23:59:59Z') };
+    const sql = sqlite();
+    const l = new Ledger(sql, { now: () => clock.t });
+    const takenAt = clock.t;
+    await l.takeChat({ ip: '203.0.113.5' }, 11);
+    clock.t += 2000;
+    await l.takeChat({ ip: '203.0.113.5' }, 11);
+    await l.settleChat(11, 5, takenAt);
+    expect(sql.exec("SELECT n FROM counters WHERE k = 'chat'").toArray()[0]?.n).toBe(11);
+  });
+});
+
+describe('a silent model stream', () => {
+  it(`is ended after ${STREAM_IDLE_MS / 1000} seconds without data, and cancelled`, async () => {
+    vi.useFakeTimers();
+    try {
+      const cancelled = vi.fn();
+      const meter = newMeter();
+      const out: string[] = [];
+      let failed: unknown;
+      void (async () => {
+        for await (const d of deltas(modelStream([line({ response: 'I build' })], 'stall', cancelled), meter)) out.push(d);
+      })().catch((e) => (failed = e));
+      await vi.advanceTimersByTimeAsync(STREAM_IDLE_MS - 1);
+      expect([out, failed]).toEqual([['I build'], undefined]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(failed).toBeInstanceOf(Error);
+      expect(cancelled).toHaveBeenCalled();
+      expect(meter.ended).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('finishes the answer for the visitor with what had come', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const b = booked(async () => modelStream([line({ response: 'I used rules. ' })], 'stall'));
+      let out: Awaited<ReturnType<typeof ask>> | undefined;
+      void ask(b.env, 'how does compatibility work?').then((r) => (out = r));
+      while (!out) {
+        await new Promise((r) => setImmediate(r));
+        await vi.advanceTimersByTimeAsync(1000);
+      }
+      expect(out.text).toBe('I used rules.');
+      expect(out.done.source).toBe('model');
+      expect(b.chat()).toBeGreaterThan(RESERVED);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('/api/quota', () => {
+  it('counts what is left for the address, not only for the visit', async () => {
+    const env = makeEnv();
+    for (let i = 0; i < IP_VOICE_QUESTIONS - 2; i++) await ask(env, 'skills', { via: 'voice', visit: `visit-${1000 + i}` });
+    expect(await quota(env, 'visit-new')).toMatchObject({ spokenLeft: 2 });
+    expect((await ask(env, 'skills', { via: 'voice', visit: 'visit-new' })).done.quota.spokenLeft).toBe(1);
+    await ask(env, 'skills', { via: 'voice', visit: 'visit-new' });
+    expect(await quota(env, 'visit-other')).toMatchObject({ spokenLeft: 0 });
+    expect(await quota(env, 'visit-other', '198.51.100.9')).toMatchObject({ spokenLeft: VOICE_QUESTIONS });
+  });
+
+  it('takes the visit id from a header and never from the address', async () => {
+    const env = makeEnv();
+    expect((await worker.fetch(new Request(`https://site.test/api/quota?visit=${VISIT}`), env)).status).toBe(400);
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ spokenLeft: 3, voice: true }));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      expect(await pageQuota(VISIT)).toEqual({ spokenLeft: 3, voice: true });
+      expect(fetch.mock.calls[0]![0]).toBe('/api/quota');
+      expect(fetch.mock.calls[0]![1]?.headers).toEqual({ 'x-visit': VISIT });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('what is logged', () => {
+  it('the worker config turns request and console logs off, and the worker writes none', () => {
+    const config = JSON.parse(readFileSync('wrangler.brain.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')) as Record<string, unknown>;
+    expect(config.observability).toEqual({ enabled: false, logs: { enabled: false, invocation_logs: false } });
+    expect(config.logpush).toBe(false);
+    for (const file of ['brain', 'budget', 'stream', 'aayush', 'prompt', 'index']) expect(readFileSync(`worker/${file}.ts`, 'utf8'), file).not.toMatch(/console\./);
   });
 });
