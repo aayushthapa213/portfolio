@@ -10,7 +10,7 @@ import type { Project } from '../../data/types.ts';
 import type { ProjectSlug, Topic } from './contract.ts';
 import type { Clip } from './stages/clip.ts';
 
-export const TITLE = 'Full-stack developer building AI-powered apps';
+export const TITLE = valueOf(content.profile.headline) ?? '';
 export const ROLE = 'Open to AI engineering and development roles';
 export const LABEL = 'AI version of Aayush';
 export const GREETING = "Hi, I'm Aayush. Ask me anything.";
@@ -43,8 +43,8 @@ export interface StageProject {
 
 const text = (p: Project, k: 'name' | 'summary') => valueOf(p[k]) ?? '';
 
-/** The only project with a caveat: the brief says so, and it is the one honest thing to add. */
-export const CAVEAT: Partial<Record<ProjectSlug, string>> = { 'shopit-nepal': ' This is a personal rebuild, not the official site.' };
+/** Said again at the top of the case study, above the picture. Its summary carries the same words everywhere else. */
+export const CAVEAT: Partial<Record<ProjectSlug, string>> = { 'shopit-nepal': 'This is a personal rebuild, not the official site.' };
 
 export function stageProjects(): StageProject[] {
   return STAGE_SLUGS.flatMap((slug) => {
@@ -59,7 +59,7 @@ export function stageProjects(): StageProject[] {
         summary,
         stack: (valueOf(p.stack) ?? []).slice(0, 5),
         url: valueOf(p.liveUrl),
-        line: `${name}. ${summary}${CAVEAT[slug] ?? ''}`,
+        line: `${name}. ${summary}`,
         did: null,
         image: `/images/demos/${slug}-desktop.webp`,
         video: { wide: `/videos/demos/${slug}-desktop.mp4`, small: `/videos/demos/${slug}-phone.mp4` },

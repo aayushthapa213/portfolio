@@ -30,7 +30,8 @@ function isThresholdCue(name: CueName): boolean {
   return name === 'hero' || name === 'projects' || name === 'skills' || name === 'education' || name === 'contact';
 }
 
-export function SoundProvider({ children }: { children: ReactNode }) {
+/** `inWorld`: the first world is on screen. Only there does the ambience play. */
+export function SoundProvider({ children, inWorld = true }: { children: ReactNode; inWorld?: boolean }) {
   const [enabled, setEnabled] = useState(readEnabled);
   const [engineReady, setEngineReady] = useState(false);
   const enabledRef = useRef(enabled);
@@ -130,7 +131,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!enabled || !AUDIO_SUPPORTED || engineReady) return;
+    if (!inWorld || !enabled || !AUDIO_SUPPORTED || engineReady) return;
 
     const events = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
     let active = false;
@@ -157,7 +158,13 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     };
     registerListeners();
     return removeListeners;
-  }, [enabled, engineReady, start]);
+  }, [inWorld, enabled, engineReady, start]);
+
+  // Outside its world the ambience rests, whatever was saved: no other page has a switch for it.
+  useEffect(() => {
+    if (inWorld) resume();
+    else pause();
+  }, [inWorld, pause, resume]);
 
   return (
     <SoundContext.Provider value={{ enabled, muted: !enabled, setMuted, setDucked, pause, supported: AUDIO_SUPPORTED, toggle, cue, stopAll, resume }}>

@@ -39,10 +39,7 @@ function Projects({ index, session }: { index: number; session: Session }) {
       <article ref={box} className="iv-scroll iv-project" key={p.slug} tabIndex={-1}>
         <Media p={p} />
         <h3>{p.name}</h3>
-        <p>
-          {p.summary}
-          {p.slug === 'shopit-nepal' && ' A personal rebuild, not the official site.'}
-        </p>
+        <p>{p.summary}</p>
         {p.did && (
           <p>
             <b>What I did</b> {p.did}

@@ -189,7 +189,7 @@ export const experienceStore = createStore<ExperienceState>((set, get) => ({
     saveQuality(quality);
     set((s) => {
       const canRender3d = allows3d(quality, s.tier, s.fallback2d);
-      return canRender3d ? { quality, canRender3d, notice: null } : { quality, canRender3d, mode: '2d', sceneReady: false };
+      return canRender3d ? { quality, canRender3d, notice: null } : { quality, canRender3d, mode: '2d', sceneReady: false, notice: s.mode === '3d' ? 'unavailable' : s.notice };
     });
   },
 }));

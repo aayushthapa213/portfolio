@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
@@ -48,10 +48,29 @@ describe('shell', () => {
     expect(screen.queryByRole('button', { name: 'Talk to me' })).toBeNull();
   });
 
-  it('keeps a labelled sound toggle in the header, off by default', () => {
+  it.each(['#projects', '#resume', '#contact', '#skills'])('%s leaves the robot, sound and quality to the world and links to the AI', (hash) => {
+    go(hash);
+    expect(screen.queryByRole('button', { name: /Talk to me|^Sound/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Quality' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ask me anything' }).getAttribute('href')).toBe('#');
+  });
+
+  it('a first tap works in the same frame the keys appear', () => {
+    go('#');
+    act(() => screen.getByRole('button', { name: 'Projects' }).click());
+    expect(document.querySelector('.iv')?.getAttribute('data-mode')).toBe('stage');
+  });
+
+  it('says ShopIt is a personal rebuild in the list, the case study and the résumé', async () => {
+    const words = /a personal rebuild, not the official site/i;
     go('#projects');
-    const toggle = screen.getByRole('button', { name: /^Sound/ });
-    expect(toggle.getAttribute('aria-pressed')).not.toBe('true');
+    expect(screen.getByRole('main').textContent).toMatch(words);
+    cleanup();
+    go('#resume');
+    expect(screen.getByRole('main').textContent).toMatch(words);
+    cleanup();
+    go('#projects/shopit-nepal');
+    expect((await screen.findByRole('dialog')).textContent).toMatch(words);
   });
 
   it('opens a case study and closes it with Esc, returning focus to the trigger', async () => {
