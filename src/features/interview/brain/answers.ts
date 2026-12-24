@@ -86,7 +86,7 @@ export const ANSWERS: Answer[] = [
 
   // This site is the AI project to show; before the two below, whose patterns would also take these.
   line('ai-projects', 'Yes, this site: you can talk or type to an AI version of me that answers only from approved facts, with a voice limit per visit and a daily AI budget.', [
-    /\b(use|used|using) ai (in|on|for) (your|any|the) .*\b(projects?|apps?|work)\b|\bai (powered|projects?|apps?)\b|\b(projects?|apps?) .*\b(use|uses|using|with) ai\b/,
+    /\b(use|used|using) ai (in|on|for) (your|any|the) .*\b(projects?|apps?|work)\b|\bai (powered|projects?|apps?)\b|\b(projects?|apps?) .*\b(use|uses|using|with) ai\b|\b(anything|something) .*\b(has|have|with|uses?|using) (an? )?ai\b/,
   ]),
   line('site-stack', 'This site is built with React, TypeScript, Three.js and Cloudflare Workers with Workers AI. The face is drawn with WebGL dots, and there’s a 3D village to walk through.', [
     /\b(this|your) (site|website|portfolio)( site| website)? (is )?(built|made) (with|in|using|on)\b|\b(what|which) .*\b(build|built|make|made|behind|stack|tech|powers)\b.*\bthis (site|website|portfolio)\b|\bhow (did you (build|make)|was|is) (this|your) (site|website|portfolio)\b/,

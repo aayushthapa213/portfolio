@@ -127,6 +127,8 @@ describe('the answer list', () => {
     ['what was your role on BuildMyPC', 'unknown'],
     ['Do you use AI in your projects?', 'ai-projects'],
     ['show me something AI-powered', 'ai-projects'],
+    ['Have you made anything that has an AI inside it?', 'ai-projects'],
+    ['show me something with AI', 'ai-projects'],
     ['what is this site built with?', 'site-stack'],
     ['how did you build this website', 'site-stack'],
     ['Are you the founder of The Lamjung Drop?', 'unknown'],
