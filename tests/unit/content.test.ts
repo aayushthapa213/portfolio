@@ -1,11 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../../src/data/content.ts';
+import { skillGroups } from '../../src/features/interview/facts.ts';
 import { countTodos, validateContent } from '../../src/data/schema.ts';
 import { repoUrl, valueOf } from '../../src/data/select.ts';
 import { TODO, type Content } from '../../src/data/types.ts';
 
 const clone = (): Content => structuredClone(content);
 const ok = <T>(value: T) => ({ value, verified: true as const });
+
+describe('skills', () => {
+  it('names one tool each and credits only projects whose stack lists it', () => {
+    for (const s of content.skills)
+      for (const slug of s.projects) {
+        const stack = valueOf(content.projects.find((p) => p.slug === slug)!.stack) ?? [];
+        expect(stack, `${s.name} on ${slug}`).toContain(s.name);
+      }
+  });
+
+  it('puts each in exactly one group on the landing, under its own heading', () => {
+    const grouped = skillGroups();
+    expect(grouped.map((g) => g.title)).toEqual(['Frontend', 'Backend and cloud', 'AI and data', '3D']);
+    expect(grouped.flatMap((g) => g.skills.map((s) => s.name)).sort()).toEqual(content.skills.map((s) => s.name).sort());
+    expect(grouped[2]!.skills.map((s) => s.name)).toEqual(['Tesseract.js', 'Python', 'Pandas', 'scikit-learn', 'TensorFlow / Keras', 'Statsmodels', 'face_recognition', 'OpenCV'].sort((a, b) => content.skills.findIndex((s) => s.name === a) - content.skills.findIndex((s) => s.name === b)));
+    expect(grouped[3]!.skills.map((s) => s.name)).toEqual(['Three.js', 'React Three Fiber']);
+  });
+});
 
 describe('content validation', () => {
   it('accepts the shipped data, TODO placeholders included', () => {

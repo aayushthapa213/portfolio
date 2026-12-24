@@ -84,6 +84,13 @@ export const ANSWERS: Answer[] = [
     /^(projects?|(show( me)?|see|view|open) (all )?(your |the |some )?(projects?|work|portfolio)|(your|my) (projects?|work|portfolio)|what (projects? )?(have|did) you (built|build|made|make)|what (are )?your (best )?projects|tell me about your (projects|work))$/,
   ], { topic: 'projects' }),
 
+  // This site is the AI project to show; before the two below, whose patterns would also take these.
+  line('ai-projects', 'Yes, this site: you can talk or type to an AI version of me that answers only from approved facts, with a voice limit per visit and a daily AI budget.', [
+    /\b(use|used|using) ai (in|on|for) (your|any|the) .*\b(projects?|apps?|work)\b|\bai (powered|projects?|apps?)\b|\b(projects?|apps?) .*\b(use|uses|using|with) ai\b|\b(anything|something) .*\b(has|have|with|uses?|using) (an? )?ai\b/,
+  ]),
+  line('site-stack', 'This site is built with React, TypeScript, Three.js and Cloudflare Workers with Workers AI. The face is drawn with WebGL dots, and there’s a 3D village to walk through.', [
+    /\b(this|your) (site|website|portfolio)( site| website)? (is )?(built|made) (with|in|using|on)\b|\b(what|which) .*\b(build|built|make|made|behind|stack|tech|powers)\b.*\bthis (site|website|portfolio)\b|\bhow (did you (build|make)|was|is) (this|your) (site|website|portfolio)\b/,
+  ]),
   line('ai-work', 'I build apps with AI in the loop, and I’ve practised machine learning with scikit-learn and TensorFlow: sentiment analysis, forecasting and digit recognition.', [
     /\b(machine learning|deep learning|data science|(ai|ml) (work|experience|projects?|skills?)|do you know (ai|ml|python)|tensorflow|scikit)\b/,
   ], { topic: 'skills' }),
@@ -114,6 +121,7 @@ export const ANSWERS: Answer[] = [
   line('work', 'Since January 2026 I’ve been Student Coordinator at TechSkills Institute. Before that I was a junior video editor there, from June to December 2025.', [
     /^((your )?(job|work experience|experience)|where (do|did) you work|(do you have|are you) (a job|working|employed)( .*)?|what is your (current )?(job|role)|tell me about your (job|work experience|experience))$/,
     /^((what (do|are) you (do|doing) at|tell me about) )?techskills( institute)?$/,
+    /^(what is|whats|what was) your (role|job|position|title) (at|with) techskills( institute)?$/,
   ], { topic: 'journey' }),
   line('journey', 'School in Lamjung and the Kathmandu Valley, then +2 Science and BCA. Along the way I edited video, and now I’m building software.', [
     /^(journey|timeline|(show( me)? |tell me about )?(your )?(journey|story|background|timeline)|how did you get here)$/,
@@ -136,6 +144,13 @@ export const ANSWERS: Answer[] = [
   ], { topic: 'contact' }),
   line('start-date', 'Yes, I’m open to AI engineering and development roles. I’m in a full-time staff job now, so email me about a start date.', [
     /\b(when|how soon) (can|could) you (start|join)\b|\b(can|could) you (start|join) (right away|immediately|now|soon|today)\b/,
+  ], { topic: 'contact' }),
+  line('why-hire', 'Four of my projects are live for you to try. I build with TypeScript, React, Next.js and Node, and with AI: agents write the first draft, I make the calls.', [
+    /\bwhy (should|would) (we|i|someone|anyone|a company) (hire|choose|pick) (you|aayush)\b|\bwhy hire (you|aayush)\b/,
+  ], { topic: 'projects' }),
+  // Internship, full time and remote: say what is open and leave the terms to email. Freelance, notice and rates stay unknown.
+  line('availability', 'I’m open to AI engineering and development roles. Email me about the details.', [
+    /^(?!.*\b(freelanc\w*|notice|rates?|student|studying)\b)(((are you|would you be|will you be) (currently )?(open to|available for|looking for|interested in|seeking|up for)|(would|will|do|can|could) you (consider|take|accept|want)) .*\b(internships?|intern|full ?time|remote(ly)?)\b|((can|could|would|will) you )?(work|join) (remotely|full ?time)\b|(what is |whats )?your availability$)/,
   ], { topic: 'contact' }),
   line('open-to-work', 'Yes, I’m open to AI engineering and development roles. Email is the best way to reach me.', [
     /^((are you )?(currently |still )?(looking for|seeking|open to) (a |any )?(new )?(work|jobs?|roles?|opportunit(y|ies)|offers?)( right now| at the moment)?|are you (currently )?(available|hireable)( for (work|hire))?|are you available to hire|can (i|we) hire you|are you open to being hired|do you (want|need) (a )?(job|work))$/,
