@@ -6,7 +6,7 @@ import type { FaceHandle } from './face/dotFace.ts';
 import { loadPoints } from './face/points.ts';
 import type { Session, SessionState } from './session.ts';
 import { signals } from './signals.ts';
-import { speechOf, wordLevel } from './speech.ts';
+import { lipsAt, SHUT, speechOf, voiced, type Lips, type Spoken } from './speech.ts';
 
 /** Changes whenever another word is out. */
 const wordKey = (s: SessionState) => (s.phase === 'speaking' ? s.revealed : 0);
@@ -60,7 +60,8 @@ export function useEngine(session: Session | null, state: SessionState, live: bo
     let words = wordKey(latest.current);
     signals.phase = latest.current.phase;
     signals.level = 0;
-    const word = { at: -9999, ms: 1, beats: 1, force: 0 };
+    let word: Spoken | null = null;
+    let wordFrom = 0;
     const tick = (now: number) => {
       const s = latest.current;
       const p = s.phase;
@@ -71,15 +72,23 @@ export function useEngine(session: Session | null, state: SessionState, live: bo
       if (seen !== words) {
         words = seen;
         const w = p === 'speaking' ? (s.caption.trim().split(/\s+/)[s.revealed - 1] ?? '') : '';
-        if (w) Object.assign(word, speechOf(w), { at: now });
+        if (w) {
+          word = speechOf(w, sounding ? 300 : undefined);
+          wordFrom = now;
+        }
       }
       let v = 0;
+      let lips: Lips = SHUT;
       if (p === 'listening') v = mic > 0 ? mic : 0.25 + 0.2 * Math.abs(Math.sin(now / 260));
-      else if (p === 'speaking') v = sounding ? voice : wordLevel(word, now - word.at);
+      else if (p === 'speaking') {
+        const shape = word && lipsAt(word, now - wordFrom);
+        lips = sounding ? voiced(shape, voice) : (shape ?? SHUT);
+        v = sounding ? voice : lips[0] * 0.8;
+      }
       shown += (v - shown) * (1 - Math.exp(-dt * (v > shown ? 30 : 14)));
       const f = face.current;
       // Front while he listens; towards the stage when one is open (below on a phone, to the right on desktop).
-      f?.drive(p, shown, p === 'listening' ? [0, 0] : s.stage ? (innerWidth < 900 ? [0.25, 0.8] : [0.8, 0.1]) : null);
+      f?.drive(p, shown, p === 'listening' ? [0, 0] : s.stage ? (innerWidth < 900 ? [0.25, 0.8] : [0.8, 0.1]) : null, lips);
       if (signals.phase !== p) {
         signals.phase = p;
         signals.pulse = now;

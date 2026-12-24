@@ -6,7 +6,7 @@ import { unpack } from '../../src/features/interview/face/points.ts';
 import { edgePoint } from '../../src/features/interview/face/trace.ts';
 import { wordsAt, type Phase } from '../../src/features/interview/session.ts';
 import { voicedShare } from '../../src/features/interview/speaker.ts';
-import { speechOf, wordLevel } from '../../src/features/interview/speech.ts';
+import { lipsAt, pace, SHUT, speechOf, voiced } from '../../src/features/interview/speech.ts';
 
 const seeded = (s: number) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const DT = 1 / 60;
@@ -121,11 +121,35 @@ describe('words in time with the voice', () => {
     expect(share[share.length - 1]!).toBe(1);
   });
 
-  it('moves the mouth without sound, once per syllable, and shuts it after the word', () => {
-    expect(speechOf('portfolio').beats).toBeGreaterThan(speechOf('build').beats);
+  it('gives each sound its mouth: shut on m and p, round on oo, corners apart on ee, wide open on a', () => {
+    const shapes = (w: string) => speechOf(w).shapes.map((s) => s.lips);
+    expect(shapes('map').map((l) => l[3])).toEqual([1, 0, 1]);
+    expect(shapes('map')[1]![0]).toBeGreaterThan(0.7);
+    expect(shapes('food')[1]![2]).toBe(1);
+    expect(shapes('see')[1]![1]).toBeGreaterThan(0.9);
+    expect(shapes('made')).toHaveLength(3); // the last e is silent
+    expect(shapes('BCA')).toHaveLength(5); // said letter by letter: bee, cee, ay
+    expect(shapes('BCA')[4]![1]).toBeGreaterThan(0.5);
+    expect(shapes('2022')).not.toHaveLength(0);
+    expect(shapes('...')).toEqual([]);
+  });
+
+  it('is over when the word is, and takes longer for long words and after a comma', () => {
     const w = speechOf('build');
-    expect(wordLevel(w, w.ms / 2)).toBeGreaterThan(0.3);
-    expect(wordLevel(w, w.ms)).toBe(0);
+    expect(lipsAt(w, w.ms / 2)).not.toBeNull();
+    expect(lipsAt(w, w.ms)).toBeNull();
+    expect(pace('portfolio')).toBeGreaterThan(pace('build'));
+    expect(pace('build,')).toBeGreaterThan(pace('build'));
+  });
+
+  it('with a voice the mouth opens as far as the voice is loud', () => {
+    const a = speechOf('a').shapes[0]!.lips;
+    expect(voiced(a, 0)[0]).toBe(0);
+    expect(voiced(a, 0.6)[0]).toBeGreaterThan(voiced(a, 0.2)[0]);
+    expect(voiced(null, 0.6)[0]).toBeGreaterThan(0.3);
+    const life = createLife(seeded(6));
+    for (let i = 0; i < 30; i++) life.step(DT, { phase: 'speaking', level: 0.9, lips: SHUT, aim: [0, 0] });
+    expect(life.pose.jaw).toBeLessThan(0.01);
   });
 });
 

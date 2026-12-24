@@ -6,6 +6,7 @@
  * removes every listener and releases the GL context.
  */
 import type { Phase } from '../session.ts';
+import type { Lips } from '../speech.ts';
 import { createLife, SHELLS } from './life.ts';
 import type { FacePoints } from './points.ts';
 import { createTrace } from './trace.ts';
@@ -20,7 +21,7 @@ export interface FaceOptions {
 export interface FaceHandle {
   assemble(): void;
   /** What he is doing now; the face eases towards it from wherever it is. `to` turns the head, null follows the pointer. */
-  drive(phase: Phase, level: number, to: [number, number] | null): void;
+  drive(phase: Phase, level: number, to: [number, number] | null, lips?: Lips): void;
   /** Dots leave the shoulder and draw the edge of the element `find` returns; it is asked every frame, because the layout may still settle. */
   trace(find: () => Element | null): void;
   /** The mouth on the screen, in CSS pixels, with the head's turn. */
@@ -33,14 +34,14 @@ export interface FaceHandle {
 
 const VS = `
 attribute vec2 aPos; attribute vec2 aSA; attribute vec3 aCol; attribute vec2 aMisc; attribute vec2 aOff; attribute vec2 aTurn; attribute vec3 aLit; attribute float aHeld;
-uniform vec2 uTurn, uHead, uPtr; uniform vec3 uPivot, uCam; uniform vec4 uGaze;
+uniform vec2 uTurn, uHead, uPtr; uniform vec3 uPivot, uCam; uniform vec4 uGaze; uniform vec3 uLips;
 uniform vec2 uRes, uEyeL, uEyeR; uniform vec4 uRect; uniform float uCell, uDpr, uTime, uAsm, uLife, uJaw, uBrow, uBlink, uBreath, uFlow, uRipple, uPtrS, uPtrR; uniform vec2 uMouth;
 uniform float uLoose[${SHELLS}]; uniform vec3 uKey, uRim, uUnder;
 varying vec3 vCol; varying float vA, vSoft;
 float near(vec2 q, vec2 c, vec2 r){ return smoothstep(1.0, 0.25, length((q-c)/r)); }
 void main(){
   float seed = aMisc.y, part = aMisc.x;
-  float iris = step(0.75, part)*step(part, 1.5), lid = step(1.5, part)*step(part, 2.5), lash = step(2.5, part), stays = step(0.25, part)*step(part, 0.75), under = stays*step(part, 0.5);
+  float iris = step(0.75, part)*step(part, 1.5), lid = step(1.5, part)*step(part, 2.5), lash = step(2.5, part), stays = step(0.25, part)*step(part, 0.75), under = stays*step(part, 0.5), tooth = step(0.65, part)*step(part, 0.73), inner = stays - under - tooth;
   vec2 q = aPos;
   float size = aSA.x*(1.0+3.0*under), alpha = aSA.y;
   // eyes: the iris slides behind the lids; in a blink the lid comes down over it and the lashes go with it
@@ -49,13 +50,21 @@ void main(){
   // brows go up together, the jaw takes lower lip, beard and chin down, the upper lip lifts a hair
   q.y -= uBrow*0.011*max(near(aPos, uEyeL-vec2(0.0,0.055), vec2(0.14,0.055)), near(aPos, uEyeR-vec2(0.0,0.055), vec2(0.14,0.055)))*(1.0-step(0.75, part));
   vec2 m = aPos - uMouth;
-  float wide = smoothstep(0.24, 0.05, abs(m.x)), lower = smoothstep(-0.0035, 0.004, m.y);
-  // only the lips part, most in the middle; the cheeks beside them stretch smoothly
-  float open = lower*max(0.0, 1.0-pow(m.x/0.078, 2.0))*smoothstep(0.09, 0.03, m.y);
-  float jaw = max(open, 0.72*wide*smoothstep(-0.002, 0.075, m.y)*smoothstep(0.215, 0.12, m.y));
-  float lip = (1.0-lower)*near(aPos, uMouth-vec2(0.0,0.012), vec2(0.078,0.030));
-  q.y += uJaw*(jaw*0.0165 - lip*0.0028)*(1.0-stays);
-  q.x -= m.x*uJaw*0.09*near(aPos, uMouth, vec2(0.13,0.06))*(1.0-stays);
+  float wide = smoothstep(0.24, 0.05, abs(m.x)), lower = step(0.0, m.y);
+  // only the lips part, most in the middle; the cheeks beside them stretch smoothly. uLips: corners apart, lips round, lips pressed together
+  float apart = 0.03*uJaw*max(0.0, 1.0-pow(abs(m.x)/0.078, 2.5)), raise = (0.0045*uJaw + 0.0022*uLips.x*uJaw)*max(0.0, 1.0-pow(m.x/0.09, 2.0));
+  float slack = wide*smoothstep(mix(-0.002, -0.075, smoothstep(0.075, 0.14, abs(m.x))), 0.08, m.y)*smoothstep(0.215, 0.12, m.y);
+  float lip = (1.0-lower)*smoothstep(-0.055, -0.02, m.y);
+  q.y += (max(lower*smoothstep(0.09, 0.03, m.y)*apart, 0.0235*uJaw*slack) - lip*raise)*(1.0-stays);
+  float corners = (0.13*uLips.x - 0.25*uLips.y - 0.07*uJaw)*near(aPos, uMouth, vec2(0.2,0.12));
+  q.x += m.x*corners*(1.0-stays+inner);
+  q.y += m.y*(0.16*uLips.y - 0.32*uLips.z - 0.1*uLips.x)*near(aPos, uMouth, vec2(0.13,0.06))*(1.0-stays);
+  size *= 1.0 + (1.0-stays)*(0.38*uJaw*wide*smoothstep(-0.05, 0.0, m.y)*smoothstep(0.1, 0.06, m.y) + 0.14*uLips.y*near(aPos, uMouth, vec2(0.26,0.12)))*smoothstep(0.05, 0.09, abs(m.x)) + (1.0-stays)*0.1*uLips.y*near(aPos, uMouth, vec2(0.13,0.07)); // where the cheek stretches its dots grow
+  // behind the lips: the dark fills the opening from lip to lip, the upper teeth stay with the skull and end where the lower lip begins
+  float deep = clamp(m.y/0.0131, 0.0, 1.0);
+  q.y = mix(q.y, uMouth.y + mix(-raise-0.002, apart+0.003, deep), inner); size *= 1.0 + inner*uJaw*1.1;
+  float room = 0.03*uJaw*max(0.0, 1.0-pow(abs(m.x)/(0.078*(1.0+corners)), 2.5));
+  alpha *= mix(1.0, smoothstep(0.001, 0.005, room - m.y)*smoothstep(0.001, 0.007, room)*(1.0-0.75*uLips.y), tooth);
   // The head turns in space about an axis behind the face, the neck about half as far, the shoulders a little (turn.ts has the same sums).
   float held = aHeld, yaw = uTurn.x*held, pitch = uTurn.y*held, sy = sin(yaw), cy = cos(yaw), near1 = 1.0 - aTurn.x/uCam.z;
   vec2 w1 = vec2(q.x, q.y*uRect.w/uRect.z) - uCam.xy;
@@ -65,7 +74,9 @@ void main(){
   vec2 f = uRect.xy + (uCam.xy + s1)*uRect.z;
   // his ears: the front photo's give way to the measured ones on the side he shows, and go behind the cheek on the other
   float shown = yaw*(aPos.x < 0.5 ? 1.0 : -1.0), sideEar = step(0.01, part)*step(part, 0.03), frontEar = step(0.03, part)*step(part, 0.05), nape = step(0.05, part)*step(part, 0.07);
-  alpha *= 1.0 - smoothstep(0.03, 0.12, yaw)*step(0.1, part)*step(part, 0.2)*smoothstep(0.38, 0.44, aPos.y); // the edge of his cheek is no edge once its side shows
+  alpha *= 1.0 - smoothstep(0.03, 0.12, yaw)*step(0.1, part)*step(part, 0.2)*smoothstep(0.32, 0.22, aPos.x); // the edge of his cheek and hair is no edge once its side shows
+  // nor are the loose ends of the hair there: a turn would pull them apart and leave them standing beside him
+  alpha *= 1.0 - smoothstep(0.03, 0.12, abs(yaw))*step(0.07, part)*step(part, 0.09)*smoothstep(0.1, 0.2, abs(aPos.x-0.47));
   alpha *= mix(1.0, smoothstep(0.02, 0.09, shown), sideEar)*mix(1.0, (1.0-smoothstep(0.05, 0.12, shown))*(1.0-smoothstep(0.08, 0.15, -shown)), frontEar)*mix(1.0, smoothstep(0.01, 0.06, abs(uTurn.x)+abs(uTurn.y)), nape);
   // turned to the left, his cheek covers the edge light; the under-layer draws in on the side he turns to, so it never shows past him
   alpha *= mix(1.0, smoothstep(-0.11, -0.01, yaw), step(0.1, part)*step(part, 0.2));
@@ -85,7 +96,7 @@ void main(){
   // light: one lamp from the upper right gives form around the average, a thin edge light on the left
   vec3 lamp = uKey/max(0.001, dot(uKey, vec3(0.333)));
   vec3 col = aCol*mix(vec3(0.6), mix(vec3(1.0), lamp, 0.4)*1.4, aLit.x);
-  col = mix(col, uRim, aLit.y*0.8); alpha = min(1.0, alpha + aLit.y*0.2);
+  float edge = aLit.y*(1.0 - smoothstep(0.03, 0.12, yaw)*smoothstep(0.34, 0.24, aPos.x)); col = mix(col, uRim, edge*0.8); alpha = min(1.0, alpha + edge*0.2*step(0.01, alpha));
   float dr = distance(f, c)/uRect.w;
   float wave = sin(dr*22.0 - uTime*6.5)*uRipple;
   f += normalize(f-c+0.001)*wave*uCell*(1.2+dr*5.0);
@@ -150,7 +161,7 @@ const MAX_PITCH = (5 * Math.PI) / 180;
 export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: FacePoints, opts: FaceOptions): FaceHandle {
   const { meta, data, count: N } = pts;
   const reduce = opts.reduced;
-  const state = { phase: 'idle' as Phase, level: 0, look: [0, 0] as [number, number], lookT: [0, 0] as [number, number], aim: null as [number, number] | null, asm: reduce ? 1 : 0, t0: performance.now(), hold: opts.intro && !reduce };
+  const state = { phase: 'idle' as Phase, level: 0, lips: undefined as Lips | undefined, look: [0, 0] as [number, number], lookT: [0, 0] as [number, number], aim: null as [number, number] | null, asm: reduce ? 1 : 0, t0: performance.now(), hold: opts.intro && !reduce };
   const life = createLife();
   const pose = life.pose;
   const ptr = { x: -9999, y: -9999, active: false, s: 0 };
@@ -183,7 +194,8 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       state.asm = reduce ? 1 : 0;
       state.t0 = performance.now();
     },
-    drive(phase, level, to) {
+    drive(phase, level, to, lips) {
+      state.lips = lips;
       state.phase = phase;
       state.level = level;
       state.aim = to;
@@ -334,7 +346,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     gl.vertexAttribPointer(offSlot, 2, gl.FLOAT, false, 0, 0);
   };
   const U: Record<string, WebGLUniformLocation | null> = {};
-  ['uRes', 'uRect', 'uCell', 'uDpr', 'uTime', 'uAsm', 'uLife', 'uJaw', 'uBrow', 'uBlink', 'uBreath', 'uGaze', 'uFlow', 'uLoose', 'uRipple', 'uTurn', 'uPivot', 'uCam', 'uHead', 'uEyeL', 'uEyeR', 'uMouth', 'uKey', 'uRim', 'uUnder', 'uPtr', 'uPtrS', 'uPtrR'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+  ['uRes', 'uRect', 'uCell', 'uDpr', 'uTime', 'uAsm', 'uLife', 'uJaw', 'uLips', 'uBrow', 'uBlink', 'uBreath', 'uGaze', 'uFlow', 'uLoose', 'uRipple', 'uTurn', 'uPivot', 'uCam', 'uHead', 'uEyeL', 'uEyeR', 'uMouth', 'uKey', 'uRim', 'uUnder', 'uPtr', 'uPtrS', 'uPtrR'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
   tracer = createTrace(gl);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -373,7 +385,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     const bh = r.height;
     if (!reduce) {
       state.asm = state.hold ? 0 : Math.max(0, Math.min(1, (now - state.t0) / 1500));
-      life.step(dt, { phase: state.phase, level: state.level, aim: state.aim ?? state.lookT });
+      life.step(dt, { phase: state.phase, level: state.level, lips: state.lips, aim: state.aim ?? state.lookT });
     }
     ptr.s += ((ptr.active ? 1 : 0) - ptr.s) * Math.min(1, dt * 10);
     const R = Math.min(70, Math.max(50, bw * 0.095));
@@ -440,6 +452,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
       g.uniform1f(U.uAsm!, state.asm);
       g.uniform1f(U.uLife!, reduce ? 0 : 1);
       g.uniform1f(U.uJaw!, pose.jaw);
+      g.uniform3f(U.uLips!, pose.wide, pose.round, pose.press);
       g.uniform1f(U.uBrow!, pose.brow);
       g.uniform1f(U.uBlink!, pose.blink);
       g.uniform1f(U.uBreath!, pose.breath);

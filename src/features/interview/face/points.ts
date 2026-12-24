@@ -20,13 +20,13 @@ export interface FaceMeta {
 export interface FacePoints {
   meta: FaceMeta;
   count: number;
-  /** Per point: u, v (0..1 of the crop), size, alpha, r, g, b (0..1), eye part (1 iris, 2 lid, 3 lash, 0.6 behind the lips, 0.4 under-layer, 0.15 edge light, 0.06 neck behind the jaw, 0.04 ear from the front, 0.02 ear from the side), seed, z (crop widths), dz/dx, key light, rim light, way in a blink (crop heights), share of the turn. */
+  /** Per point: u, v (0..1 of the crop), size, alpha, r, g, b (0..1), eye part (1 iris, 2 lid, 3 lash, 0.6 behind the lips, 0.7 upper teeth, 0.4 under-layer, 0.15 edge light, 0.06 neck behind the jaw, 0.08 loose hair at the outline, 0.04 ear from the front, 0.02 ear from the side), seed, z (crop widths), dz/dx, key light, rim light, way in a blink (crop heights), share of the turn. */
   data: Float32Array;
   stride: 15;
 }
 
-/** The parts without eye bits: 1 behind the lips, 2 under-layer, 3 edge light, 4 ear from the side, 5 ear from the front, 6 neck behind the jaw. */
-const PARTS = [0, 0.6, 0.4, 0.15, 0.02, 0.04, 0.06];
+/** The parts without eye bits: 1 behind the lips, 2 under-layer, 3 edge light, 4 ear from the side, 5 ear from the front, 6 neck behind the jaw, 7 upper teeth, 8 loose hair at the outline. */
+const PARTS = [0, 0.6, 0.4, 0.15, 0.02, 0.04, 0.06, 0.7, 0.08];
 
 export function unpack(file: ArrayBuffer): FacePoints {
   const view = new DataView(file);
