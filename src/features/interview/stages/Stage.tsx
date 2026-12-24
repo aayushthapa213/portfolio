@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { contactInfo, milestones, proofsOf, skillGroups, stageProjects, STAGE_SLUGS, strongest, type Milestone, type SkillGroup, type StageProject } from '../facts.ts';
 import { Icon } from '../Icons.tsx';
+import { useLandingLife } from '../lifecycle.ts';
 import type { Session, Stage as StageState } from '../session.ts';
+import { clipFor } from './clip.ts';
 
 const TITLES = { projects: 'Projects', skills: 'Skills', journey: 'Journey', contact: 'Contact' };
 
@@ -31,7 +33,11 @@ export default function Stage({ stage, session }: { stage: NonNullable<StageStat
 
 function Media({ p }: { p: StageProject }) {
   const [missing, setMissing] = useState(false);
-  if (p.video) return <video className="iv-media" src={p.video} muted loop playsInline autoPlay poster={p.image} />;
+  const [broken, setBroken] = useState(false);
+  const clip = clipFor(p.video, useLandingLife((s) => s.suspended));
+  // the picture is the poster, and what stays if the recording will not load or may not play by itself
+  if (clip && !broken)
+    return <video className="iv-media" src={clip} width={1440} height={900} muted loop playsInline autoPlay poster={p.image} aria-label={`A short recording of ${p.name} being used`} onError={() => setBroken(true)} />;
   if (missing) return <div className="iv-media iv-media-none">{p.name}</div>;
   return <img className="iv-media" src={p.image} width={1440} height={900} alt={`${p.name} home page`} decoding="async" onError={() => setMissing(true)} />;
 }
