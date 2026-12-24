@@ -57,7 +57,7 @@ address; a `Current Version ID`. No line naming `aayush04.com.np`. Then (a new w
 ```bash
 export R=https://aayush04-rehearsal.<sub>.workers.dev
 export VA=<Current Version ID of rehearsal a>
-(cd "$REL" && node scripts/release/check.mjs a $R --ai)
+(cd "$REL" && node scripts/release/check.mjs a $R "$A" --ai)
 ```
 
 Expect: `all passed`.
@@ -66,7 +66,7 @@ Expect: `all passed`.
 
 ```bash
 (cd "$REL" && $W deploy -c wrangler.rehearsal.jsonc --message "rehearsal b")
-(cd "$REL" && node scripts/release/check.mjs b $R --ai)
+(cd "$REL" && node scripts/release/check.mjs b $R "$REL" --ai)
 ```
 
 Expect: a new version id, no migration error, `all passed`. Open `$R` in a browser: the landing.
@@ -75,7 +75,7 @@ Expect: a new version id, no migration error, `all passed`. Open `$R` in a brows
 
 ```bash
 (cd "$REL" && $W rollback $VA -c wrangler.rehearsal.jsonc --message "rehearsal rollback" -y)
-(cd "$REL" && node scripts/release/check.mjs a $R)
+(cd "$REL" && node scripts/release/check.mjs a $R "$A")
 ```
 
 Expect: `SUCCESS  Worker Version <VA> has been deployed to 100% of traffic`, then `all passed` (allow a minute), and `$R`
@@ -85,7 +85,7 @@ Then roll forward once, to know that works after a rollback:
 
 ```bash
 (cd "$REL" && $W deploy -c wrangler.rehearsal.jsonc --message "rehearsal b again")
-(cd "$REL" && node scripts/release/check.mjs b $R)
+(cd "$REL" && node scripts/release/check.mjs b $R "$REL")
 ```
 
 ### 1d. Production untouched
@@ -103,8 +103,8 @@ Expect: `unchanged` (banner lines aside) and the same entry file as in step 0.
 
 ```bash
 (cd "$A" && $W deploy -c wrangler.brain.jsonc --name finding-aayush --message "cutover a")
-(cd "$REL" && node scripts/release/check.mjs a https://aayush04.com.np --ai)
-(cd "$REL" && node scripts/release/check.mjs a https://www.aayush04.com.np)
+(cd "$REL" && node scripts/release/check.mjs a https://aayush04.com.np "$A" --ai)
+(cd "$REL" && node scripts/release/check.mjs a https://www.aayush04.com.np "$A")
 ```
 
 Expect: the deploy lists `BUDGET (Budget)` and prints a `Current Version ID`; `all passed` twice; the site looks exactly
@@ -123,8 +123,8 @@ Never write a `deleted_classes` migration: it deletes the stored data.
 
 ```bash
 (cd "$REL" && $W deploy -c wrangler.brain.jsonc --name finding-aayush --message "cutover b: landing")
-(cd "$REL" && node scripts/release/check.mjs b https://aayush04.com.np --ai)
-(cd "$REL" && node scripts/release/check.mjs b https://www.aayush04.com.np)
+(cd "$REL" && node scripts/release/check.mjs b https://aayush04.com.np "$REL" --ai)
+(cd "$REL" && node scripts/release/check.mjs b https://www.aayush04.com.np "$REL")
 ```
 
 Expect: `all passed` twice. Then by hand: open the site on a phone and a desktop, ask one question by voice and one by
@@ -134,7 +134,7 @@ typing, open a project, walk into the world and back.
 
 ```bash
 (cd "$REL" && $W rollback $PA -c wrangler.brain.jsonc --name finding-aayush --message "landing rolled back" -y)
-(cd "$REL" && node scripts/release/check.mjs a https://aayush04.com.np)
+(cd "$REL" && node scripts/release/check.mjs a https://aayush04.com.np "$A")
 ```
 
 Expect: `SUCCESS ... <PA> ... 100% of traffic`, then `all passed` and the old site. Domains are not changed by a rollback.
@@ -158,3 +158,5 @@ Expect: it asks to confirm and names `aayush04-rehearsal` only. Answer no if it 
 - The preview Worker `aayush04-preview` uses the same rate limit ids as production and the same neuron allowance.
 - Workers logs are off in the landing's config (`observability`, `logpush`). `wrangler tail` still shows live requests,
   with headers, to whoever is logged in and watching; nothing is stored.
+- Rehearsed on 2026-12-24 (a, b, rollback to a, b again, rollback to a): every step worked and production was untouched.
+  After a rollback, old and new answers mixed for up to about 40 seconds, so `check.mjs` now waits for the right build.

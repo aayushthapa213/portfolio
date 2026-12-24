@@ -1,11 +1,17 @@
 // What a deployment must do after each step. Reads only; no deploy. Spends no neurons unless --ai is given (one reply
 // each from the robot and, at step b, the AI Aayush: about 10 neurons).
-//   node scripts/release/check.mjs a https://<host> [--ai]     today's site with the Budget class added
-//   node scripts/release/check.mjs b https://<host> [--ai]     the landing
+//   node scripts/release/check.mjs a https://<host> <checkout of a> [--ai]     today's site with the Budget class added
+//   node scripts/release/check.mjs b https://<host> <checkout of b> [--ai]     the landing
+// The served page must load the entry file of that checkout's dist/. After a deploy or rollback Cloudflare can mix old and
+// new answers for up to a minute, so it must be right five times in a row, and gets 90 seconds to settle.
 /* global fetch, URL */
-const [step, base, flag] = process.argv.slice(2);
-if (!['a', 'b'].includes(step) || !base) {
-  console.error('usage: node scripts/release/check.mjs a|b <base url> [--ai]');
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const [step, base, checkout, flag] = process.argv.slice(2);
+if (!['a', 'b'].includes(step) || !base || !checkout || checkout.startsWith('--')) {
+  console.error('usage: node scripts/release/check.mjs a|b <base url> <checkout> [--ai]');
   process.exit(2);
 }
 let failures = 0;
@@ -18,9 +24,16 @@ const post = (path, body) => at(path, { method: 'POST', headers: { 'content-type
 const events = async (res) =>
   (await res.text()).split('\n\n').filter((l) => l.startsWith('data:')).map((l) => JSON.parse(l.slice(5)));
 
-const page = await at('/');
-const html = await page.text();
-check(page.status === 200 && html.includes('<div id="root">'), `the page answers 200 (entry: ${html.match(/assets\/index-[\w-]+\.js/)?.[0] ?? 'none'})`);
+const entryOf = (html) => html.match(/assets\/index-[\w-]+\.js/)?.[0] ?? 'none';
+const want = entryOf(readFileSync(join(checkout, 'dist', 'index.html'), 'utf8'));
+let got = 'none';
+let streak = 0;
+for (const end = Date.now() + 90_000; streak < 5 && Date.now() < end; await sleep(2000)) {
+  const page = await at(`/?release-check=${Date.now()}`);
+  got = entryOf(await page.text());
+  streak = page.status === 200 && want !== 'none' && got === want ? streak + 1 : 0;
+}
+check(streak === 5, `the page is this checkout's build (wanted ${want}, served ${got})`);
 const health = await (await at('/api/health')).json().catch(() => ({}));
 check(health.ok === true, '/api/health says ok');
 const robot = await events(await post('/api/chat', { message: 'show me the projects' }));
