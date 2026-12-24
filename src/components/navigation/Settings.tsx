@@ -46,7 +46,7 @@ export function Settings({ mute = false }: { mute?: boolean }) {
         ))}
       </fieldset>
       {mute && <MuteToggle />}
-      <p className="max-w-sm text-smallall text-stone">Quality applies to the 3D journey; Lite keeps the site in 2D.</p>
+      <p className="max-w-sm text-small text-stone">Quality applies to the 3D journey; Lite keeps the site in 2D.</p>
     </div>
   );
 }

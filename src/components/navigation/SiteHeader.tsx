@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { SoundSlot } from './SoundSlot.tsx';
 import { uiStore, useUi } from '../../stores/uiStore.ts';
 import { InterviewHeader } from '../../features/interview/InterviewHeader.tsx';
-import type { Route } from '../../utils/nav.ts';
+import { homeHref, type Route } from '../../utils/nav.ts';
 
 const NAV_ITEMS = [
   { view: 'projects', label: 'Projects', section: 'home-projects' },
@@ -58,8 +58,8 @@ export function SiteHeader({ route }: { route: Route }) {
             </span>
           </p>
         ) : (
-          <a href="#" className="mr-auto flex min-h-16 items-center font-display text-body">
-            Aayush Thapa
+          <a href={homeHref()} aria-label="aayush04, home" className="site-mark mr-auto flex min-h-16 items-center">
+            aayush04
           </a>
         )}
         <SoundSlot className="order-2 lg:order-3" word={home ? 'Audio' : 'Sound'} />

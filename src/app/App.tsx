@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BackLink } from '../components/BackLink.tsx';
 import { SkipLink } from '../components/accessibility/SkipLink.tsx';
 import { SiteFooter } from '../components/navigation/SiteFooter.tsx';
 import { SiteHeader } from '../components/navigation/SiteHeader.tsx';
@@ -77,11 +78,12 @@ export function App() {
 
   return (
     <SoundProvider>
-      <div className={`relative flex min-h-dvh flex-col ${world ? 'invisible' : ''}`} inert={world || project !== undefined}>
+      <div className={`relative flex min-h-dvh flex-col ${page.view === 'home' ? 'theme-graphite' : 'theme-graphite theme-page'} ${world ? 'invisible' : ''}`} inert={world || project !== undefined}>
         <SkipLink target={main} />
         <SiteHeader route={page} />
         <main id="content" ref={main} tabIndex={-1} className="flex-1">
           <WorldNotice />
+          {page.view !== 'home' && <BackLink />}
           <RouteView route={page} />
         </main>
         {page.view !== 'home' && <SiteFooter />}
@@ -89,7 +91,11 @@ export function App() {
       <ExperienceHost route={route} open={world} covered={project !== undefined} />
       {project && <CaseStudy key={project.slug} project={project} />}
       {/* The landing is the talk: no robot launcher on it. */}
-      {!project && (world || page.view !== 'home') && <ChatHost place={world ? 'world' : 'page'} />}
+      {!project && (world || page.view !== 'home') && (
+        <div className={world ? undefined : 'theme-graphite no-print'}>
+          <ChatHost place={world ? 'world' : 'page'} />
+        </div>
+      )}
     </SoundProvider>
   );
 }
