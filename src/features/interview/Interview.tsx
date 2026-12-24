@@ -167,12 +167,23 @@ export function Interview() {
 function Words({ state }: { state: SessionState }) {
   const { phase, heard, caption } = state;
   const live = useRef<HTMLParagraphElement>(null);
+  const said = useRef<HTMLDivElement>(null);
   const spoken = useRef<DOMRect | null>(null);
   // Where the live words stand while he listens: a spoken question leaves from there, a typed one from the text field.
   useLayoutEffect(() => {
     if (phase === 'listening' && heard) spoken.current = live.current?.getBoundingClientRect() ?? null;
     else if (phase !== 'thinking') spoken.current = null;
   });
+  // Beside an open stage a phone gives his words a fixed height: a longer answer scrolls along with the word he is at.
+  useEffect(() => {
+    const box = said.current?.parentElement;
+    if (!box || box.scrollHeight <= box.clientHeight + 1) return;
+    const word = said.current?.querySelectorAll<HTMLElement>('.w')[Math.max(0, state.revealed - 1)];
+    if (!word) return;
+    const down = word.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
+    const up = word.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (down > 0 || up < 0) box.scrollTop += down > 0 ? down + 4 : up - 4;
+  }, [state.revealed, caption]);
   if (phase === 'asking' || (phase === 'listening' && !heard))
     return (
       <p key="wait" className="iv-caption iv-hint" aria-hidden="true">
@@ -187,7 +198,7 @@ function Words({ state }: { state: SessionState }) {
     );
   const words = caption.trim().split(/\s+/).filter(Boolean);
   return (
-    <div key="say" className="iv-said">
+    <div key="say" ref={said} className="iv-said">
       {heard && <Asked key={heard} text={heard} from={() => spoken.current ?? document.getElementById('iv-input')?.getBoundingClientRect()} />}
       {phase !== 'thinking' && (
         <p className={`iv-caption ${words.length > 9 || state.stage ? 'iv-long' : ''}`} aria-hidden="true">

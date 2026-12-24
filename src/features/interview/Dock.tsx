@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
-import { PRIVACY, TOPICS } from './facts.ts';
+import { PRIVACY, PRIVACY_SHORT, TOPICS } from './facts.ts';
 import { Icon } from './Icons.tsx';
 import type { Session, SessionState } from './session.ts';
 import { safeStorage } from './storage.ts';
@@ -96,7 +96,7 @@ export function Dock({ session, state, light }: Props) {
           </button>
         </form>
       </div>
-      {!used && !state.on && <p className="iv-privacy">{PRIVACY}</p>}
+      {!used && !state.on && <p className="iv-privacy">{state.stage ? PRIVACY_SHORT : PRIVACY}</p>}
       <TopicKeys session={session} topic={state.topic} />
     </footer>
   );
