@@ -36,7 +36,7 @@ for (const [step, dir] of [['a', a], ['b', b]]) {
   console.log(`step ${step}: ${git(dir, 'log', '-1', '--format=%h %s')}  (${dir})`);
   must(step !== 'a' || commit.startsWith(STEP_A), `step a is ${commit.slice(0, 7)}, not the reviewed ${STEP_A}`);
   const changed = git(dir, 'status', '--porcelain', '--untracked-files=no');
-  must(!changed, `${dir}: tracked files have changed:\\n${changed}`);
+  must(!changed, `${dir}: tracked files have changed:\n${changed}`);
   let built = 0;
   try {
     built = statSync(join(dir, 'dist', 'index.html')).mtimeMs;
