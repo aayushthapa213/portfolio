@@ -50,7 +50,7 @@ let failed = 0;
 for (const [n, q] of questions.entries()) {
   const res = await fetch(new URL('/api/chat', base), {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', origin: new URL(base).origin }, // the Worker refuses a POST that does not say
     body: JSON.stringify({ persona: 'aayush', message: q.question, history: [], visit: `ask-${Date.now()}-${n}`, via: 'text' }),
   });
   if (!res.ok) throw new Error(`${res.status} for question ${q.id}`);

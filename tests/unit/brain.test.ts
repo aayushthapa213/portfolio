@@ -75,7 +75,7 @@ describe('goTo marker', () => {
 });
 
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
-  new Request(`https://site.test${path}`, { method: 'POST', body: JSON.stringify(body), headers });
+  new Request(`https://site.test${path}`, { method: 'POST', body: JSON.stringify(body), headers: { origin: 'https://site.test', ...headers } });
 const events = async (res: Response) =>
   (await res.text())
     .split('\n\n')
@@ -115,6 +115,24 @@ describe('/api/chat', () => {
   it('rejects cross-site callers and oversized messages', async () => {
     expect((await worker.fetch(post('/api/chat', { message: 'hi' }, { 'sec-fetch-site': 'cross-site' }), env(vi.fn()))).status).toBe(403);
     expect((await worker.fetch(post('/api/chat', { message: 'x'.repeat(301) }), env(vi.fn()))).status).toBe(400);
+  });
+  it.each(['/api/chat', '/api/tts'])('%s: a POST must say it comes from this site', async (path) => {
+    const run = vi.fn(async () => new Response(new Uint8Array([1])));
+    const status = async (headers: Record<string, string>) =>
+      (await worker.fetch(new Request(`https://site.test${path}`, { method: 'POST', body: JSON.stringify({ message: 'show me the projects', text: 'Hi' }), headers }), env(run))).status;
+    expect(await status({})).toBe(403);
+    expect(await status({ origin: 'null' })).toBe(403);
+    expect(await status({ origin: 'https://other.test' })).toBe(403);
+    expect(await status({ origin: 'https://site.test', 'sec-fetch-site': 'same-site' })).toBe(403);
+    expect(run).not.toHaveBeenCalled();
+    expect(await status({ origin: 'https://site.test' })).toBe(200); // Safari before 16.4
+    expect(await status({ 'sec-fetch-site': 'same-origin' })).toBe(200);
+  });
+  it('health and quota still answer a GET that says nothing about where it comes from', async () => {
+    const get = (path: string, headers: Record<string, string> = {}) => worker.fetch(new Request(`https://site.test${path}`, { headers }), env(vi.fn()));
+    expect((await get('/api/health')).status).toBe(200);
+    expect((await get('/api/quota', { 'x-visit': 'visit-0001' })).status).toBe(200);
+    expect((await get('/api/quota', { 'x-visit': 'visit-0001', origin: 'https://other.test' })).status).toBe(403);
   });
   it('keeps only well-formed recent history', () => {
     const history = [...Array(12)].map((_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` }));

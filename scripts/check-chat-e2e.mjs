@@ -45,7 +45,7 @@ async function brain(ai = {}) {
     },
   };
   const fetchPath = (path, body, ip = '203.0.113.5', headers = {}) =>
-    handler.fetch(new Request(`https://site.test${path}`, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { 'cf-connecting-ip': ip, ...headers } }), env);
+    handler.fetch(new Request(`https://site.test${path}`, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { 'cf-connecting-ip': ip, ...(body && { origin: 'https://site.test' }), ...headers } }), env);
   const ask = async (message, { visit = 'e2e-visit-1', via = 'text', ip } = {}) => {
     const res = await fetchPath('/api/chat', { persona: 'aayush', message, history: [], visit, via }, ip);
     const events = (await res.text()).split('\n\n').filter(Boolean).map((l) => JSON.parse(l.slice(6)));

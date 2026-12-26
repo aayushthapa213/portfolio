@@ -54,7 +54,7 @@ const makeEnv = (run: unknown = modelSaying('I build web apps.'), extra: Partial
   ({ AI: { run }, BUDGET: namespace(), ...extra }) as unknown as Env;
 
 const post = (path: string, body: unknown, ip = '203.0.113.5') =>
-  new Request(`https://site.test${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'cf-connecting-ip': ip } });
+  new Request(`https://site.test${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'cf-connecting-ip': ip, origin: 'https://site.test' } });
 const VISIT = 'visit-0001';
 const ask = async (env: Env, message: string, over: Record<string, unknown> = {}, ip?: string) => {
   const res = await worker.fetch(post('/api/chat', { persona: 'aayush', message, history: [], visit: VISIT, via: 'text', ...over }, ip), env);

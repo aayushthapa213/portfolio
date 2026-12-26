@@ -17,7 +17,7 @@ let chars = 0;
 let bytes = 0;
 for (const [id, text] of Object.entries(lines)) {
   if (only && !only.includes(id)) continue;
-  const res = await fetch(`${base}/api/tts`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+  const res = await fetch(`${base}/api/tts`, { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ text }) });
   if (!res.ok) throw new Error(`${id}: ${res.status} ${await res.text()}`);
   const audio = Buffer.from(await res.arrayBuffer());
   writeFileSync(new URL(`${id}.mp3`, out), audio);

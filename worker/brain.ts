@@ -50,12 +50,17 @@ type Turn = { role: 'user' | 'assistant'; content: string };
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
-/** Browsers say where a request comes from. Other sites may not spend this account's quota. */
+/**
+ * Browsers say where a request comes from. Other sites may not spend this account's quota, and neither may a script that
+ * says nothing. Sec-Fetch-Site: every current browser, Safari from 16.4. Before that, Origin: the Fetch standard puts it on
+ * every request that is not GET or HEAD, same-origin ones too, and Safari did so already in 2016 (webkit.org/b/161654).
+ * A same-origin GET may carry neither, so there silence is no reason to refuse.
+ */
 function sameOrigin(req: Request): boolean {
   const site = req.headers.get('sec-fetch-site');
   if (site) return site === 'same-origin';
   const origin = req.headers.get('origin');
-  return !origin || origin === new URL(req.url).origin;
+  return origin ? origin === new URL(req.url).origin : req.method === 'GET';
 }
 
 const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';

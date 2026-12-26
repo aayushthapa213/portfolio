@@ -20,7 +20,9 @@ const check = (ok, what) => {
   if (!ok) failures++;
 };
 const at = (path, init) => fetch(new URL(path, base), { ...init, headers: { 'cache-control': 'no-cache', ...init?.headers } });
-const post = (path, body) => at(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+// The Worker takes a POST only from its own page, so this says it is one, as a browser would.
+const post = (path, body) =>
+  at(path, { method: 'POST', headers: { 'content-type': 'application/json', origin: new URL(base).origin }, body: JSON.stringify(body) });
 const events = async (res) =>
   (await res.text()).split('\n\n').filter((l) => l.startsWith('data:')).map((l) => JSON.parse(l.slice(5)));
 
