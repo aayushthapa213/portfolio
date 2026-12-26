@@ -76,7 +76,7 @@
 .iv :focus-visible { outline: 2px solid var(--iv-text); outline-offset: 3px; }
 .iv-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .iv[data-suspended] > *:not(.iv-world) { visibility: hidden; }
-.iv[data-intro] > :is(.iv-talk, .iv-dock, .iv-world) { opacity: 0; pointer-events: none; }
+.iv[data-intro] > :is(.iv-talk, .iv-dock, .iv-world, .iv-reread) { opacity: 0; pointer-events: none; }
 
 /* Absolute inside its grid area: the head (the top 73% of the picture) fills the free row and the shirt fades out under the words. */
 .iv-facebox { position: absolute; grid-area: 2 / 1 / 3 / 2; inset: auto auto -24% 50%; transform: translateX(-50%); height: min(124%, 150vw); aspect-ratio: 1125 / 1400; pointer-events: none; }
@@ -182,6 +182,9 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
 .iv-world { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font: 550 var(--iv-small) / 1 var(--iv-fb); text-decoration: none; background: var(--iv-well); box-shadow: inset 0 0 0 1px var(--iv-line), 0 var(--lip) 0 var(--iv-lip); }
 .iv-world::after { content: '\2192'; margin-left: 8px; color: var(--iv-accent); transition: transform var(--iv-t) var(--iv-e); }
 .iv-world:hover::after { transform: translateX(3px); }
+/* the way back to the privacy line: in the row of the way into the world, on its free side */
+.iv .iv-reread { grid-area: 5 / 1; position: relative; z-index: 4; justify-self: start; min-width: 44px; color: var(--iv-muted); }
+.iv .iv-reread:hover, .iv .iv-reread[aria-expanded='true'] { color: var(--iv-text); }
 
 /* ---------- stage ---------- */
 .iv-stage { display: flex; flex-direction: column; min-height: 0; transform-origin: 20% 100%; animation: iv-grow var(--iv-t2) var(--iv-e) both; }
@@ -282,7 +285,7 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
 @media (max-width: 599px) {
   .iv-mic { width: 136px; }
   /* air between the topic keys and the way into the world */
-  .iv[data-mode='idle'] .iv-world { margin-top: 16px; }
+  .iv[data-mode='idle'] :is(.iv-world, .iv-reread) { margin-top: 16px; }
   /* the shirt's fade starts that much higher too */
   .iv { --dock: 200px; }
   .iv:not(:has(.iv-privacy, .iv-session)) { --dock: 154px; }
@@ -304,6 +307,7 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
   .iv-keys { justify-content: flex-start; gap: 10px; padding-left: 7px; }
   .iv-key { flex: 0 0 auto; padding: 0 14px; }
   .iv-world { grid-area: 6 / 2; justify-self: end; }
+  .iv .iv-reread { grid-area: 6 / 2; padding-left: 7px; }
 
   .iv[data-mode='stage'] { grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); grid-template-rows: var(--iv-bar) minmax(0, 1fr) auto; }
   .iv[data-mode='stage'] .iv-facebox { grid-area: 2 / 1 / 3 / 2; inset: 0 auto auto 50%; height: min(92%, 50vw); }
@@ -386,7 +390,7 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
   .iv[data-mode='stage'] :is(.iv-caption, .iv-caption.iv-long) { font: 500 var(--iv-small) / 1.35 var(--iv-fb); letter-spacing: 0; }
   .iv[data-mode='stage'] .iv-dock { padding-top: 4px; gap: 4px; }
   /* an answer needs the height more than the way into the world does */
-  .iv:is(:not([data-phase='idle']), :has(.iv-said)) .iv-world { display: none; }
+  .iv:is(:not([data-phase='idle']), :has(.iv-said)) :is(.iv-world, .iv-reread) { display: none; }
   .iv-contact { grid-template-columns: 1fr; gap: 0; align-content: start; }
   .iv-contact a { grid-template-columns: 5.5rem 1fr auto; min-height: 48px; padding-top: 0; align-content: center; }
   .iv-contact a span { grid-column: auto; }
@@ -394,7 +398,7 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
 }
 /* a phone on its side: no room for the keys under an open stage, nor for the way into the world; Close brings them back */
 @media (max-height: 430px) {
-  .iv-world, .iv[data-mode='stage'] .iv-keys { display: none; }
+  .iv-world, .iv .iv-reread, .iv[data-mode='stage'] .iv-keys { display: none; }
 }
 /* the smallest phones */
 @media (max-width: 379px) {

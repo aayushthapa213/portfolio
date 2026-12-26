@@ -3,7 +3,7 @@
  * scripts never arrive: the same facts as the page, taken from the same data.
  */
 import { content } from '../src/data/content.ts';
-import { valueOf } from '../src/data/select.ts';
+import { TODO, type Approved } from '../src/data/types.ts';
 
 const SITE = 'https://aayush04.com.np/';
 /** The landing's role line (ROLE) and its four projects (STAGE_SLUGS) in facts.ts, which Node cannot load by itself. */
@@ -12,7 +12,8 @@ export const SLUGS = ['buildmypc', 'lamjung-drop', 'shopit-nepal', 'ird-coupon-c
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const { profile } = content;
-const say = (field: Parameters<typeof valueOf<string>>[0]) => valueOf(field) ?? '';
+/** Only approved fields: one that is still TODO says nothing. */
+const say = (field: Approved<string>) => (field === TODO ? '' : field.value);
 
 export function fallbackText(): string {
   const link = (href: string, words: string) => `<a href="${escape(href)}">${escape(words)}</a>`;

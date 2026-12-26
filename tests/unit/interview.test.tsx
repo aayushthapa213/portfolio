@@ -6,7 +6,7 @@ import { readEvents } from '../../src/features/interview/client.ts';
 import { frameStep } from '../../src/features/interview/face/dotFace.ts';
 import { InterviewHeader } from '../../src/features/interview/InterviewHeader.tsx';
 import { Interview } from '../../src/features/interview/Interview.tsx';
-import { contactInfo, milestones, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest } from '../../src/features/interview/facts.ts';
+import { contactInfo, milestones, PRIVACY, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest } from '../../src/features/interview/facts.ts';
 import { setSuspended } from '../../src/features/interview/lifecycle.ts';
 import { ALL, createSession, type Deps } from '../../src/features/interview/session.ts';
 import { createListener } from '../../src/features/interview/listener.ts';
@@ -84,6 +84,28 @@ describe('the landing page', () => {
     render(<Interview />);
     fireEvent.click(screen.getByRole('button', { name: /Projects/ }));
     expect(document.querySelector('.iv-privacy')!.textContent).toMatch(/an AI.*browser's speech service hears the mic.*Cloudflare AI answers/);
+  });
+
+  it('brings the privacy line back on request once Talk has put it away, and never shows its button before that', () => {
+    render(<Interview />);
+    expect(screen.queryByRole('button', { name: 'Privacy' })).toBeNull();
+    cleanup();
+    safeStorage.setItem('iv:used', '1');
+    render(<Interview />);
+    expect(document.querySelector('.iv-privacy')).toBeNull();
+    const button = screen.getByRole('button', { name: 'Privacy' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(document.getElementById(button.getAttribute('aria-controls')!)!.textContent).toBe(PRIVACY);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getAllByRole('status').some((s) => s.textContent === PRIVACY)).toBe(true);
+    fireEvent.click(button);
+    expect(document.querySelector('.iv-privacy')).toBeNull();
+    // an open stage has no room for it; Close brings the button back
+    fireEvent.click(screen.getByRole('button', { name: /Projects/ }));
+    expect(screen.queryByRole('button', { name: 'Privacy' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Projects' }));
+    expect(screen.getByRole('button', { name: 'Privacy' })).toBeTruthy();
   });
 
   it('has Close from the first moment of a stage, also while the rest of it still loads', () => {

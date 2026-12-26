@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentP
 import { enterWorld } from '../../components/navigation/enterWorld.ts';
 import { Atmosphere } from './Atmosphere.tsx';
 import { Dock } from './Dock.tsx';
-import { ROLE, TITLE } from './facts.ts';
+import { PRIVACY, ROLE, TITLE } from './facts.ts';
 import { Icon } from './Icons.tsx';
 import { useLandingLife } from './lifecycle.ts';
 import { NOTICES } from './notices.ts';
@@ -10,6 +10,7 @@ import { reducedMotion } from './env.ts';
 import { preloadWorldImages } from './preload.ts';
 import type { Notice, SessionState } from './session.ts';
 import type StageComponent from './stages/Stage.tsx';
+import { safeStorage } from './storage.ts';
 import { useEngine } from './useEngine.ts';
 import { useSession } from './useSession.ts';
 import './interview.css';
@@ -67,6 +68,8 @@ export function Interview() {
   const intro = useLandingLife((s) => s.intro);
   const { session, state } = useSession(!suspended);
   const root = useRef<HTMLDivElement>(null);
+  const [used, setUsed] = useState(() => safeStorage.getItem('iv:used') === '1');
+  const [reread, setReread] = useState(false);
   const engine = useEngine(session, state, !suspended, intro);
 
   // Once the face has settled and the page is quiet, get ready for the first tap: the stage's code and the audio engine.
@@ -120,6 +123,13 @@ export function Interview() {
   const saying = state.phase !== 'idle' || state.caption !== '';
   // A notice that needs a decision takes the headline's place; "offline" sits under the answer it explains.
   const blocking = notice !== null && state.notice !== 'offline' && state.phase === 'idle';
+  // The first Talk puts the privacy line away; from then on a quiet button brings it back. A live session has no room for it.
+  const canReread = used && !staged && !state.on;
+  const onTalk = () => {
+    safeStorage.setItem('iv:used', '1');
+    setUsed(true);
+    setReread(false);
+  };
   const greeting = !staged && !saying && !blocking;
 
   return (
@@ -145,14 +155,20 @@ export function Interview() {
 
       {state.stage && session && <Stage stage={state.stage} session={session} />}
 
-      <Dock session={session} state={state} light={engine.light} />
+      <Dock session={session} state={state} light={engine.light} privacy={used ? canReread && reread : !state.on} onTalk={onTalk} />
+
+      {canReread && (
+        <button type="button" className="iv-textbtn iv-reread" aria-expanded={reread} aria-controls="iv-privacy" onClick={() => setReread(!reread)}>
+          Privacy
+        </button>
+      )}
 
       <a className="iv-world" href="#journey" data-enter-world onClick={enterWorld} onPointerEnter={preloadWorldImages} onFocus={preloadWorldImages} onTouchStart={preloadWorldImages}>
         Explore my world
       </a>
       {!suspended && (
         <div className="iv-sr" role="status" aria-live="polite">
-          {notice ? `${notice.title} ${notice.text}` : state.announce}
+          {notice ? `${notice.title} ${notice.text}` : canReread && reread && state.phase === 'idle' ? PRIVACY : state.announce}
         </div>
       )}
       <div className="iv-cur" ref={engine.cursor} aria-hidden="true">

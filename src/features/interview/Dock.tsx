@@ -2,13 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Muta
 import { PRIVACY, PRIVACY_SHORT, TOPICS } from './facts.ts';
 import { Icon } from './Icons.tsx';
 import type { Session, SessionState } from './session.ts';
-import { safeStorage } from './storage.ts';
 import { TalkDots } from './TalkDots.tsx';
 
 interface Props {
   session: Session | null;
   state: SessionState;
   light: MutableRefObject<HTMLElement | null>;
+  /** The privacy line stands under the controls: until Talk is used, and again when it is asked for. */
+  privacy: boolean;
+  onTalk: () => void;
 }
 
 /** What the talk button shows and does in each state. */
@@ -20,10 +22,9 @@ function talkFace({ phase, on }: SessionState): { icon: 'mic' | 'stop' | 'wait';
 }
 
 /** The controls: the talk button first, the text field beside it, and the four topic keys, always all four. */
-export function Dock({ session, state, light }: Props) {
+export function Dock({ session, state, light, privacy, onTalk }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
-  const [used, setUsed] = useState(() => safeStorage.getItem('iv:used') === '1');
   const face = talkFace(state);
 
   // A notice that points at the text field focuses it.
@@ -32,10 +33,7 @@ export function Dock({ session, state, light }: Props) {
   }, [state.focusField]);
 
   const talk = () => {
-    if (!used) {
-      safeStorage.setItem('iv:used', '1');
-      setUsed(true);
-    }
+    onTalk();
     session?.toggleMic();
   };
   const submit = (e: FormEvent) => {
@@ -96,7 +94,7 @@ export function Dock({ session, state, light }: Props) {
           </button>
         </form>
       </div>
-      {!used && !state.on && <p className="iv-privacy">{state.stage ? PRIVACY_SHORT : PRIVACY}</p>}
+      {privacy && <p id="iv-privacy" className="iv-privacy">{state.stage ? PRIVACY_SHORT : PRIVACY}</p>}
       <TopicKeys session={session} topic={state.topic} />
     </footer>
   );
