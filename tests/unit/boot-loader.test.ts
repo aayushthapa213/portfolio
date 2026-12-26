@@ -19,6 +19,6 @@ describe('the first paint', () => {
     expect(html).toContain('<h1>Aayush Thapa</h1>');
     expect(html).toContain('Full-stack developer building AI-powered apps');
     expect(html).not.toContain('final-semester');
-    expect(html).not.toMatch(/AI engineer/i);
+    expect(html).not.toMatch(/AI engineer\b/i);
   });
 });

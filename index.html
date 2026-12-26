@@ -35,13 +35,66 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <title>Aayush Thapa | Full-stack developer building AI-powered apps</title>
+    <!-- person: written from src/data by scripts/write-fallback.mjs -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfilePage",
+      "url": "https://aayush04.com.np/",
+      "mainEntity": {
+        "@type": "Person",
+        "name": "Aayush Thapa",
+        "url": "https://aayush04.com.np/",
+        "jobTitle": "Full-stack developer building AI-powered apps",
+        "sameAs": [
+          "https://github.com/aayushthapa213",
+          "https://www.linkedin.com/in/aayushthapaa/"
+        ],
+        "knowsAbout": [
+          "TypeScript",
+          "React",
+          "Next.js",
+          "Tailwind CSS",
+          "Node.js",
+          "Express",
+          "NestJS",
+          "PostgreSQL",
+          "MongoDB",
+          "Cloudflare Workers",
+          "Three.js",
+          "React Three Fiber",
+          "Tesseract.js",
+          "Python",
+          "Pandas",
+          "scikit-learn",
+          "TensorFlow / Keras",
+          "Statsmodels",
+          "face_recognition",
+          "OpenCV",
+          "Flask",
+          "Streamlit",
+          "Zustand"
+        ]
+      }
+    }
+    </script>
+    <!-- /person -->
     <style>
       html{background:#0b0b0b;color:#f1ece4}
       /* The landing's own fonts from the first paint: they start early, and the world's are not fetched here. */
       #first{padding:12px max(16px,4vw);font:400 1rem/1.5 'Instrument Sans',system-ui,sans-serif}
       #first h1{margin:0;font:650 1.3rem/1.2 'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif}
       #first a{color:inherit}
+      #first h2{margin:1.5rem 0 .25rem;font:650 1.3rem/1.2 'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif}
+      #first ul{margin:0;padding:0;list-style:none}
+      #first-more a{display:inline-block;padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}
+      #first li{padding:.35rem 0}
+      #first-more{max-width:42rem}
+      /* React replaces all this in a moment, so it takes no room and shows only when the scripts are very late, fail or are off. */
+      #first-more{height:0;overflow:hidden;visibility:hidden;animation:first-more 0s 10s forwards}
+      @keyframes first-more{to{height:auto;overflow:visible;visibility:visible}}
     </style>
+    <noscript><style>#first-more{height:auto;overflow:visible;visibility:visible;animation:none}</style></noscript>
   </head>
   <body>
     <div id="root">
@@ -49,9 +102,25 @@
       <main id="first">
         <h1>Aayush Thapa</h1>
         <p><a href="https://github.com/aayushthapa213">GitHub profile</a></p>
+        <div id="first-more">
+          <!-- facts: written from src/data by scripts/write-fallback.mjs -->
+          <p>Full-stack developer building AI-powered apps</p>
+          <p>Open to AI engineering and development roles</p>
+          <h2>Projects</h2>
+          <ul>
+            <li><a href="https://buildmypc.aayushthapaa213.workers.dev">BuildMyPC</a>: A PC-building website that combines component compatibility checks, 3D visualization and dated Nepali rupee price snapshots.</li>
+            <li><a href="https://lamjung-drop.aayushthapaa213.workers.dev">The Lamjung Drop</a>: A wholesale storefront and sales-administration website for a drinking-water supplier.</li>
+            <li><a href="https://shopit-nepal-ach1.vercel.app">ShopIt Nepal</a>: A grocery storefront, operations dashboard and API organized as a multi-application project. This is a personal rebuild, not the official site.</li>
+            <li><a href="https://ird-coupon-checker.aayushthapaa213.workers.dev">IRD Bill Coupon Checker</a>: A bilingual browser tool for checking IRD bill coupons, with optional text extraction from an image.</li>
+          </ul>
+          <h2>Contact</h2>
+          <p><a href="mailto:aayushthapaa213@gmail.com">aayushthapaa213@gmail.com</a></p>
+          <p><a href="https://www.linkedin.com/in/aayushthapaa/">LinkedIn profile</a></p>
+          <!-- /facts -->
+          <noscript><p>The AI version of me and the 3D village need JavaScript.</p></noscript>
+        </div>
       </main>
     </div>
-    <noscript><p>This portfolio needs JavaScript to show its sections.</p></noscript>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
