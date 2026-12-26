@@ -68,6 +68,12 @@ export const ANSWERS: Answer[] = [
   line('buildmypc', 'BuildMyPC helps you plan a PC: it checks part compatibility, shows the build in 3D and uses dated price snapshots in Nepali rupees. It’s built with Astro, React and Three.js.', [
     about('build ?my ?pc|pc builder'),
   ], project('buildmypc')),
+  // The Lamjung Drop is his practice project. Any other company or owner question stays on the unknown line.
+  line('founder', 'No. The Lamjung Drop is a practice project I built.', [
+    /^(are you|is aayush)( really| actually)? (the |a |its )?((co ?)?founder|owner)( (of|behind) (it|this|that|(the )?(lamjung drop|water (business|company|website|site))( company| business)?))?$/,
+    /^(do|did) (you|aayush) (own|found|run) (it|(the )?(lamjung drop|water (business|company|website|site))( company| business)?)$/,
+    /^is (it|this|that|(the )?lamjung drop) your (own )?(company|business)$/,
+  ], project('lamjung-drop')),
   line('lamjung-drop', 'The Lamjung Drop is a practice project I built: a wholesale website for a drinking-water business in Lamjung, with an admin area. It runs on Next.js, Supabase and Cloudflare Workers.', [
     about('(the )?lamjung drop|water (business|company|website|site)'),
   ], project('lamjung-drop')),
