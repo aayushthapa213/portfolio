@@ -617,6 +617,14 @@
   .cv-line {
     @apply mt-4 flex flex-wrap gap-x-6;
   }
+  /* The four do not fit one line of the column: two even rows, never one left over. */
+  @media (min-width: 40rem) {
+    .cv-line {
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      column-gap: 3rem;
+    }
+  }
 }
 
 @keyframes arrive {
