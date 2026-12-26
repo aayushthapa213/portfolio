@@ -288,7 +288,7 @@ export function createSession(deps: Deps) {
     const my = turn;
     const ac = (abort = new AbortController());
     const viaEff = via === 'voice' && get().voice !== false ? 'voice' : 'text';
-    set({ phase: 'thinking', heard: message, caption: '', revealed: 0, notice: null });
+    set({ phase: 'thinking', heard: message, caption: '', revealed: 0, notice: null, announce: '' }); // empty, so the same answer twice is read twice
     rate = WORDS_PER_SECOND;
     startReveal();
     // A spoken answer: he goes on thinking until his voice is there, so words and voice start together.
@@ -355,10 +355,13 @@ export function createSession(deps: Deps) {
     if (my !== turn) return;
     speak();
     follow(pb);
+    // A screen reader gets a typed answer at once; only the eye is paced. With his voice playing it waits, so as not to talk over him.
+    const atOnce = via === 'text' && !pb;
+    if (atOnce) set({ announce: reply });
     await Promise.all([pb?.ended, untilRevealed(() => true)]);
     if (my !== turn) return;
     window.clearInterval(revealTimer);
-    set({ announce: reply });
+    if (!atOnce) set({ announce: reply });
     afterReply(viaEff === 'voice' && via === 'voice');
   }
 

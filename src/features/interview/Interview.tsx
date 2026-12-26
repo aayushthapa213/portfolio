@@ -167,9 +167,15 @@ export function Interview() {
         Explore my world
       </a>
       {!suspended && (
-        <div className="iv-sr" role="status" aria-live="polite">
-          {notice ? `${notice.title} ${notice.text}` : canReread && reread && state.phase === 'idle' ? PRIVACY : state.announce}
-        </div>
+        <>
+          <div className="iv-sr" role="status" aria-live="polite">
+            {notice ? `${notice.title} ${notice.text}` : canReread && reread && state.phase === 'idle' ? PRIVACY : ''}
+          </div>
+          {/* His answers have their own region: a notice (the offline one) must not take the answer's place. */}
+          <div className="iv-sr" role="status" aria-live="polite" data-said>
+            {state.announce}
+          </div>
+        </>
       )}
       <div className="iv-cur" ref={engine.cursor} aria-hidden="true">
         <i className="iv-cur-dot" />

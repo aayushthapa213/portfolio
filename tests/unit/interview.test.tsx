@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readEvents } from '../../src/features/interview/client.ts';
@@ -346,5 +346,108 @@ describe('the Journey road', () => {
     expect([...road.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Work', 'Study']);
     expect([...road.querySelectorAll('li b')].map((b) => b.textContent)).toEqual(milestones().map((m) => m.title));
     expect(road.textContent).not.toMatch(/grade 5|Manakamana/i);
+  });
+});
+
+describe('what a screen reader is told', () => {
+  const REPLY = 'Hello there, I build web apps.';
+  const done = { t: 'done', source: 'answer', quota: { spokenLeft: 3, voice: true } } as const;
+  const answers: Deps['ask'] = async (_req, on) => {
+    on({ t: 'text', v: REPLY });
+    on(done);
+    return { offline: false };
+  };
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  /** Every value the live region takes. */
+  const heardBy = (m: ReturnType<typeof machine>) => {
+    const said: string[] = [];
+    m.session.store.subscribe((s, p) => {
+      if (s.announce !== p.announce && s.announce) said.push(s.announce);
+    });
+    return said;
+  };
+  /** A voice that plays until the test ends it, or he is stopped. */
+  const playing = () => {
+    let end = () => {};
+    const speaker: Deps['speaker'] = { unlock: () => {}, play: async () => ({ duration: 1, ended: new Promise<void>((r) => (end = r)) }), stop: () => end(), level: () => 0, destroy: () => {} };
+    return { speaker, end: () => end() };
+  };
+
+  it('a typed answer without sound is announced whole as soon as it is in, before the words are out, and once', async () => {
+    const m = machine({ ask: answers });
+    const said = heardBy(m);
+    const sent = m.session.submit('hello');
+    await flush();
+    expect(m.s()).toMatchObject({ announce: REPLY, revealed: 0 });
+    await sent;
+    expect(said).toEqual([REPLY]);
+  });
+
+  it('the same answer asked for twice is announced both times', async () => {
+    const m = machine({ ask: answers });
+    const said = heardBy(m);
+    await m.session.submit('hello');
+    await m.session.submit('hello');
+    expect(said).toEqual([REPLY, REPLY]);
+  });
+
+  it('with his voice playing it waits for him to finish, then announces once', async () => {
+    const voice = playing();
+    const m = machine({ clip: async () => new ArrayBuffer(1), speaker: voice.speaker, ask: async (_req, on) => {
+      on({ t: 'text', v: REPLY });
+      on({ ...done, clip: 'hello' });
+      return { offline: false };
+    } });
+    const said = heardBy(m);
+    const sent = m.session.submit('hello');
+    await new Promise((r) => setTimeout(r, 120));
+    expect(m.s()).toMatchObject({ announce: '', phase: 'speaking' });
+    voice.end();
+    await sent;
+    expect(said).toEqual([REPLY]);
+  });
+
+  it('cut off while the answer is still coming: the rest is never announced', async () => {
+    let finish!: () => void;
+    const m = machine({
+      ask: async (_req, on) => {
+        on({ t: 'text', v: 'Hello there,' });
+        await new Promise<void>((r) => (finish = r));
+        on({ t: 'text', v: ' I build web apps.' });
+        on(done);
+        return { offline: false };
+      },
+    });
+    const said = heardBy(m);
+    const sent = m.session.submit('hello');
+    await flush();
+    m.session.cut();
+    finish();
+    await sent;
+    expect(said).toEqual([]);
+  });
+
+  it('cut off while he is speaking: nothing more is announced', async () => {
+    const voice = playing();
+    const m = machine({ clip: async () => new ArrayBuffer(1), speaker: voice.speaker, ask: async (_req, on) => {
+      on({ t: 'text', v: REPLY });
+      on({ ...done, clip: 'hello' });
+      return { offline: false };
+    } });
+    const said = heardBy(m);
+    const sent = m.session.submit('hello');
+    await new Promise((r) => setTimeout(r, 60));
+    m.session.cut();
+    await sent;
+    expect(said).toEqual([]);
+  });
+
+  it('keeps the offline notice and the answer in separate regions, so both are read', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })));
+    render(<Interview />);
+    await userEvent.setup().type(screen.getByRole('textbox', { name: /Type a question/ }), 'are you real?{Enter}');
+    await waitFor(() => expect(document.querySelector('[data-said]')!.textContent).toMatch(/AI version/));
+    expect(document.querySelector('.iv-sr[role="status"]:not([data-said])')!.textContent).not.toBe('');
+    vi.unstubAllGlobals();
   });
 });
