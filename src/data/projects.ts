@@ -91,7 +91,7 @@ export const projects: Project[] = [
     name: verified('IRD Bill Coupon Checker'),
     status: verified('Completed'),
     summary: verified('A bilingual browser tool for checking IRD bill coupons, with optional text extraction from an image.'),
-    contribution: TODO,
+    contribution: verified('Built together with Yanish.'),
     stack: verified(['JavaScript', 'HTML', 'CSS', 'Tesseract.js', 'Node.js', 'Cloudflare Workers']),
     media: TODO,
     repo: verified({ visibility: 'private' }),

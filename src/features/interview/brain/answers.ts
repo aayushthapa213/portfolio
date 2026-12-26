@@ -80,7 +80,12 @@ export const ANSWERS: Answer[] = [
   line('shopit-nepal', 'ShopIt Nepal is my personal rebuild of the grocery store, not the official site. It has a storefront, a dashboard and an API, built with Next.js, NestJS and PostgreSQL.', [
     about('shop ?it( nepal)?|grocery (store|site|website)'),
   ], project('shopit-nepal')),
-  line('ird-coupon-checker', 'The IRD Bill Coupon Checker checks bill coupons against the official winners list, in English or Nepali. It can read the number from a screenshot, right on your device.', [
+  // Built together with Yanish; who did which part is not said.
+  line('ird-together', 'I built the IRD Bill Coupon Checker together with Yanish.', [
+    /\b(did|do) you (build|make|do) (the )?(ird( bill)?( coupon)?( checker)?|(bill )?coupon checker) (all )?(alone|yourself|by yourself|on your own|solo|with (anyone|someone|help))\b/,
+    /\bwho (did you (build|make) (the )?(ird|(bill )?coupon)( bill)?( coupon)?( checker)? with|(else )?(built|made|worked on) (the )?(ird|(bill )?coupon)( bill)?( coupon)?( checker)?)\b/,
+  ], project('ird-coupon-checker')),
+  line('ird-coupon-checker', 'I built the IRD Bill Coupon Checker together with Yanish. It checks bill coupons against the official winners list, in English or Nepali, and can read a screenshot on your device.', [
     about('ird( bill)?( coupon)?( checker)?|(bill )?coupon checker'),
   ], project('ird-coupon-checker')),
   line('other-projects', 'I’ve also made a face-recognition attendance system that runs locally, and some machine learning exercises. Both are on the projects page.', [
@@ -166,9 +171,9 @@ export const ANSWERS: Answer[] = [
   ], { topic: 'contact' }),
   // Missing facts: freelance, notice and rates, contribution per project, lessons learned, any part in a company.
   line('unknown', 'I don’t have that yet, but you can email me.', [
-    /\b(co ?)?founder\b|\b(do|did) you (own|found|start|run) (the )?(lamjung|water)\b|\b(are you|is aayush) the (owner|ceo|boss)\b/,
+    /\b(co ?)?founder\b|\b(do|did) (you|aayush) (own|found)\b|\b(do|did) you (start|run) (the )?(lamjung|water|shop ?it|techskills)\b|\bwho (owns|founded|runs)\b|\b(are you|is aayush) the (owner|ceo|boss)\b/,
     /\b(hire|hiring|available|availability|open to|looking for (a )?(job|work)|freelance|internship|notice period|rate)\b/,
-    /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|did you (build|make) (it|this|that) (alone|yourself)|lessons?|what did you learn|certificates?|certifications?)\b/,
+    /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|did you (build|make) (it|this|that) (alone|yourself)|(which|what) parts? .*\bdid (you|yanish) (build|make|do|write|work on)|what did yanish (build|make|do|write)|lessons?|what did you learn|certificates?|certifications?)\b/,
   ], { topic: 'contact' }),
   line('tired', 'I can’t think up new answers right now. Tap a topic to keep going, or email me.', []),
 ];

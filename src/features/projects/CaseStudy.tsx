@@ -8,7 +8,7 @@ import { closeProject } from '../../utils/nav.ts';
 
 const SECTIONS = [
   ['summary', 'Purpose'],
-  ['contribution', 'My contribution'],
+  ['contribution', 'Collaboration'],
   ['stack', 'Technology'],
   ['problem', 'Problem'],
   ['implementation', 'Implementation'],
