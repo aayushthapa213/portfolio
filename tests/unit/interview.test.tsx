@@ -7,6 +7,8 @@ import { frameStep } from '../../src/features/interview/face/dotFace.ts';
 import { InterviewHeader } from '../../src/features/interview/InterviewHeader.tsx';
 import { Interview } from '../../src/features/interview/Interview.tsx';
 import { contactInfo, milestones, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest } from '../../src/features/interview/facts.ts';
+import { ANSWERS } from '../../src/features/interview/brain/answers.ts';
+import { journey } from '../../src/features/interview/brain/journey.ts';
 import { setSuspended } from '../../src/features/interview/lifecycle.ts';
 import { ALL, createSession, type Deps } from '../../src/features/interview/session.ts';
 import { createListener } from '../../src/features/interview/listener.ts';
@@ -291,5 +293,22 @@ describe('second review: faults a visitor could hit', () => {
     act(() => setSuspended(true));
     act(() => setSuspended(false));
     expect(container.querySelector('.iv-face')).not.toBe(before);
+  });
+});
+
+describe('the Journey road', () => {
+  it('shows work then study, each newest first, without grade 5', () => {
+    expect(milestones().map((m) => m.id)).toEqual(['coordinator', 'junior-editor', 'podcast', 'bca', 'plus-two', 'see']);
+    expect(journey.some((e) => e.id === 'primary')).toBe(true);
+    expect(JSON.stringify(ANSWERS.find((a) => a.id === 'journey'))).not.toMatch(/Lamjung and/);
+  });
+
+  it('puts Work first in reading order, and lists the entries in the order he says them', async () => {
+    render(<Interview />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Journey' }));
+    const road = await screen.findByRole('region', { name: 'Timeline' });
+    expect([...road.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Work', 'Study']);
+    expect([...road.querySelectorAll('li b')].map((b) => b.textContent)).toEqual(milestones().map((m) => m.title));
+    expect(road.textContent).not.toMatch(/grade 5|Manakamana/i);
   });
 });

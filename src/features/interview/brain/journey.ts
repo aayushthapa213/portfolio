@@ -1,5 +1,5 @@
 /**
- * The Journey stage, oldest first. Education comes from src/data/profile.ts; the work entries are from the approved
+ * The whole road, oldest first (the Journey stage and the résumé reorder it). Education comes from src/data/profile.ts; the work entries are from the approved
  * facts (2026-12-16), which are not in src/data yet. An empty string means the fact is missing: render nothing.
  */
 import { education } from '../../../data/profile.ts';

@@ -123,7 +123,7 @@ export const ANSWERS: Answer[] = [
     /^((what (do|are) you (do|doing) at|tell me about) )?techskills( institute)?$/,
     /^(what is|whats|what was) your (role|job|position|title) (at|with) techskills( institute)?$/,
   ], { topic: 'journey' }),
-  line('journey', 'School in Lamjung and the Kathmandu Valley, then +2 Science and BCA. Along the way I edited video, and now I’m building software.', [
+  line('journey', 'SEE in Lalitpur, +2 Science in Bhaktapur, then BCA in Kathmandu. Along the way I edited video, and now I’m building software.', [
     /^(journey|timeline|(show( me)? |tell me about )?(your )?(journey|story|background|timeline)|how did you get here)$/,
   ], { topic: 'journey' }),
   line('location', 'I’m based in Kathmandu, Nepal. I spent my childhood in Lamjung, until grade 5.', [
