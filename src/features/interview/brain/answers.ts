@@ -94,7 +94,7 @@ export const ANSWERS: Answer[] = [
   line('ai-work', 'I build apps with AI in the loop, and I’ve practised machine learning with scikit-learn and TensorFlow: sentiment analysis, forecasting and digit recognition.', [
     /\b(machine learning|deep learning|data science|(ai|ml) (work|experience|projects?|skills?)|do you know (ai|ml|python)|tensorflow|scikit)\b/,
   ], { topic: 'skills' }),
-  line('agents', 'Agents write the first draft. I make the calls. I work with agentic workflows and multi-agent orchestration.', [
+  line('agents', 'I use AI agents to build faster, and I make the decisions. I work with agentic workflows and multi-agent orchestration.', [
     /\b((ai|coding) (agents?|tools?|assistants?)|agentic|multi ?agent|how do you (work|code)|your (workflow|process|approach)|do you use (ai|claude|chatgpt|copilot))\b/,
     /\b(write|wrote|written|code[ds]?|coding)\b.*\b(ai|chatgpt|claude|copilot)\b/,
   ], { topic: 'skills' }),
@@ -145,7 +145,7 @@ export const ANSWERS: Answer[] = [
   line('start-date', 'Yes, I’m open to AI engineering and development roles. I’m in a full-time staff job now, so email me about a start date.', [
     /\b(when|how soon) (can|could) you (start|join)\b|\b(can|could) you (start|join) (right away|immediately|now|soon|today)\b/,
   ], { topic: 'contact' }),
-  line('why-hire', 'Four of my projects are live for you to try. I build with TypeScript, React, Next.js and Node, and with AI: agents write the first draft, I make the calls.', [
+  line('why-hire', 'Four of my projects are live for you to try. I build with TypeScript, React, Next.js and Node, and I use AI agents to build faster, and I make the decisions.', [
     /\bwhy (should|would) (we|i|someone|anyone|a company) (hire|choose|pick) (you|aayush)\b|\bwhy hire (you|aayush)\b/,
   ], { topic: 'projects' }),
   // Internship, full time and remote: say what is open and leave the terms to email. Freelance, notice and rates stay unknown.

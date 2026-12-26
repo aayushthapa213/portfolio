@@ -6,9 +6,11 @@ import { readEvents } from '../../src/features/interview/client.ts';
 import { frameStep } from '../../src/features/interview/face/dotFace.ts';
 import { InterviewHeader } from '../../src/features/interview/InterviewHeader.tsx';
 import { Interview } from '../../src/features/interview/Interview.tsx';
-import { contactInfo, milestones, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest } from '../../src/features/interview/facts.ts';
+import { contactInfo, milestones, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest, topicLine } from '../../src/features/interview/facts.ts';
 import { ANSWERS } from '../../src/features/interview/brain/answers.ts';
 import { journey } from '../../src/features/interview/brain/journey.ts';
+import { MAX_SPOKEN_CHARS } from '../../src/features/interview/contract.ts';
+import { AAYUSH_FACTS } from '../../worker/aayush.ts';
 import { setSuspended } from '../../src/features/interview/lifecycle.ts';
 import { ALL, createSession, type Deps } from '../../src/features/interview/session.ts';
 import { createListener } from '../../src/features/interview/listener.ts';
@@ -48,6 +50,18 @@ describe('facts shown on the landing', () => {
     expect(bca.years).toMatch(/^2022 to now/);
     expect(JSON.stringify(skillGroups())).not.toMatch(/%/);
     expect(contactInfo().email).toContain('@');
+  });
+});
+
+describe('the way of working line', () => {
+  it('is the new sentence wherever he says it', () => {
+    const now = 'I use AI agents to build faster, and I make the decisions.';
+    expect(topicLine('about')).toContain(now);
+    expect(ANSWERS.find((a) => a.id === 'agents')!.text).toContain(now);
+    expect(AAYUSH_FACTS).toContain(now);
+    expect(ANSWERS.find((a) => a.id === 'why-hire')!.text).toContain('I use AI agents to build faster');
+    expect(JSON.stringify([ANSWERS.map((a) => a.text), AAYUSH_FACTS, topicLine('about')])).not.toMatch(/first draft|make the calls/i);
+    for (const a of ANSWERS) expect(a.text.length).toBeLessThanOrEqual(MAX_SPOKEN_CHARS);
   });
 });
 

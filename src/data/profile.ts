@@ -18,7 +18,7 @@ export const profile: Profile = {
     value: ['Football (right back)', 'Cricket', 'Singing at school programs', 'Riding', 'Video editing', 'Chess', 'Swimming', 'Travel', 'Films'],
     verified: true,
   },
-  approach: { value: 'Agents write the first draft. I make the calls.', verified: true },
+  approach: { value: 'I use AI agents to build faster, and I make the decisions.', verified: true },
   values: TODO,
   direction: TODO,
   certificates: TODO,
