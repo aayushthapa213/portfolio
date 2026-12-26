@@ -145,7 +145,7 @@ export const ANSWERS: Answer[] = [
   line('start-date', 'Yes, I’m open to AI engineering and development roles. I’m in a full-time staff job now, so email me about a start date.', [
     /\b(when|how soon) (can|could) you (start|join)\b|\b(can|could) you (start|join) (right away|immediately|now|soon|today)\b/,
   ], { topic: 'contact' }),
-  line('why-hire', 'Four of my projects are live for you to try. I build with TypeScript, React, Next.js and Node, and I use AI agents to build faster, and I make the decisions.', [
+  line('why-hire', 'Four of my projects are live for you to try. I build with TypeScript, React, Next.js and Node. I use AI agents to build faster, and I make the decisions.', [
     /\bwhy (should|would) (we|i|someone|anyone|a company) (hire|choose|pick) (you|aayush)\b|\bwhy hire (you|aayush)\b/,
   ], { topic: 'projects' }),
   // Internship, full time and remote: say what is open and leave the terms to email. Freelance, notice and rates stay unknown.

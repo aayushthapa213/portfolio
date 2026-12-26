@@ -5,6 +5,8 @@ import { ANSWERS, findAnswer, topicOf } from '../../src/features/interview/brain
 import { journey } from '../../src/features/interview/brain/journey.ts';
 import { MAX_SPOKEN_CHARS, VOICE_QUESTIONS, type AskEvent } from '../../src/features/interview/contract.ts';
 import { AAYUSH_FACTS, aayushMessages, sentenceGate, UNKNOWN_LINE } from '../../worker/aayush.ts';
+import { projects } from '../../src/data/projects.ts';
+import { valueOf } from '../../src/data/select.ts';
 import { handler as worker, type Env } from '../../worker/brain.ts';
 import { quota as pageQuota } from '../../src/features/interview/client.ts';
 import { deltas, newMeter, STREAM_IDLE_MS, STREAM_MAX_MS } from '../../worker/stream.ts';
@@ -650,5 +652,23 @@ describe('what is logged', () => {
     expect(config.observability).toEqual({ enabled: false, logs: { enabled: false, invocation_logs: false } });
     expect(config.logpush).toBe(false);
     for (const file of ['brain', 'budget', 'stream', 'aayush', 'prompt', 'index']) expect(readFileSync(`worker/${file}.ts`, 'utf8'), file).not.toMatch(/console\./);
+  });
+});
+
+describe('the case study facts', () => {
+  const MAIN = ['buildmypc', 'lamjung-drop', 'shopit-nepal', 'ird-coupon-checker'];
+  const FIELDS = ['problem', 'implementation', 'architecture', 'decisions', 'tradeoffs', 'limitations'] as const;
+
+  it('gives the model every number a case study states, so the number filter lets a true answer through', () => {
+    for (const p of projects.filter((x) => MAIN.includes(x.slug))) {
+      const text = FIELDS.map((f) => valueOf(p[f]) ?? '').join(' ');
+      for (const n of text.match(/\d+/g) ?? []) expect(AAYUSH_FACTS, `${p.slug}: ${n}`).toMatch(new RegExp(`(?<!\\d)${n}(?!\\d)`));
+    }
+  });
+
+  it('lets a specific answer out whole', () => {
+    const gate = sentenceGate();
+    const answer = '25 written rules check sockets, memory and clearance. AI never decides.';
+    expect(gate.push(`${answer} `)).toBe(answer);
   });
 });
