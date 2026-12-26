@@ -1,4 +1,4 @@
-/* global process, console, fetch, WebSocket, Buffer, URL */
+/* global fetch, WebSocket, Buffer */
 // Prints the site's own résumé page to public/Aayush-Thapa-Resume.pdf and notes what it was made from.
 //   npm run resume:pdf      after any change to the résumé's facts or its print rules, then commit both files
 // CHROME=path overrides the browser.
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { build, preview } from 'vite';
-import { printedLines, printRules } from './resume-facts.ts';
+import { printedLines, printRules } from '../src/features/resume/printed.ts';
 
 const PDF = 'public/Aayush-Thapa-Resume.pdf';
 const NOTE = 'scripts/resume-pdf.json';
@@ -40,7 +40,8 @@ try {
     const m = JSON.parse(ev.data);
     const p = pending.get(m.id);
     pending.delete(m.id);
-    if (p) m.error ? p.rej(new Error(m.error.message)) : p.res(m.result);
+    if (m.error) p?.rej(new Error(m.error.message));
+    else p?.res(m.result);
   };
   const send = (method, params = {}) => new Promise((res, rej) => (pending.set(++seq, { res, rej }), ws.send(JSON.stringify({ id: seq, method, params }))));
   const js = async (expression) => {

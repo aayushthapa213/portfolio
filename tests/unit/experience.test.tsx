@@ -476,7 +476,7 @@ describe('horizon and finale', () => {
     expect(href(/@/)).toBe(`mailto:${valueOf(content.profile.email)}`);
     expect(href(/See the projects/)).toBe('#projects');
     expect(panel.textContent).toContain(valueOf(content.profile.summary));
-    expect(within(panel).queryByRole('link', { name: /Download résumé/ })).toBeNull();
+    expect(href(/Download résumé/)).toBe(valueOf(content.profile.resumePdf));
     expect(within(panel).getByRole('navigation', { name: 'Chapters' })).toBeTruthy();
   });
 

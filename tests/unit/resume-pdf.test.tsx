@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import note from '../../scripts/resume-pdf.json';
-import { printedLines, printRules } from '../../scripts/resume-facts.ts';
+import { printedLines, printRules } from '../../src/features/resume/printed.ts';
 import { content } from '../../src/data/content.ts';
 import { valueOf } from '../../src/data/select.ts';
 import { Resume } from '../../src/features/resume/Resume.tsx';
