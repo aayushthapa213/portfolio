@@ -26,7 +26,8 @@ export const profile: Profile = {
   github: { value: 'https://github.com/aayushthapa213', verified: true },
   linkedin: { value: 'https://www.linkedin.com/in/aayushthapaa/', verified: true },
   email: { value: 'aayushthapaa213@gmail.com', verified: true },
-  resumePdf: TODO,
+  // Printed from the site's own résumé page: npm run resume:pdf. tests/unit/resume-pdf.test.tsx fails when it is out of date.
+  resumePdf: { value: '/Aayush-Thapa-Resume.pdf', verified: true },
 };
 
 export const education: EducationEntry[] = [

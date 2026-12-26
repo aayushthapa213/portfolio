@@ -8,7 +8,7 @@ export function ResumeActions() {
   return (
     <div className="flex flex-wrap items-center gap-4">
       {pdf ? (
-        <ButtonLink href={pdf} primary>
+        <ButtonLink href={pdf} primary download>
           Download résumé (PDF)
         </ButtonLink>
       ) : isShown(content.profile.resumePdf) ? (

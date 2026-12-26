@@ -39,11 +39,11 @@ export function Resume() {
         <p>{ROLE}</p>
         <div className="no-print mt-6 flex flex-wrap gap-4">
           {pdf && (
-            <a className="btn btn-primary" href={pdf}>
+            <a className="btn btn-primary" href={pdf} download>
               Download résumé (PDF)
             </a>
           )}
-          <button type="button" className="btn btn-primary" onClick={() => window.print()}>
+          <button type="button" className={pdf ? 'btn' : 'btn btn-primary'} onClick={() => window.print()}>
             Print or save as PDF
           </button>
         </div>

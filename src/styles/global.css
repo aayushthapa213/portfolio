@@ -697,6 +697,8 @@
     background: none !important;
     color: #000 !important;
     border-color: #999 !important;
+    /* tight letters make some résumé readers join two words */
+    letter-spacing: 0 !important;
   }
   .cv a {
     text-decoration: none;
