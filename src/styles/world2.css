@@ -761,6 +761,7 @@ body:has([data-world2]) .w2-hud .btn.w2-guide:hover {
 .w2-atlas {
   position: absolute;
   inset: 0;
+  z-index: 4; /* a modal: over the song card (3), which would otherwise take presses meant for a pin */
   display: grid;
   place-items: center;
   padding: 4.25rem 0.75rem 0.75rem;

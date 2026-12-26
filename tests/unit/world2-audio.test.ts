@@ -227,6 +227,20 @@ describe("world2 audio", () => {
     expect(yt.songCard.getState().shown).toBe(false);
   });
 
+  it("pauses while the big map covers the card, and plays again after", async () => {
+    const { audio, chautaraSong, yt } = await fresh();
+    audio.unlock();
+    chautaraSong(1);
+    mountHost(yt);
+    await vi.waitFor(() => expect(players[0]?.calls).toContain("play"));
+    yt.coverSong(true);
+    expect(players[0]!.calls.at(-1)).toBe("pause");
+    chautaraSong(0.5);
+    expect(players[0]!.calls.at(-1)).toBe("pause");
+    yt.coverSong(false);
+    expect(players[0]!.calls.at(-1)).toBe("play");
+  });
+
   it("the card mute and close buttons work, and closing lasts until the visitor leaves", async () => {
     const { audio, chautaraSong, yt } = await fresh();
     audio.unlock();

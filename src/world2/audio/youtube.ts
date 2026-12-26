@@ -77,6 +77,8 @@ let host: HTMLElement | null = null;
 let creating = false;
 let want = { play: false, volume: 0 };
 let closed = false;
+/** Something is drawn over the card (the big map). */
+let covered = false;
 let timer = 0;
 let ready = false;
 
@@ -87,8 +89,8 @@ function apply() {
     if (muted) player.mute();
     else player.unMute();
     player.setVolume(Math.round(want.volume));
-    // YouTube's rule: never play while the player is smaller than 200x200, so a folded card is paused.
-    if (want.play && !muted && !collapsed) player.playVideo();
+    // YouTube's rule: never play while the player is smaller than 200x200 or hidden, so a folded or covered card is paused.
+    if (want.play && !muted && !collapsed && !covered) player.playVideo();
     else player.pauseVideo();
   } catch {
     /* the player is going away */
@@ -208,6 +210,12 @@ export function muteSong(muted: boolean): void {
   apply();
 }
 
+/** The big map opens over the card, and closes again. */
+export function coverSong(next: boolean): void {
+  covered = next;
+  apply();
+}
+
 /** The fold button (phone): folding pauses the song, unfolding resumes it. */
 export function foldSong(collapsed: boolean): void {
   songCard.setState({ collapsed });
@@ -233,6 +241,7 @@ export function resetSong(): void {
   teardown();
   host = null;
   closed = false;
+  covered = false;
   want = { play: false, volume: 0 };
   songCard.setState({
     shown: false,

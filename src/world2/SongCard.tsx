@@ -1,12 +1,14 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import {
   attachSongHost,
   closeSong,
+  coverSong,
   foldSong,
   muteSong,
   SONG_VIDEO,
   songCard,
 } from "./audio/youtube.ts";
+import { useUi } from "./runtime.ts";
 
 /**
  * "Now playing at the chautara": the visible YouTube player for the captain's song. YouTube asks that its player is
@@ -19,6 +21,8 @@ export function SongCard() {
     (el: HTMLDivElement | null) => attachSongHost(el),
     [],
   );
+  const map = useUi((s) => s.map);
+  useEffect(() => coverSong(map), [map]);
   if (!shown || status === "failed") return null;
   return (
     <aside
