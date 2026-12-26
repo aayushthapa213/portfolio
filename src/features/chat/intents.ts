@@ -13,7 +13,7 @@ export const LANDMARKS: Record<string, string> = {
   story: 'This part is about how he started: video editing first, then software, web development and AI-powered apps.',
   skills: 'This is his workshop. He builds full-stack web apps with React, Next.js and Node.',
   projects: 'This is the bazaar, where his projects are up. The Lamjung Drop and ShopIt Nepal are the two I can tell you about.',
-  'project:lamjung-drop': 'That’s The Lamjung Drop, a website he built for a water company in Lamjung: a public storefront plus an admin area.',
+  'project:lamjung-drop': 'That’s The Lamjung Drop, a practice project he built: a wholesale website for a drinking-water business in Lamjung.',
   'project:shopit-nepal': 'That’s ShopIt Nepal, a grocery store. It’s his personal rebuild, not the official site.',
   experiments: 'This is a quieter corner for things he is still exploring. I don’t know the details yet.',
   horizon: 'This is the river ghat, down by the water. A good place to stop for a moment.',
@@ -28,7 +28,7 @@ export interface Intent {
 }
 
 const GO: Record<GoPlace, { reply: string; words: RegExp }> = {
-  'project:lamjung-drop': { reply: 'Sure, let’s go and see The Lamjung Drop.', words: /\b(lamjung drop|water (company|project|site|website))\b/ },
+  'project:lamjung-drop': { reply: 'Sure, let’s go and see The Lamjung Drop.', words: /\b(lamjung drop|water (business|company|project|site|website))\b/ },
   'project:shopit-nepal': { reply: 'Sure, let’s go and see ShopIt Nepal.', words: /\b(shop ?it|grocery)\b/ },
   projects: { reply: 'Sure, to the projects in the bazaar.', words: /\b(projects?|bazaar|museum|gallery|portfolio)\b/ },
   skills: { reply: 'Sure, to the skills workshop.', words: /\b(skills?|workshop)\b/ },

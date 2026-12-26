@@ -68,8 +68,8 @@ export const ANSWERS: Answer[] = [
   line('buildmypc', 'BuildMyPC helps you plan a PC: it checks part compatibility, shows the build in 3D and uses dated price snapshots in Nepali rupees. It’s built with Astro, React and Three.js.', [
     about('build ?my ?pc|pc builder'),
   ], project('buildmypc')),
-  line('lamjung-drop', 'The Lamjung Drop is a website I built for a water company in Lamjung: a public storefront plus an admin area for sales and accounts. It runs on Next.js, Supabase and Cloudflare Workers.', [
-    about('(the )?lamjung drop|water (company|website|site)'),
+  line('lamjung-drop', 'The Lamjung Drop is a practice project I built: a wholesale website for a drinking-water business in Lamjung, with an admin area. It runs on Next.js, Supabase and Cloudflare Workers.', [
+    about('(the )?lamjung drop|water (business|company|website|site)'),
   ], project('lamjung-drop')),
   line('shopit-nepal', 'ShopIt Nepal is my personal rebuild of the grocery store, not the official site. It has a storefront, a dashboard and an API, built with Next.js, NestJS and PostgreSQL.', [
     about('shop ?it( nepal)?|grocery (store|site|website)'),
@@ -178,7 +178,7 @@ export function findAnswer(message: string): Answer | null {
 
 const SHOWS: [RegExp, Show][] = [
   [/\b(build ?my ?pc|pc build(er)?)\b/, project('buildmypc')],
-  [/\b(lamjung drop|water (company|website|site))\b/, project('lamjung-drop')],
+  [/\b(lamjung drop|water (business|company|website|site))\b/, project('lamjung-drop')],
   [/\b(shop ?it|grocery)\b/, project('shopit-nepal')],
   [/\b(ird|coupons?)\b/, project('ird-coupon-checker')],
   [/\b(projects?|portfolio)\b/, { topic: 'projects' }],

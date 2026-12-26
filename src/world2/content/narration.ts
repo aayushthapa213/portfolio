@@ -24,7 +24,7 @@ export const NARRATION = {
   'c5-01': 'Since January 2026, he’s been a Student Coordinator at TechSkills Institute.',
   'c5-02': 'And he keeps building. The boards in the square show The Lamjung Drop and ShopIt Nepal.',
   'c5-03': 'If you’d like to reach him, it’s all here. Thanks for walking with me.',
-  'board-lamjung-drop': 'The Lamjung Drop sells bottled water in cartons and jars in Lamjung. Aayush built its storefront and an admin area for sales, orders, customers and accounts, with Next.js on Cloudflare Workers.',
+  'board-lamjung-drop': 'The Lamjung Drop is a practice project Aayush built: a wholesale website for a drinking-water business in Lamjung, with an admin area, on Next.js and Cloudflare Workers.',
   'board-shopit-nepal': 'ShopIt Nepal is Aayush’s personal rebuild, not the official site: a grocery storefront, an operations dashboard and an API in one TypeScript project.',
 } as const;
 
