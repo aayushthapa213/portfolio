@@ -216,8 +216,8 @@ function Journey({ step }: { step: number }) {
   );
   return (
     <div ref={box} className="iv-scroll iv-journey" tabIndex={0} role="region" aria-label="Timeline">
-      {lane('Study', 'education')}
       {lane('Work', 'work')}
+      {lane('Study', 'education')}
     </div>
   );
 }

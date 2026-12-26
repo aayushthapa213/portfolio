@@ -124,9 +124,12 @@ export interface Milestone {
   kind: 'education' | 'work';
 }
 
-/** Education and work, oldest first so the newest is last. Track B owns the list; an empty fact renders as nothing. */
+/**
+ * The landing's road, newest first, so work comes before study. Grade 5 is left to the data and the Education page.
+ * The stage and the spoken lines both walk this list, so the highlight follows the voice. An empty fact renders as nothing.
+ */
 export function milestones(): Milestone[] {
-  return journey.filter((e) => e.title).map((e) => ({ id: e.id, title: e.title, where: [e.org, e.place].filter(Boolean).join(', '), years: e.when, kind: e.kind }));
+  return journey.filter((e) => e.title && e.id !== 'primary').reverse().map((e) => ({ id: e.id, title: e.title, where: [e.org, e.place].filter(Boolean).join(', '), years: e.when, kind: e.kind }));
 }
 
 export interface ContactInfo {

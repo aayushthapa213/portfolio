@@ -6,7 +6,11 @@ import { readEvents } from '../../src/features/interview/client.ts';
 import { frameStep } from '../../src/features/interview/face/dotFace.ts';
 import { InterviewHeader } from '../../src/features/interview/InterviewHeader.tsx';
 import { Interview } from '../../src/features/interview/Interview.tsx';
-import { contactInfo, milestones, PRIVACY, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest } from '../../src/features/interview/facts.ts';
+import { contactInfo, milestones, PRIVACY, skillGroups, stageProjects, TITLE, ROLE, proofsOf, strongest, topicLine } from '../../src/features/interview/facts.ts';
+import { ANSWERS } from '../../src/features/interview/brain/answers.ts';
+import { journey } from '../../src/features/interview/brain/journey.ts';
+import { MAX_SPOKEN_CHARS } from '../../src/features/interview/contract.ts';
+import { AAYUSH_FACTS } from '../../worker/aayush.ts';
 import { setSuspended } from '../../src/features/interview/lifecycle.ts';
 import { ALL, createSession, type Deps } from '../../src/features/interview/session.ts';
 import { createListener } from '../../src/features/interview/listener.ts';
@@ -46,6 +50,18 @@ describe('facts shown on the landing', () => {
     expect(bca.years).toMatch(/^2022 to now/);
     expect(JSON.stringify(skillGroups())).not.toMatch(/%/);
     expect(contactInfo().email).toContain('@');
+  });
+});
+
+describe('the way of working line', () => {
+  it('is the new sentence wherever he says it', () => {
+    const now = 'I use AI agents to build faster, and I make the decisions.';
+    expect(topicLine('about')).toContain(now);
+    expect(ANSWERS.find((a) => a.id === 'agents')!.text).toContain(now);
+    expect(AAYUSH_FACTS).toContain(now);
+    expect(ANSWERS.find((a) => a.id === 'why-hire')!.text).toContain('I use AI agents to build faster');
+    expect(JSON.stringify([ANSWERS.map((a) => a.text), AAYUSH_FACTS, topicLine('about')])).not.toMatch(/first draft|make the calls/i);
+    for (const a of ANSWERS) expect(a.text.length).toBeLessThanOrEqual(MAX_SPOKEN_CHARS);
   });
 });
 
@@ -313,5 +329,22 @@ describe('second review: faults a visitor could hit', () => {
     act(() => setSuspended(true));
     act(() => setSuspended(false));
     expect(container.querySelector('.iv-face')).not.toBe(before);
+  });
+});
+
+describe('the Journey road', () => {
+  it('shows work then study, each newest first, without grade 5', () => {
+    expect(milestones().map((m) => m.id)).toEqual(['coordinator', 'junior-editor', 'podcast', 'bca', 'plus-two', 'see']);
+    expect(journey.some((e) => e.id === 'primary')).toBe(true);
+    expect(JSON.stringify(ANSWERS.find((a) => a.id === 'journey'))).not.toMatch(/Lamjung and/);
+  });
+
+  it('puts Work first in reading order, and lists the entries in the order he says them', async () => {
+    render(<Interview />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Journey' }));
+    const road = await screen.findByRole('region', { name: 'Timeline' });
+    expect([...road.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Work', 'Study']);
+    expect([...road.querySelectorAll('li b')].map((b) => b.textContent)).toEqual(milestones().map((m) => m.title));
+    expect(road.textContent).not.toMatch(/grade 5|Manakamana/i);
   });
 });
