@@ -572,7 +572,8 @@ async function checkWorld2({ send, evaluate, vp }) {
       await soon(letterbox(false), 3000);
     }
     report(await evaluate(`/Simali Chaya Ma - Jeevan Sharma, via YouTube/.test(document.querySelector('.w2-song')?.textContent ?? '')`), 'the card credits the song');
-    report(await evaluate(`document.querySelector('.w2-song-player').getBoundingClientRect().height >= 200`), 'and the player is at least 200 px tall');
+    // The layout height: while the card slides in, getBoundingClientRect can say 199.99997.
+    report(await evaluate(`document.querySelector('.w2-song-player').offsetHeight >= 200`), 'and the player is at least 200 px tall');
     await tap('Mute');
     report(await soon(`[...document.querySelectorAll('.w2-song button')].some((b) => b.textContent.trim() === 'Unmute')`, 2000), 'Mute works');
     await tap('Close');
