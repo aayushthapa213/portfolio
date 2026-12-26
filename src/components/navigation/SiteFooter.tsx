@@ -28,7 +28,7 @@ export function SiteFooter() {
               </a>
             </li>
             <li>
-              <a className="link inline-flex min-h-11 items-center" href="#education">
+              <a className="link inline-flex min-h-11 items-center" href="#resume">
                 Résumé
               </a>
             </li>
