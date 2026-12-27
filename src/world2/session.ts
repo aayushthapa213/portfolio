@@ -127,18 +127,20 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     });
   }
 
-  async function travel(to: Vec3, stopShort: number, signal: AbortSignal, far = FAR) {
+  /** `then` is one more leg, to where the walk really ends; `face` is what to look at if it is a cut instead. */
+  async function travel(to: Vec3, stopShort: number, signal: AbortSignal, far = FAR, then?: Vec3, face = to) {
     const from: Vec3 = [rt.visitor.x, rt.visitor.y, rt.visitor.z];
     const path = route(rt.layout.paths, from, to);
     const length = Math.max(0, pathLength(path) - stopShort);
-    const end = pointAlong(path, length);
-    if (rt.reduced || length > far) return fadeTo(end, to, signal);
-    if (length < 0.5) return;
+    const end = then ?? pointAlong(path, length);
+    if (rt.reduced || length > far) return fadeTo(end, face, signal);
+    if (then ? Math.hypot(then[0] - from[0], then[2] - from[2]) < 0.5 : length < 0.5) return;
     const anchor = rt.layout.anchors.find((a) => a.position === to);
     if (anchor) void robotCue({ do: 'lead', to: anchor.id }, signal);
     const walk: Vec3[] = [];
     for (let d = 2; d < length; d += 2) walk.push(pointAlong(path, d));
-    walk.push(end);
+    walk.push(pointAlong(path, length));
+    if (then) walk.push(then);
     endWalk(rt);
     await new Promise<void>((resolve, reject) => {
       const onAbort = () => {
@@ -154,7 +156,7 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
       };
     });
     // Caught on something the paths did not know about: finish the leg with a cut.
-    if (!signal.aborted && Math.hypot(end[0] - rt.visitor.x, end[2] - rt.visitor.z) > 2.5) await fadeTo(end, to, signal);
+    if (!signal.aborted && Math.hypot(end[0] - rt.visitor.x, end[2] - rt.visitor.z) > 2.5) await fadeTo(end, face, signal);
   }
 
   async function say(speaker: string, text: string, clip: string | undefined, film: boolean, signal: AbortSignal) {
@@ -279,17 +281,23 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     if (to.board) openBoard(to.board);
   }
 
-  /** At the end of a walk the view faces the last bit of path. This brings it round to what the visitor came to see. */
+  /**
+   * At the end of a walk the view faces the last bit of path. This brings it round to what the visitor came to see,
+   * and lets go as soon as they look somewhere else.
+   */
   async function turnTo(focus: Vec3, signal: AbortSignal) {
     const v = rt.visitor;
     const view = facing([v.x, v.y, v.z], focus);
-    const yaw = v.yaw, pitch = v.pitch, turn = nearestAngle(yaw, view.yaw) - yaw;
+    let { yaw, pitch } = v;
+    const from = { yaw, pitch }, turn = nearestAngle(yaw, view.yaw) - yaw;
     const steps = rt.reduced ? 1 : 24;
     for (let i = 1; i <= steps; i++) {
       if (!rt.reduced) await wait(25, signal);
+      // A drag or a key moved the view, or a chapter took the camera.
+      if (v.yaw !== yaw || v.pitch !== pitch || director.playing) return;
       const t = i / steps, k = t * t * (3 - 2 * t);
-      v.yaw = yaw + turn * k;
-      v.pitch = pitch + (view.pitch - pitch) * k;
+      v.yaw = yaw = from.yaw + turn * k;
+      v.pitch = pitch = from.pitch + (view.pitch - from.pitch) * k;
     }
   }
 
@@ -301,9 +309,10 @@ export function createSession(rt: Runtime, chapters: readonly Chapter[], boards:
     ui.setState({ card: null });
     const anchor = to.board ? rt.layout.anchors.find((a) => a.id === to.board!.anchor) : undefined;
     try {
-      await travel(anchor?.position ?? to.stand, anchor ? 4 : 0, signal, Infinity);
-      // Only if the walk got there: one the visitor cut short leaves their view alone.
-      if (to.area === 'ping_ground' && Math.hypot(to.stand[0] - rt.visitor.x, to.stand[2] - rt.visitor.z) < 1) await turnTo(to.focus, signal);
+      // A board's path comes at it from the side, so one more leg goes round to its front, where quick travel stands.
+      if (anchor) await travel(anchor.position, 4, signal, Infinity, to.stand, to.focus);
+      else await travel(to.stand, 0, signal, Infinity, undefined, to.focus);
+      await turnTo(to.focus, signal);
     } catch {
       return; // the visitor took the controls
     }
