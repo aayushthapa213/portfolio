@@ -36,10 +36,8 @@ export function createTrace(gl: WebGLRenderingContext) {
     gl.attachShader(pr, o);
   }
   gl.linkProgram(pr);
-  const aDot = gl.getAttribLocation(pr, 'aDot');
-  const aInk = gl.getAttribLocation(pr, 'aInk');
-  const uRes = gl.getUniformLocation(pr, 'uRes');
-  const uDpr = gl.getUniformLocation(pr, 'uDpr');
+  // asking where they are waits for the link, so that is left until the first trace, long after it is done
+  let places: { aDot: number; aInk: number; uRes: WebGLUniformLocation | null; uDpr: WebGLUniformLocation | null } | null = null;
   const buffer = gl.createBuffer();
   const out = new Float32Array(COUNT * 7);
   const begin = new Float32Array(COUNT * 2);
@@ -88,6 +86,8 @@ export function createTrace(gl: WebGLRenderingContext) {
         const ink = i % 5 === 0 ? v.light.key : v.light.rim;
         out.set([x0 + (on[0] - x0) * s, y0 + (on[1] - y0) * s - Math.sin(s * Math.PI) * 18, 2.6 + 1.6 * (1 - e), glow * (k > 0 ? 1 : 0) * 0.9, ink[0]!, ink[1]!, ink[2]!], i * 7);
       }
+      places ??= { aDot: gl.getAttribLocation(pr, 'aDot'), aInk: gl.getAttribLocation(pr, 'aInk'), uRes: gl.getUniformLocation(pr, 'uRes'), uDpr: gl.getUniformLocation(pr, 'uDpr') };
+      const { aDot, aInk, uRes, uDpr } = places;
       gl.useProgram(pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, out);

@@ -10,6 +10,7 @@ import type { Lips } from '../speech.ts';
 import { createLife, SHELLS } from './life.ts';
 import type { FacePoints } from './points.ts';
 import { createTrace } from './trace.ts';
+import { linkProgram } from '../shader.ts';
 import { irises, seenAt } from './turn.ts';
 
 export interface FaceOptions {
@@ -166,6 +167,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   const pose = life.pose;
   const ptr = { x: -9999, y: -9999, active: false, s: 0 };
   let raf = 0;
+  let stopLink = () => {};
   let dead = false;
   let dpr = 1;
   let W = 0;
@@ -212,6 +214,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     running: () => raf !== 0,
     destroy() {
       dead = true;
+      stopLink();
       cancelAnimationFrame(raf);
       raf = 0;
       removeEventListener('resize', onResize);
@@ -241,6 +244,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   };
   readLight();
 
+  resize(); // before the context: a canvas that has one builds its buffers again, and the page waits for that
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
   const onResize = () => {
     resize();
@@ -269,7 +273,6 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   const onRestored = () => {
     if (!dead) location.reload(); // programs and buffers are gone: the simplest honest recovery for a decorative canvas
   };
-  resize();
   addEventListener('resize', onResize);
 
   function drawStill() {
@@ -297,187 +300,180 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     return handle;
   }
 
-  const sh = (t: number, s: string) => {
-    const o = gl.createShader(t)!;
-    gl.shaderSource(o, s);
-    gl.compileShader(o);
-    return o;
-  };
-  const pr = gl.createProgram()!;
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return handle;
-  }
-  gl.useProgram(pr);
-  const OFF = new Float32Array(N * 2);
-  const VEL = new Float32Array(N * 2);
-  const vb = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, vb);
-  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-  const ob = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, ob);
-  gl.bufferData(gl.ARRAY_BUFFER, OFF, gl.DYNAMIC_DRAW);
-  const slots = (
-    [
-      ['aPos', 2, 0],
-      ['aSA', 2, 2],
-      ['aCol', 3, 4],
-      ['aMisc', 2, 7],
-      ['aTurn', 2, 9],
-      ['aLit', 3, 11],
-      ['aHeld', 1, 14],
-    ] as const
-  ).map(([n, size, off]) => [gl.getAttribLocation(pr, n), size, off * 4] as const);
-  const offSlot = gl.getAttribLocation(pr, 'aOff');
-  /** Points the attributes at the dots' buffers; needed every frame, because the trace draws with its own. */
-  const attach = () => {
+  const begin = (pr: WebGLProgram) => {
+    gl.useProgram(pr);
+    const OFF = new Float32Array(N * 2);
+    const VEL = new Float32Array(N * 2);
+    const vb = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vb);
-    for (const [l, size, off] of slots) {
-      gl.enableVertexAttribArray(l);
-      gl.vertexAttribPointer(l, size, gl.FLOAT, false, 60, off);
-    }
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    const ob = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, ob);
-    gl.enableVertexAttribArray(offSlot);
-    gl.vertexAttribPointer(offSlot, 2, gl.FLOAT, false, 0, 0);
-  };
-  const U: Record<string, WebGLUniformLocation | null> = {};
-  ['uRes', 'uRect', 'uCell', 'uDpr', 'uTime', 'uAsm', 'uLife', 'uJaw', 'uLips', 'uBrow', 'uBlink', 'uBreath', 'uGaze', 'uFlow', 'uLoose', 'uRipple', 'uTurn', 'uPivot', 'uCam', 'uHead', 'uEyeL', 'uEyeR', 'uMouth', 'uKey', 'uRim', 'uUnder', 'uPtr', 'uPtrS', 'uPtrR'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
-  tracer = createTrace(gl);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.clearColor(0, 0, 0, 0);
+    gl.bufferData(gl.ARRAY_BUFFER, OFF, gl.DYNAMIC_DRAW);
+    const slots = (
+      [
+        ['aPos', 2, 0],
+        ['aSA', 2, 2],
+        ['aCol', 3, 4],
+        ['aMisc', 2, 7],
+        ['aTurn', 2, 9],
+        ['aLit', 3, 11],
+        ['aHeld', 1, 14],
+      ] as const
+    ).map(([n, size, off]) => [gl.getAttribLocation(pr, n), size, off * 4] as const);
+    const offSlot = gl.getAttribLocation(pr, 'aOff');
+    /** Points the attributes at the dots' buffers; needed every frame, because the trace draws with its own. */
+    const attach = () => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+      for (const [l, size, off] of slots) {
+        gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(l, size, gl.FLOAT, false, 60, off);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, ob);
+      gl.enableVertexAttribArray(offSlot);
+      gl.vertexAttribPointer(offSlot, 2, gl.FLOAT, false, 0, 0);
+    };
+    const U: Record<string, WebGLUniformLocation | null> = {};
+    ['uRes', 'uRect', 'uCell', 'uDpr', 'uTime', 'uAsm', 'uLife', 'uJaw', 'uLips', 'uBrow', 'uBlink', 'uBreath', 'uGaze', 'uFlow', 'uLoose', 'uRipple', 'uTurn', 'uPivot', 'uCam', 'uHead', 'uEyeL', 'uEyeR', 'uMouth', 'uKey', 'uRim', 'uUnder', 'uPtr', 'uPtrS', 'uPtrR'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+    tracer = createTrace(gl);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
 
-  addEventListener('pointermove', onMove, { passive: true });
-  addEventListener('pointerdown', onMove, { passive: true });
-  addEventListener('pointerup', onUp);
-  addEventListener('pointercancel', onLeave);
-  addEventListener('blur', onLeave);
-  document.documentElement.addEventListener('pointerleave', onLeave);
-  canvas.addEventListener('webglcontextlost', onLost);
-  canvas.addEventListener('webglcontextrestored', onRestored);
+    addEventListener('pointermove', onMove, { passive: true });
+    addEventListener('pointerdown', onMove, { passive: true });
+    addEventListener('pointerup', onUp);
+    addEventListener('pointercancel', onLeave);
+    addEventListener('blur', onLeave);
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
 
-  const glide = (dt: number) => {
-    const b = box.getBoundingClientRect();
-    const k = reduce || !at.width ? 1 : 1 - Math.exp(-dt * (W < 900 ? 11 : 6)); // on a phone he must be out of the way before the stage shows
-    at.left += (b.left - at.left) * k;
-    at.top += (b.top - at.top) * k;
-    at.width += (b.width - at.width) * k;
-    at.height += (b.height - at.height) * k;
-  };
+    const glide = (dt: number) => {
+      const b = box.getBoundingClientRect();
+      const k = reduce || !at.width ? 1 : 1 - Math.exp(-dt * (W < 900 ? 11 : 6)); // on a phone he must be out of the way before the stage shows
+      at.left += (b.left - at.left) * k;
+      at.top += (b.top - at.top) * k;
+      at.width += (b.width - at.width) * k;
+      at.height += (b.height - at.height) * k;
+    };
 
-  let last = performance.now();
-  let settled = true;
-  let ripple = 0;
-  const eyes = meta.eyes.map(([x, y]) => [x / 1000, y / 1000] as const);
-  const cell0 = () => meta.spacing / meta.cropW;
-  function frame(now: number) {
-    if (dead) return;
-    const dt = frameStep(now, last);
-    last = now;
-    glide(dt);
-    const r = at;
-    const bw = r.width;
-    const bh = r.height;
-    if (!reduce) {
-      state.asm = state.hold ? 0 : Math.max(0, Math.min(1, (now - state.t0) / 1500));
-      life.step(dt, { phase: state.phase, level: state.level, lips: state.lips, aim: state.aim ?? state.lookT });
-    }
-    ptr.s += ((ptr.active ? 1 : 0) - ptr.s) * Math.min(1, dt * 10);
-    const R = Math.min(70, Math.max(50, bw * 0.095));
-    if (!reduce && bw && state.asm > 0.7 && (ptr.active || !settled)) {
-      const A = 2000 * Math.max(0.6, Math.min(1.2, bw / 700));
-      const R2 = R * R;
-      let energy = 0;
-      const yaw = turn ? pose.yaw * MAX_YAW : 0;
-      const pitch = turn ? pose.pitch * MAX_PITCH : 0;
-      const tall = bh / bw;
-      for (let i = 0; i < N; i++) {
-        const ix = i * 2;
-        const iy = ix + 1;
-        const o = i * 15;
-        const u = data[o]!;
-        const v = data[o + 1]!;
-        let bx = r.left + u * bw;
-        let by = r.top + v * bh;
-        if (turn) {
-          const held = data[o + 14]!;
-          seenAt(u, v * tall, data[o + 9]!, yaw * held, pitch * held, turn, tall, spot);
-          bx = r.left + spot[0] * bw;
-          by = r.top + spot[1] * bw;
-        }
-        let ax = -K * OFF[ix]! - C * VEL[ix]!;
-        let ay = -K * OFF[iy]! - C * VEL[iy]!;
-        if (ptr.active) {
-          const dx = bx + OFF[ix]! - ptr.x;
-          const dy = by + OFF[iy]! - ptr.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 < R2) {
-            const d = Math.sqrt(d2) + 0.5;
-            const k = 1 - d / R;
-            const f = (k * k * A) / d;
-            ax += dx * f;
-            ay += dy * f;
+    let last = performance.now();
+    state.t0 = last; // he arrives from the first frame on, not from the wait for the shader
+    let settled = true;
+    let ripple = 0;
+    const eyes = meta.eyes.map(([x, y]) => [x / 1000, y / 1000] as const);
+    const cell0 = () => meta.spacing / meta.cropW;
+    function frame(now: number) {
+      if (dead) return;
+      const dt = frameStep(now, last);
+      last = now;
+      glide(dt);
+      const r = at;
+      const bw = r.width;
+      const bh = r.height;
+      if (!reduce) {
+        state.asm = state.hold ? 0 : Math.max(0, Math.min(1, (now - state.t0) / 1500));
+        life.step(dt, { phase: state.phase, level: state.level, lips: state.lips, aim: state.aim ?? state.lookT });
+      }
+      ptr.s += ((ptr.active ? 1 : 0) - ptr.s) * Math.min(1, dt * 10);
+      const R = Math.min(70, Math.max(50, bw * 0.095));
+      if (!reduce && bw && state.asm > 0.7 && (ptr.active || !settled)) {
+        const A = 2000 * Math.max(0.6, Math.min(1.2, bw / 700));
+        const R2 = R * R;
+        let energy = 0;
+        const yaw = turn ? pose.yaw * MAX_YAW : 0;
+        const pitch = turn ? pose.pitch * MAX_PITCH : 0;
+        const tall = bh / bw;
+        for (let i = 0; i < N; i++) {
+          const ix = i * 2;
+          const iy = ix + 1;
+          const o = i * 15;
+          const u = data[o]!;
+          const v = data[o + 1]!;
+          let bx = r.left + u * bw;
+          let by = r.top + v * bh;
+          if (turn) {
+            const held = data[o + 14]!;
+            seenAt(u, v * tall, data[o + 9]!, yaw * held, pitch * held, turn, tall, spot);
+            bx = r.left + spot[0] * bw;
+            by = r.top + spot[1] * bw;
           }
+          let ax = -K * OFF[ix]! - C * VEL[ix]!;
+          let ay = -K * OFF[iy]! - C * VEL[iy]!;
+          if (ptr.active) {
+            const dx = bx + OFF[ix]! - ptr.x;
+            const dy = by + OFF[iy]! - ptr.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < R2) {
+              const d = Math.sqrt(d2) + 0.5;
+              const k = 1 - d / R;
+              const f = (k * k * A) / d;
+              ax += dx * f;
+              ay += dy * f;
+            }
+          }
+          VEL[ix] = VEL[ix]! + ax * dt;
+          VEL[iy] = VEL[iy]! + ay * dt;
+          OFF[ix] = OFF[ix]! + VEL[ix]! * dt;
+          OFF[iy] = OFF[iy]! + VEL[iy]! * dt;
+          energy += Math.abs(OFF[ix]!) + Math.abs(OFF[iy]!) + Math.abs(VEL[ix]!) * 0.05 + Math.abs(VEL[iy]!) * 0.05;
         }
-        VEL[ix] = VEL[ix]! + ax * dt;
-        VEL[iy] = VEL[iy]! + ay * dt;
-        OFF[ix] = OFF[ix]! + VEL[ix]! * dt;
-        OFF[iy] = OFF[iy]! + VEL[iy]! * dt;
-        energy += Math.abs(OFF[ix]!) + Math.abs(OFF[iy]!) + Math.abs(VEL[ix]!) * 0.05 + Math.abs(VEL[iy]!) * 0.05;
+        settled = !ptr.active && energy < 0.03 * N;
+        if (settled) {
+          OFF.fill(0);
+          VEL.fill(0);
+        }
+        gl!.bindBuffer(gl!.ARRAY_BUFFER, ob);
+        gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, OFF);
       }
-      settled = !ptr.active && energy < 0.03 * N;
-      if (settled) {
-        OFF.fill(0);
-        VEL.fill(0);
+      if (bw) {
+        const g = gl!;
+        g.viewport(0, 0, canvas.width, canvas.height);
+        g.clear(g.COLOR_BUFFER_BIT);
+        g.useProgram(pr);
+        attach();
+        g.uniform2f(U.uRes!, W, H);
+        g.uniform4f(U.uRect!, r.left, r.top, bw, bh);
+        g.uniform1f(U.uCell!, bw * cell0() * 1.14);
+        g.uniform1f(U.uDpr!, dpr);
+        g.uniform1f(U.uTime!, now / 1000);
+        g.uniform1f(U.uAsm!, state.asm);
+        g.uniform1f(U.uLife!, reduce ? 0 : 1);
+        g.uniform1f(U.uJaw!, pose.jaw);
+        g.uniform3f(U.uLips!, pose.wide, pose.round, pose.press);
+        g.uniform1f(U.uBrow!, pose.brow);
+        g.uniform1f(U.uBlink!, pose.blink);
+        g.uniform1f(U.uBreath!, pose.breath);
+        const iris = irises(pose.gazeX, pose.gazeY, eyes);
+        g.uniform4f(U.uGaze!, iris[0], iris[1], iris[2], iris[3]);
+        g.uniform1f(U.uFlow!, pose.flow);
+        g.uniform1fv(U.uLoose!, pose.loose);
+        g.uniform1f(U.uRipple!, reduce || state.phase !== 'listening' ? (ripple *= 0.9) : (ripple += (state.level * 0.07 - ripple) * 0.2));
+        g.uniform3f(U.uKey!, light.key[0]!, light.key[1]!, light.key[2]!);
+        g.uniform3f(U.uRim!, light.rim[0]!, light.rim[1]!, light.rim[2]!);
+        g.uniform3f(U.uUnder!, light.under[0]!, light.under[1]!, light.under[2]!);
+        g.uniform2f(U.uHead!, 0.474, 0.372);
+        g.uniform2f(U.uEyeL!, meta.eyes[0]![0] / 1000, meta.eyes[0]![1] / 1000);
+        g.uniform2f(U.uEyeR!, meta.eyes[1]![0] / 1000, meta.eyes[1]![1] / 1000);
+        g.uniform2f(U.uMouth!, meta.mouth[0] / 1000, meta.mouth[1] / 1000);
+        g.uniform2f(U.uTurn!, turn ? pose.yaw * MAX_YAW : 0, turn ? pose.pitch * MAX_PITCH : 0);
+        const tall = bh / bw;
+        g.uniform3f(U.uPivot!, turn?.centreX ?? 0.5, (turn?.pivotY ?? 0.5) * tall, turn?.pivotZ ?? 0);
+        g.uniform3f(U.uCam!, 0.5, (turn?.eyeV ?? 0.5) * tall, turn?.focal ?? 1.4);
+        g.uniform2f(U.uPtr!, ptr.x, ptr.y);
+        g.uniform1f(U.uPtrS!, reduce ? 0 : ptr.s);
+        g.uniform1f(U.uPtrR!, R);
+        g.drawArrays(g.POINTS, 0, N);
+        tracer?.draw(now, dt, { W, H, dpr, from: turned(0.8, 0.84, -0.3, 0.12, r), light });
       }
-      gl!.bindBuffer(gl!.ARRAY_BUFFER, ob);
-      gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, OFF);
-    }
-    if (bw) {
-      const g = gl!;
-      g.viewport(0, 0, canvas.width, canvas.height);
-      g.clear(g.COLOR_BUFFER_BIT);
-      g.useProgram(pr);
-      attach();
-      g.uniform2f(U.uRes!, W, H);
-      g.uniform4f(U.uRect!, r.left, r.top, bw, bh);
-      g.uniform1f(U.uCell!, bw * cell0() * 1.14);
-      g.uniform1f(U.uDpr!, dpr);
-      g.uniform1f(U.uTime!, now / 1000);
-      g.uniform1f(U.uAsm!, state.asm);
-      g.uniform1f(U.uLife!, reduce ? 0 : 1);
-      g.uniform1f(U.uJaw!, pose.jaw);
-      g.uniform3f(U.uLips!, pose.wide, pose.round, pose.press);
-      g.uniform1f(U.uBrow!, pose.brow);
-      g.uniform1f(U.uBlink!, pose.blink);
-      g.uniform1f(U.uBreath!, pose.breath);
-      const iris = irises(pose.gazeX, pose.gazeY, eyes);
-      g.uniform4f(U.uGaze!, iris[0], iris[1], iris[2], iris[3]);
-      g.uniform1f(U.uFlow!, pose.flow);
-      g.uniform1fv(U.uLoose!, pose.loose);
-      g.uniform1f(U.uRipple!, reduce || state.phase !== 'listening' ? (ripple *= 0.9) : (ripple += (state.level * 0.07 - ripple) * 0.2));
-      g.uniform3f(U.uKey!, light.key[0]!, light.key[1]!, light.key[2]!);
-      g.uniform3f(U.uRim!, light.rim[0]!, light.rim[1]!, light.rim[2]!);
-      g.uniform3f(U.uUnder!, light.under[0]!, light.under[1]!, light.under[2]!);
-      g.uniform2f(U.uHead!, 0.474, 0.372);
-      g.uniform2f(U.uEyeL!, meta.eyes[0]![0] / 1000, meta.eyes[0]![1] / 1000);
-      g.uniform2f(U.uEyeR!, meta.eyes[1]![0] / 1000, meta.eyes[1]![1] / 1000);
-      g.uniform2f(U.uMouth!, meta.mouth[0] / 1000, meta.mouth[1] / 1000);
-      g.uniform2f(U.uTurn!, turn ? pose.yaw * MAX_YAW : 0, turn ? pose.pitch * MAX_PITCH : 0);
-      const tall = bh / bw;
-      g.uniform3f(U.uPivot!, turn?.centreX ?? 0.5, (turn?.pivotY ?? 0.5) * tall, turn?.pivotZ ?? 0);
-      g.uniform3f(U.uCam!, 0.5, (turn?.eyeV ?? 0.5) * tall, turn?.focal ?? 1.4);
-      g.uniform2f(U.uPtr!, ptr.x, ptr.y);
-      g.uniform1f(U.uPtrS!, reduce ? 0 : ptr.s);
-      g.uniform1f(U.uPtrR!, R);
-      g.drawArrays(g.POINTS, 0, N);
-      tracer?.draw(now, dt, { W, H, dpr, from: turned(0.8, 0.84, -0.3, 0.12, r), light });
+      raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
-  }
-  raf = requestAnimationFrame(frame);
+  };
+  stopLink = linkProgram(gl, VS, FS, (pr) => {
+    if (pr) begin(pr);
+    else gl.getExtension('WEBGL_lose_context')?.loseContext();
+  });
   return handle;
 }

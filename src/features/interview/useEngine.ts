@@ -1,7 +1,7 @@
 import { reducedMotion } from './env.ts';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { gpuTurn } from '../../utils/gpu.ts';
 import { createCursor } from './cursor.ts';
-import { grainTile } from './dust.ts';
 import type { FaceHandle } from './face/dotFace.ts';
 import { loadPoints } from './face/points.ts';
 import type { Session, SessionState } from './session.ts';
@@ -25,7 +25,6 @@ export function useEngine(session: Session | null, state: SessionState, live: bo
   const introRef = useRef(intro);
   const latest = useRef(state);
   latest.current = state;
-  const grain = useMemo(() => (typeof document === 'undefined' ? '' : grainTile()), []);
 
   // The face: fetched and built after first paint, so the text and controls never wait for it.
   useEffect(() => {
@@ -34,8 +33,11 @@ export function useEngine(session: Session | null, state: SessionState, live: bo
     let stopped = false;
     const timer = window.setTimeout(async () => {
       const [pts, mod] = await Promise.all([loadPoints(innerWidth < 720, ac.signal), import('./face/dotFace.ts')]);
-      if (stopped || !pts || !canvas.current || !box.current) return;
-      face.current = mod.createFace(canvas.current, box.current, pts, { reduced: reducedMotion(), intro: introRef.current });
+      if (stopped || !pts) return;
+      gpuTurn(() => {
+        if (stopped || !canvas.current || !box.current) return;
+        face.current = mod.createFace(canvas.current, box.current, pts, { reduced: reducedMotion(), intro: introRef.current });
+      });
     }, 60);
     return () => {
       stopped = true;
@@ -123,5 +125,5 @@ export function useEngine(session: Session | null, state: SessionState, live: bo
     return createCursor(cursor.current, reducedMotion(), (x, y) => face.current?.overFace(x, y) ?? false);
   }, [live]);
 
-  return { canvas, box, cursor, light, grain };
+  return { canvas, box, cursor, light };
 }

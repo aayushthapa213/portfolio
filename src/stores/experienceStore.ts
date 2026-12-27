@@ -123,6 +123,9 @@ export const readSavedFallback = (storage: Reader = safeSession()): boolean => r
 export const allows3d = (quality: Quality, tier: Tier, fallback2d: boolean): boolean =>
   quality !== 'lite' && tier > 0 && !fallback2d;
 
+/** Set by boot(): finds out what the GPU can do now, if it is not known yet. Call it before a click relies on canRender3d. */
+export const gpuBridge: { settle?: () => void } = {};
+
 export const experienceStore = createStore<ExperienceState>((set, get) => ({
   journey: startJourney(0),
   beginJourney: (stop) => set({ journey: startJourney(Math.min(STOPS.length - 1, Math.max(0, stop))) }),

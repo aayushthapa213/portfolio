@@ -124,9 +124,11 @@ export function Interview() {
     const el = root.current;
     if (suspended || !vv || !el) return;
     const fit = () => el.style.setProperty('--iv-vvh', vv.height + 'px');
-    fit();
+    // asked in the next frame: asked here, it would lay out the new page inside React's first long task
+    const first = requestAnimationFrame(fit);
     vv.addEventListener('resize', fit);
     return () => {
+      cancelAnimationFrame(first);
       vv.removeEventListener('resize', fit);
       el.style.removeProperty('--iv-vvh');
     };
@@ -165,7 +167,7 @@ export function Interview() {
 
   return (
     <div ref={root} className="iv" data-phase={state.phase} data-mode={staged ? 'stage' : 'idle'} data-on={state.on || undefined} data-intro={intro || undefined} data-suspended={suspended || undefined}>
-      <Atmosphere active={!suspended} grain={engine.grain} />
+      <Atmosphere active={!suspended} />
       {/* A new canvas each time the landing resumes: destroy() gives the GPU context back, and a canvas never gets a second one. */}
       <canvas key={suspended ? 'covered' : 'live'} ref={engine.canvas} className="iv-face" aria-hidden="true" />
       <div ref={engine.box} className="iv-facebox" role="img" aria-label="Portrait of Aayush drawn with small dots" />
