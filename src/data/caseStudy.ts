@@ -7,7 +7,7 @@ import type { Project } from './types.ts';
 /** The sections and their order. One whose field is still TODO is left out. */
 export const SECTIONS = [
   ['summary', 'Purpose'],
-  ['contribution', 'Collaboration'],
+  ['contribution', 'Who built it'],
   ['stack', 'Technology'],
   ['problem', 'Problem'],
   ['implementation', 'Implementation'],
