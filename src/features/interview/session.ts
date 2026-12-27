@@ -6,9 +6,9 @@
  */
 import { reducedMotion } from './env.ts';
 import { createStore } from 'zustand/vanilla';
-import { type AskEvent, type AskRequest, type ProjectSlug, type Quota, type Show, type Topic } from './contract.ts';
+import { type AskRequest, type ProjectSlug, type Quota, type Show, type Topic } from './contract.ts';
 import * as client from './client.ts';
-import { milestones, skillGroups, STAGE_SLUGS, stageProjects, topicLine } from './facts.ts';
+import { milestones, skillGroups, STAGE_SLUGS, stageProjects, topicLine, TOPICS } from './facts.ts';
 import { canListen as canListenNow, createListener, type Listener } from './listener.ts';
 import { createSpeaker, type Speaker } from './speaker.ts';
 import { pace } from './speech.ts';
@@ -17,7 +17,7 @@ import { fallbackQuota } from './client.ts';
 
 export type Phase = 'idle' | 'asking' | 'listening' | 'thinking' | 'speaking';
 /** Each notice has its own look and a next step in the UI. */
-export type Notice = 'mic-blocked' | 'no-speech' | 'limit' | 'budget' | 'offline' | 'error' | 'unheard';
+export type Notice = 'mic-blocked' | 'no-speech' | 'speech-unavailable' | 'limit' | 'budget' | 'offline' | 'error' | 'unheard';
 export type Stage = { kind: 'projects'; index: number } | { kind: 'skills'; step: number } | { kind: 'journey'; step: number } | { kind: 'contact' } | null;
 
 export interface SessionState {
@@ -73,6 +73,8 @@ const WORDS_PER_SECOND = 4.3;
 const VOICE_WAIT_MS = 2500;
 /** An answer that has not finished arriving by then is given up, with the error notice. */
 export const ANSWER_LIMIT_MS = 20_000;
+/** A recorded clip or AI speech that is not ready by then is given up, and the words go on as captions. */
+export const AUDIO_LIMIT_MS = 8000;
 /** The server refuses longer questions; speech can run past it. */
 const MAX_QUESTION = 300;
 const HISTORY_KEY = 'iv:history';
@@ -245,6 +247,37 @@ export function createSession(deps: Deps) {
     if (s.on) listen();
   }
 
+  /**
+   * A line's audio, fetched and handed to the speaker within AUDIO_LIMIT_MS; null means captions. A failure never leaves
+   * him stuck thinking or speaking. Nothing is retried: a permission to speak is good once.
+   */
+  async function sound(audio: (signal: AbortSignal) => Promise<ArrayBuffer | null>, turnSignal: AbortSignal) {
+    const own = new AbortController();
+    const drop = () => own.abort();
+    turnSignal.addEventListener('abort', drop);
+    let timer = 0;
+    try {
+      return await Promise.race([
+        (async () => {
+          const bytes = await audio(own.signal);
+          return bytes && !own.signal.aborted ? deps.speaker.play(bytes) : null;
+        })(),
+        new Promise<null>((resolve) => {
+          timer = window.setTimeout(() => {
+            own.abort();
+            if (!turnSignal.aborted) deps.speaker.stop(); // a late decode must not start over the captions
+            resolve(null);
+          }, AUDIO_LIMIT_MS);
+        }),
+      ]);
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timer);
+      turnSignal.removeEventListener('abort', drop);
+    }
+  }
+
   /** Speaks fixed lines one after another (a recorded clip when the file exists, else captions). */
   async function sayLines(lines: { id?: string; text: string; at?: () => void }[]) {
     interrupt();
@@ -258,14 +291,8 @@ export function createSession(deps: Deps) {
       startReveal();
       rate = WORDS_PER_SECOND;
       hold = Date.now() + 400; // a recorded line starts together with its voice
-      let audio: ArrayBuffer | null;
-      try {
-        audio = line.id ? await deps.clip(line.id, ac.signal) : null;
-      } catch {
-        return;
-      }
-      if (my !== turn) return;
-      const pb = audio ? await deps.speaker.play(audio) : null;
+      const id = line.id;
+      const pb = await sound(async (signal) => (id ? deps.clip(id, signal) : null), ac.signal);
       if (my !== turn) return;
       follow(pb);
       await Promise.all([pb?.ended, untilRevealed(() => true)]);
@@ -299,7 +326,7 @@ export function createSession(deps: Deps) {
       if (my === turn && get().phase === 'thinking') set({ phase: 'speaking' });
     };
     let reply = '';
-    let done: Extract<AskEvent, { t: 'done' }> | null = null;
+    let done: Extract<client.PageEvent, { t: 'done' }> | null = null;
     const req: AskRequest = { persona: 'aayush', message, history: history.slice(-8), visit, via: viaEff };
     remember({ role: 'user', content: message });
     let offline: boolean;
@@ -327,31 +354,25 @@ export function createSession(deps: Deps) {
       window.clearTimeout(limit);
     }
     if (my !== turn) return;
-    const d = done as Extract<AskEvent, { t: 'done' }> | null;
-    if (d) applyQuota(d.quota);
+    const d = done as Extract<client.PageEvent, { t: 'done' }> | null;
+    if (d?.quota) applyQuota(d.quota); // unknown after a broken stream: the last one stands
     remember({ role: 'assistant', content: reply });
     if (offline) set({ notice: 'offline' });
-    else if (d && !d.quota.voice && viaEff === 'voice') set({ notice: 'budget' });
+    else if (d?.quota && !d.quota.voice && viaEff === 'voice') set({ notice: 'budget' });
 
     // Voice: a recorded clip first; AI speech only for a voice question with a permission slip; otherwise captions.
-    let pb: Awaited<ReturnType<Speaker['play']>>;
     const late = window.setTimeout(speak, VOICE_WAIT_MS);
-    try {
-      let audio: ArrayBuffer | null = null;
-      if (d?.clip) audio = await deps.clip(d.clip.replace(/^\/audio\/me\//, '').replace(/\.mp3$/, ''), ac.signal);
-      if (!audio && viaEff === 'voice' && d?.say && d.quota.voice) {
-        const r = await deps.tts(reply, visit, d.say, ac.signal);
-        if (r.ok) audio = r.audio;
-        else if (r.why === 'budget') set({ notice: 'budget', voice: false });
-        else if (r.why === 'limit') set({ spokenLeft: 0 });
-      }
-      if (my !== turn) return;
-      pb = audio ? await deps.speaker.play(audio) : null;
-    } catch {
-      return;
-    } finally {
-      window.clearTimeout(late);
-    }
+    const pb = await sound(async (signal) => {
+      const recorded = d?.clip ? await deps.clip(d.clip.replace(/^\/audio\/me\//, '').replace(/\.mp3$/, ''), signal) : null;
+      if (recorded || viaEff !== 'voice' || !d?.say || !d.quota?.voice) return recorded;
+      const r = await deps.tts(reply, visit, d.say, signal);
+      if (r.ok) return r.audio;
+      if (my !== turn) return null;
+      if (r.why === 'budget') set({ notice: 'budget', voice: false });
+      else if (r.why === 'limit') set({ spokenLeft: 0 });
+      return null;
+    }, ac.signal);
+    window.clearTimeout(late);
     if (my !== turn) return;
     speak();
     follow(pb);
@@ -388,7 +409,7 @@ export function createSession(deps: Deps) {
       },
       onProblem: (problem) => {
         if (my !== turn) return;
-        set({ phase: 'idle', on: false, heard: '', notice: problem === 'blocked' ? 'mic-blocked' : 'no-speech', focusField: get().focusField + 1 });
+        set({ phase: 'idle', on: false, heard: '', notice: problem === 'blocked' ? 'mic-blocked' : problem === 'unavailable' ? 'speech-unavailable' : 'no-speech', focusField: get().focusField + 1 });
       },
     });
   }
@@ -426,6 +447,8 @@ export function createSession(deps: Deps) {
     /** A topic key: facts from the page, no model, no AI speech. */
     showTopic(topic: Topic) {
       deps.speaker.unlock();
+      // Said at once: the lines themselves are only announced when the last one is over.
+      set({ announce: TOPICS.find((t) => t.topic === topic)?.label ?? 'Contact' });
       if (topic === 'projects') return api.openProject(0, true);
       if (topic === 'journey') {
         const ms = milestones();

@@ -2,6 +2,9 @@
 import { type AskEvent, type AskRequest, type Quota, type SpeakRefused } from './contract.ts';
 import { mockAsk, mockQuotaFor } from './offline.ts';
 
+/** As the server sends them, except that after a broken stream the quota may be unknown: the page keeps the last one. */
+export type PageEvent = Exclude<AskEvent, { t: 'done' }> | (Omit<Extract<AskEvent, { t: 'done' }>, 'quota'> & { quota: Quota | null });
+
 export interface AskResult {
   /** The brain could not be reached, so the local notes answered. */
   offline: boolean;
@@ -32,7 +35,7 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
   }
 }
 
-export async function ask(req: AskRequest, onEvent: (e: AskEvent) => void, signal: AbortSignal): Promise<AskResult> {
+export async function ask(req: AskRequest, onEvent: (e: PageEvent) => void, signal: AbortSignal): Promise<AskResult> {
   let sawDone = false;
   let got = false;
   try {
@@ -48,7 +51,7 @@ export async function ask(req: AskRequest, onEvent: (e: AskEvent) => void, signa
     if (signal.aborted) throw error;
     // Half an answer cannot be taken back: say what came and stop. Nothing came: answer locally.
     if (got) {
-      onEvent({ t: 'done', source: 'tired', quota: (await quota(req.visit, signal)) ?? { spokenLeft: 0, voice: false } });
+      onEvent({ t: 'done', source: 'tired', quota: await quota(req.visit, signal) });
       return { offline: false };
     }
   }

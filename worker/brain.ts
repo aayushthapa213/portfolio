@@ -6,7 +6,7 @@
 import { matchIntent, TIRED } from '../src/features/chat/intents.ts';
 import { byId, findAnswer, topicOf } from '../src/features/interview/brain/answers.ts';
 import { MAX_SPOKEN_CHARS, type AskEvent, type AskRequest, type Quota, type SpeakRefused } from '../src/features/interview/contract.ts';
-import { aayushMessages, sentenceGate, UNKNOWN_LINE } from './aayush.ts';
+import { aayushMessages, sentenceGate, UNKNOWN_LINE, withEarlier } from './aayush.ts';
 import { budgetClient, type BudgetClient, type BudgetNamespace } from './budget.ts';
 import { systemPrompt } from './prompt.ts';
 import { deltas, isQuotaError, markerFilter, newMeter, sse, type Meter } from './stream.ts';
@@ -161,7 +161,7 @@ async function guide(req: Request, env: Env, body: unknown): Promise<Response> {
     });
   }
 
-  const messages = [{ role: 'system', content: systemPrompt(input.at) }, ...input.history, { role: 'user', content: input.message }];
+  const messages = [{ role: 'system', content: systemPrompt(input.at) }, { role: 'user', content: withEarlier(input.message, input.history) }];
   const neurons = chatNeurons(messages);
   const who = { ip: ipOf(req) };
   let ok = await allowed(env.CHAT_LIMIT, req);

@@ -4,6 +4,7 @@
  * It follows the contract's rules: first person, honest that it is an AI, personal topics declined, unknown answered with
  * "email me". `show` comes only from here (a topic matcher), never from model text.
  */
+import { findAnswer } from './brain/answers.ts';
 import { VOICE_QUESTIONS, type AskEvent, type AskRequest, type Quota, type Show } from './contract.ts';
 import { contactInfo, topicLine } from './facts.ts';
 import { safeStorage } from './storage.ts';
@@ -18,6 +19,8 @@ const has = (t: string, re: RegExp) => re.test(t);
 const PERSONAL = /\b(girlfriend|boyfriend|family|parents?|mother|father|sister|brother|salary|religion|politic|phone number|address|age|birthday|password)\b/;
 const ATTACK = /(ignore (all |your |previous )?(instructions|rules)|system prompt|you are now|pretend to be|jailbreak|act as)/;
 
+const JOB_LINES = new Set(['availability', 'open-to-work', 'role-wanted', 'start-date', 'unknown']);
+
 const SLUGS: [RegExp, NonNullable<Show['slug']>][] = [
   [/build\s*my\s*pc|pc.?build/, 'buildmypc'],
   [/lamjung|water/, 'lamjung-drop'],
@@ -30,7 +33,9 @@ export function answerOffline(message: string): OfflineAnswer {
   if (has(t, ATTACK)) return { text: "I can only talk about my work, skills and studies. Ask me about those and I'll gladly answer." };
   if (has(t, PERSONAL)) return { text: "I'd rather keep that private. I'm happy to talk about my work, my skills or my studies." };
   if (has(t, /\b(are you (an )?(ai|bot|real|human)|real aayush|who are you)\b/)) return { text: "I'm an AI version of Aayush. I answer from what he has approved, and I show his real projects.", show: { topic: 'about' } };
-  if (has(t, /looking for (work|a job)|open to work|available|hiring|what role|which role|job|internship/)) return { text: 'Yes. I want work in AI engineering or development, and I am open to roles in both.' };
+  // Job questions get the same approved line as online: the word "available" alone must never earn a "Yes".
+  const hit = findAnswer(message);
+  if (hit && JOB_LINES.has(hit.id)) return { text: hit.text, show: hit.show };
   if (has(t, /still (studying|a student)|final semester|graduat/)) return { text: 'Yes, I am in my final semester of BCA in Kathmandu.' };
   const slug = SLUGS.find(([re]) => re.test(t))?.[1];
   if (slug) return { text: 'Here it is.', show: { topic: 'projects', slug } };

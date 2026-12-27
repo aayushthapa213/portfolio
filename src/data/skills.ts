@@ -14,6 +14,7 @@ export const skills: Skill[] = [
   { name: 'Cloudflare Workers', evidence: 'Built with', projects: ['buildmypc', 'lamjung-drop', 'ird-coupon-checker', 'this-portfolio'], verified: true },
   { name: 'Three.js', evidence: 'Built with', projects: ['buildmypc', 'this-portfolio'], verified: true },
   { name: 'React Three Fiber', evidence: 'Built with', projects: ['buildmypc'], verified: true },
+  { name: 'Workers AI', evidence: 'Built with', projects: ['this-portfolio'], verified: true },
   { name: 'Tesseract.js', evidence: 'Built with', projects: ['ird-coupon-checker'], verified: true },
   { name: 'Python', evidence: 'Practised with', projects: ['face-attendance-prototype', 'ml-data-experiments'], verified: true },
   { name: 'Pandas', evidence: 'Practised with', projects: ['ml-data-experiments'], verified: true },

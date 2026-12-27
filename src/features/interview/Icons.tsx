@@ -6,6 +6,8 @@ const PATHS = {
   right: 'M9 5l7 7-7 7',
   close: 'M6 6l12 12M18 6 6 18',
   out: 'M8 16 17 7M9 7h8v8',
+  pause: 'M9 6v12M15 6v12',
+  play: 'M8 5.5v13L18.5 12Z',
 } as const;
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

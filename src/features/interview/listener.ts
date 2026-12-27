@@ -24,8 +24,11 @@ export const canListen = (): boolean => ctor() !== undefined;
 export const SILENCE_MS = 1000;
 /** Nothing said at all for this long: the turn ends with "I did not catch that". */
 export const GIVE_UP_MS = 12_000;
+/** The longest one spoken turn may run, whatever the room sounds like. */
+export const TURN_LIMIT_MS = 30_000;
 
-export type ListenProblem = 'blocked' | 'unsupported';
+/** 'unavailable': the browser has speech to text but cannot reach it, or knows no English. */
+export type ListenProblem = 'blocked' | 'unsupported' | 'unavailable';
 
 export interface ListenHandlers {
   /** The mic is live (permission given). */
@@ -93,6 +96,7 @@ export function createListener(): Listener {
       let text = '';
       let ended = false;
       let restarts = 0;
+      let lang = 'en-IN';
       const t0 = performance.now();
       let lastActivity = t0;
       const finish = () => {
@@ -123,11 +127,12 @@ export function createListener(): Listener {
           analyser = null; // no meter: recognition alone still works
         }
         if (!live()) return;
+        const live0 = performance.now(); // not t0: the permission prompt does not count
         const run = () => {
           if (!live()) return;
           const r = new C();
           rec = r;
-          r.lang = 'en-IN';
+          r.lang = lang;
           r.interimResults = true;
           r.continuous = false;
           r.onresult = (e) => {
@@ -142,6 +147,18 @@ export function createListener(): Listener {
                 release();
                 h.onProblem('blocked');
               }
+            } else if (e.error === 'language-not-supported' && lang === 'en-IN') {
+              lang = 'en-US';
+              r.onend = () => {
+                if (!ended && live()) run();
+              };
+            } else if (e.error === 'network' || e.error === 'language-not-supported') {
+              // Trying again cannot help. What was already heard is not thrown away.
+              if (ended) return;
+              if (text.trim()) return finish();
+              ended = true;
+              release();
+              h.onProblem('unavailable');
             }
           };
           r.onend = () => {
@@ -162,7 +179,7 @@ export function createListener(): Listener {
           const now = performance.now();
           level = read();
           if (level > 0.12) lastActivity = now;
-          if (text.trim() && now - lastActivity > SILENCE_MS) finish();
+          if (now - live0 > TURN_LIMIT_MS || (text.trim() && now - lastActivity > SILENCE_MS)) finish();
           else if (!text.trim() && now - t0 > GIVE_UP_MS) finish();
         }, 100);
       };

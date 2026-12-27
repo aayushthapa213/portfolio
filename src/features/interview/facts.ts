@@ -77,7 +77,7 @@ export interface SkillGroup {
 const GROUPS: { title: string; match: RegExp }[] = [
   { title: 'Frontend', match: /^(TypeScript|React|Next\.js|Tailwind CSS|Zustand)$/ },
   { title: 'Backend and cloud', match: /^(Node\.js|Express|NestJS|PostgreSQL|MongoDB|Cloudflare Workers|Flask|Streamlit)$/ },
-  { title: 'AI and data', match: /^(Python|Pandas|scikit-learn|TensorFlow \/ Keras|Statsmodels|Tesseract\.js|face_recognition|OpenCV)$/ },
+  { title: 'AI and data', match: /^(Workers AI|Python|Pandas|scikit-learn|TensorFlow \/ Keras|Statsmodels|Tesseract\.js|face_recognition|OpenCV)$/ },
   { title: '3D', match: /^(Three\.js|React Three Fiber)$/ },
 ];
 

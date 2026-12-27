@@ -23,10 +23,19 @@ export default function Stage({ stage, session }: { stage: NonNullable<StageStat
 function Media({ p }: { p: StageProject }) {
   const [missing, setMissing] = useState(false);
   const [broken, setBroken] = useState(false);
+  const [still, setStill] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
   const clip = clipFor(p.video, useLandingLife((s) => s.suspended));
   // the picture is the poster, and what stays if the recording will not load or may not play by itself
   if (clip && !broken)
-    return <video className="iv-media" src={clip} width={1440} height={900} muted loop playsInline autoPlay poster={p.image} aria-label={`A short recording of ${p.name} being used`} onError={() => setBroken(true)} />;
+    return (
+      <div className="iv-media iv-clip">
+        <video ref={video} src={clip} width={1440} height={900} muted loop playsInline autoPlay poster={p.image} aria-label={`A short recording of ${p.name} being used`} onError={() => setBroken(true)} onPlay={() => setStill(false)} onPause={() => setStill(true)} />
+        <button type="button" className="iv-round" aria-label={still ? 'Play recording' : 'Pause recording'} onClick={() => (still ? void video.current?.play() : video.current?.pause())}>
+          <Icon name={still ? 'play' : 'pause'} />
+        </button>
+      </div>
+    );
   if (missing) return <div className="iv-media iv-media-none">{p.name}</div>;
   return <img className="iv-media" src={p.image} width={1440} height={900} alt={`${p.name} home page`} decoding="async" onError={() => setMissing(true)} />;
 }
@@ -37,7 +46,7 @@ function Projects({ index, session }: { index: number; session: Session }) {
   if (!p) return null;
   return (
     <>
-      <article ref={box} className="iv-scroll iv-project" key={p.slug} tabIndex={-1}>
+      <article ref={box} className="iv-scroll iv-project" key={p.slug} tabIndex={0} role="region" aria-label={p.name}>
         <Media p={p} />
         <h3>{p.name}</h3>
         <p>{p.summary}</p>
