@@ -37,6 +37,15 @@ describe('the résumé PDF', () => {
     for (const href of links) expect(pdf).toContain(`(${new URL(href).href})`);
   });
 
+  it('offers a narrow screen a place to break a long address, so no word is cut', () => {
+    render(<Resume />);
+    const repo = [...document.querySelectorAll('.cv a')].find((a) => a.textContent!.includes('Sentiment_Analysis'))!;
+    // one wrapper: the link is a flex box, where loose pieces of text would sit side by side
+    expect(repo.children).toHaveLength(1);
+    const pieces = [...repo.firstElementChild!.childNodes].filter((n) => n.nodeName !== 'WBR').map((n) => n.textContent);
+    expect(pieces).toEqual(['github.com/', 'aayushthapa213/', 'Sentiment_', 'Analysis']);
+  });
+
   it('downloads from the button beside Print, which the printed page leaves out', () => {
     render(<Resume />);
     const button = screen.getByRole('link', { name: 'Download résumé (PDF)' });
