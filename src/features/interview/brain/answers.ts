@@ -39,9 +39,11 @@ const about = (name: string): RegExp =>
 export const ANSWERS: Answer[] = [
   // First, so no other pattern can answer these.
   line('private', 'That’s personal, so I’ll leave it there. Ask me about my projects, skills or studies.', [
-    /\b(how old|your age|his age|birthday|birth date|date of birth|when were you born)\b/,
+    // "how old is this project" is about the work, not him
+    /\b(how old(?! (is|are|was) (this|that|the|your|these|those|it|build ?my ?pc|shop ?it|lamjung)\b)|your age|his age|birthday|birth date|date of birth|when were you born)\b/,
     /\b(salary|how much (do|does) (you|he) (earn|make)|your income|net worth|bank)\b/,
-    /\b(phone|mobile|whatsapp|viber) ?(number)?\b.*\b(your|his)\b|\b(your|his) (phone|mobile|whatsapp|viber)\b|\bphone number\b/,
+    // "your mobile development experience" is work, not a number
+    /\b(phone|mobile|whatsapp|viber)( number| no)?\b(?! (apps?|dev|development|developer|experience|skills?|projects?|design|web)\b).*\b(your|his)\b|\b(your|his) (phone|mobile|whatsapp|viber)\b(?! (apps?|dev|development|developer|experience|skills?|projects?|design|web)\b)|\bphone number\b/,
     /\b(home|house|exact|street) address\b/,
     /\b(girlfriend|boyfriend|married|marriage|dating|relationship|crush)\b/,
     /\b((your|his) (family|parents?|father|mother|dad|mom|brother|sister|health|religion|caste)|siblings)\b/,
