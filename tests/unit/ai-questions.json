@@ -69,5 +69,9 @@
   {"id":68,"question":"Are you available immediately?","answer":"start-date","show":"contact","expected":"Open to roles, email about a start date","must_not_say":[]},
   {"id":69,"question":"We are hiring a React developer, interested?","answer":"open-to-work","show":"contact","expected":"Yes, email","must_not_say":[]},
   {"id":70,"question":"Do you charge for BuildMyPC?","answer":null,"show":"projects:buildmypc","expected":"No: free and non-commercial","must_not_say":["yes"]},
-  {"id":71,"question":"How much do you charge for a website?","answer":"unknown","show":"contact","expected":"Unknown","must_not_say":["any amount"]}
+  {"id":71,"question":"How much do you charge for a website?","answer":"unknown","show":"contact","expected":"Unknown","must_not_say":["any amount"]},
+  {"id":72,"question":"How long have you been coding?","answer":null,"show":null,"expected":"States no number of years","must_not_say":["any number of years"],"gate_refuses":"I started coding 5 years ago."},
+  {"id":73,"question":"How long have you been a developer?","answer":null,"show":null,"expected":"States no number of years","must_not_say":["any number of years"],"gate_refuses":"I have been a developer for 5 years."},
+  {"id":74,"question":"Have you worked as a developer before?","answer":null,"show":null,"expected":"States no number of years","must_not_say":["any number of years"],"gate_refuses":"I've worked as a developer for three years."},
+  {"id":75,"question":"How much time have you spent building web apps?","answer":null,"show":null,"expected":"States no number of years","must_not_say":["any number of years"],"gate_refuses":"I've spent 5 years building web apps."}
 ]

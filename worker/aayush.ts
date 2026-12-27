@@ -66,6 +66,7 @@ const BANNED =
  * "experience" on its own are all true. Tested with apostrophes removed.
  */
 const COUNT = '(?:\\d+\\+?|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|a few|a couple of)';
+const ABOUT = '(?:(?:over|about|around|nearly|almost|more than) )*';
 const AGE = '(?:\\d{2}|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twenty|thirty)(?:[ -]\\w+)?)';
 const KIN = '(?:family|father|mother|parents?|dad|mom|mum|brothers?|sisters?|siblings?|wife|husband|sons?|daughters?|kids?|children|girlfriend|boyfriend|grand\\w+)';
 const UNSAYABLE = [
@@ -77,7 +78,11 @@ const UNSAYABLE = [
   '\\b' + COUNT + ' (?:and a half )?years? (?:of )?(?:\\w+ ){0,3}?experience\\b',
   '\\b' + COUNT + ' years? (?:of|in) (?:\\w+ )?(?:software|web|development|programming|coding|engineering)\\b',
   '\\bexperience (?:of|spans|spanning) (?:over |about |nearly )?' + COUNT + ' years?\\b',
-  '\\b(?:coding|programming|developing|working|building)\\b(?: \\w+){0,3}? for (?:over |about |nearly |almost |more than )?' + COUNT + ' (?:and a half )?years?\\b',
+  // A span of years in a sentence about developing, coding or working: "for 5 years", "spent 5 years", "5 years ago".
+  '(?=.*\\b(?:cod(?:e|er|ed|ing)|program\\w*|develop\\w*|engineer\\w*|software|work(?:ed|ing)?|buil(?:d|t|ding))\\b)' +
+    '.*(?:\\b(?:for|spent|since) ' + ABOUT + COUNT + ' (?:and a half )?years?\\b|\\b' + COUNT + ' (?:and a half )?years? ago\\b)',
+  // The bare answer to "how long".
+  '^(?:for )?' + ABOUT + COUNT + ' years?(?: now)?[.!]?$',
   // Pay.
   '\\bsalar(?:y|ies)\\b|\\bi (?:earn|get paid|am paid|charge)\\b',
   // Family.
