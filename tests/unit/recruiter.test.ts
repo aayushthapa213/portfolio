@@ -44,6 +44,22 @@ describe('recruiter questions reach an approved line or the model', () => {
     }
   });
 
+  it.each(['Are you looking for a job in AI?', 'Are you available immediately?', 'We are hiring a React developer, interested?'])('offline: "%s" gets the open-to-roles answer', (q) =>
+    expect(answerOffline(q).text).toMatch(/^Yes, I’m open to AI engineering and development roles/),
+  );
+
+  it('can say the sentiment accuracy, with its limit', () => {
+    expect(AAYUSH_FACTS).toMatch(/sentiment model reached 0\.91 accuracy[^.]*(\.\d[^.]*)*on its tutorial dataset/);
+    for (const said of ['The sentiment model reached 0.91 accuracy on its tutorial dataset.', 'That is 91% on its tutorial dataset.']) {
+      const gate = sentenceGate();
+      expect(gate.push(`${said} `) + gate.end()).toBe(said);
+    }
+  });
+
+  it.each(['what is your whatsapp', 'can I have your mobile', 'what is your phone number', 'whats your mobile no', 'how old are you', 'how old might you be'])('"%s" is still personal', (q) =>
+    expect(findAnswer(q)?.id).toBe('private'),
+  );
+
   it('offline: no "Yes" to freelance, rates or anything that only mentions "available"', () => {
     for (const q of ['are you available for freelance work?', 'what is your notice period', 'what is your hourly rate'])
       expect(answerOffline(q).text, q).not.toMatch(/^Yes/);

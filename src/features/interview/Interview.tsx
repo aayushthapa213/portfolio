@@ -28,24 +28,42 @@ const loadStage = () => import('./stages/Stage.tsx').then((m) => (stageView = m.
 function Stage(props: ComponentProps<StageView>) {
   const [View, setView] = useState<StageView | undefined>(() => stageView);
   const [failed, setFailed] = useState(false);
-  const [retried, setRetried] = useState(false);
+  const [tries, setTries] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const close = useRef<HTMLButtonElement>(null);
+  const again = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (View) return;
     let live = true;
-    loadStage().then((v) => live && setView(() => v), () => live && setFailed(true));
+    loadStage().then(
+      (v) => {
+        if (!live) return;
+        // the retry button goes with the message: its focus moves to the stage's Close, not to the page body
+        if (document.activeElement === again.current) close.current?.focus({ preventScroll: true });
+        setView(() => v);
+      },
+      () => {
+        if (!live) return;
+        setFailed(true);
+        setRetrying(false);
+      },
+    );
     return () => {
       live = false;
     };
-  }, [View, retried]);
+  }, [View, tries]);
+  // The message and its button stay while it tries again, so a keyboard keeps its place.
   const retry = () => {
-    setFailed(false);
-    setRetried(true);
+    if (retrying) return;
+    if (tries > 0) return location.reload();
+    setRetrying(true);
+    setTries(1);
   };
   // The frame is here at once: Close must not wait for the rest, which can take seconds on a slow start.
   const { stage, session } = props;
   const title = STAGE_TITLES[stage.kind];
   return (
-    <section key={stage.kind} className="iv-stage" aria-label={title} aria-busy={(!View && !failed) || undefined} data-kind={stage.kind}>
+    <section key={stage.kind} className="iv-stage" aria-label={title} aria-busy={(!View && (!failed || retrying)) || undefined} data-kind={stage.kind}>
       <header className="iv-stage-bar">
         <h2>{title}</h2>
         {stage.kind === 'projects' && (
@@ -53,17 +71,17 @@ function Stage(props: ComponentProps<StageView>) {
             All projects
           </a>
         )}
-        <button type="button" className="iv-round" onClick={() => session.closeStage()} aria-label={`Close ${title}`}>
+        <button ref={close} type="button" className="iv-round" onClick={() => session.closeStage()} aria-label={`Close ${title}`}>
           <Icon name="close" />
         </button>
       </header>
       {View && <View {...props} />}
-      {failed && (
+      {!View && failed && (
         // A second failure is most likely a new release: the old file is gone, and only a fresh page knows the new one.
         <div className="iv-stage-failed" role="alert">
           <p>This part did not load.</p>
-          <button type="button" className="iv-btn" onClick={retried ? () => location.reload() : retry}>
-            {retried ? 'Reload the page' : 'Try again'}
+          <button ref={again} type="button" className="iv-btn" aria-disabled={retrying || undefined} onClick={retry}>
+            {retrying ? 'Trying again' : tries > 0 ? 'Reload the page' : 'Try again'}
           </button>
         </div>
       )}

@@ -49,6 +49,19 @@ describe('a stage for keyboard and screen reader', () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it('a recording the browser would not autoplay can be started', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      fireEvent.play(this);
+      return Promise.resolve();
+    });
+    render(<Interview />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Projects' }));
+    await user.click(await screen.findByRole('button', { name: 'Play recording' })); // no play event came: it is still
+    expect(play).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Pause recording' })).toBeTruthy();
+  });
+
   it('the recording has a pause button, which turns into play', async () => {
     const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) {
       fireEvent.pause(this);
@@ -60,10 +73,14 @@ describe('a stage for keyboard and screen reader', () => {
     render(<Interview />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Projects' }));
-    const button = await screen.findByRole('button', { name: 'Pause recording' });
+    await screen.findByRole('button', { name: 'Play recording' });
+    fireEvent.play(document.querySelector('video')!); // autoplay was accepted
+    const button = screen.getByRole('button', { name: 'Pause recording' });
     expect(button.className).toContain('iv-round');
+    const paused = vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(false);
     await user.click(button);
     expect(pause).toHaveBeenCalled();
+    paused.mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Play recording' }));
     expect(play).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Pause recording' })).toBeTruthy();

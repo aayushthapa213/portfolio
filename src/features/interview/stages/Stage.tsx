@@ -23,7 +23,8 @@ export default function Stage({ stage, session }: { stage: NonNullable<StageStat
 function Media({ p }: { p: StageProject }) {
   const [missing, setMissing] = useState(false);
   const [broken, setBroken] = useState(false);
-  const [still, setStill] = useState(false);
+  // Still until the video says it plays: a browser may refuse autoplay, and then no event ever comes.
+  const [still, setStill] = useState(true);
   const video = useRef<HTMLVideoElement>(null);
   const clip = clipFor(p.video, useLandingLife((s) => s.suspended));
   // the picture is the poster, and what stays if the recording will not load or may not play by itself
@@ -31,7 +32,11 @@ function Media({ p }: { p: StageProject }) {
     return (
       <div className="iv-media iv-clip">
         <video ref={video} src={clip} width={1440} height={900} muted loop playsInline autoPlay poster={p.image} aria-label={`A short recording of ${p.name} being used`} onError={() => setBroken(true)} onPlay={() => setStill(false)} onPause={() => setStill(true)} />
-        <button type="button" className="iv-round" aria-label={still ? 'Play recording' : 'Pause recording'} onClick={() => (still ? void video.current?.play() : video.current?.pause())}>
+        <button type="button" className="iv-round" aria-label={still ? 'Play recording' : 'Pause recording'} onClick={() => {
+          const v = video.current;
+          if (v?.paused) void v.play()?.catch(() => {});
+          else v?.pause();
+        }}>
           <Icon name={still ? 'play' : 'pause'} />
         </button>
       </div>

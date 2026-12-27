@@ -112,7 +112,8 @@ describe('a stream that breaks half way, with the quota unknown', () => {
     m.session.toggleMic();
     m.say('who are you');
     await vi.waitFor(() => expect(m.listens).toHaveBeenCalledTimes(2));
-    expect(m.s()).toMatchObject({ spokenLeft: 4, voice: true, notice: null });
+    // "Listening" must not take the answer's place before a screen reader has read it
+    expect(m.s()).toMatchObject({ spokenLeft: 4, voice: true, notice: null, announce: 'Half an' });
     expect(m.deps.tts).not.toHaveBeenCalled();
   });
 });
@@ -140,7 +141,7 @@ describe('a clip or speech request that fails', () => {
     m.say('hello');
     await vi.advanceTimersByTimeAsync(AUDIO_LIMIT_MS + 1000);
     expect(m.listens).toHaveBeenCalledTimes(2);
-    expect(m.s()).toMatchObject({ notice: null, voice: true, announce: 'Listening' });
+    expect(m.s()).toMatchObject({ notice: null, voice: true, phase: 'asking', announce: 'Hello there.' });
     if (!clipped) expect(m.deps.tts).toHaveBeenCalledTimes(1);
   });
 
@@ -159,6 +160,32 @@ describe('a clip or speech request that fails', () => {
     expect(m.s()).toMatchObject({ phase: 'idle', notice: null });
     expect(m.s().revealed).toBeGreaterThan(0);
     expect(m.s().announce).not.toBe('');
+  });
+});
+
+describe('what a screen reader keeps in a voice session', () => {
+  it('a topic line with no recording is not replaced by "Listening"', async () => {
+    const m = machine();
+    m.session.toggleMic();
+    void m.session.showTopic('about');
+    await vi.waitFor(() => expect(m.listens).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    expect(m.s().announce).not.toMatch(/^(Listening|About me|)$/);
+  });
+
+  it('after an answer he did speak, "Listening" is announced as before', async () => {
+    const m = machine({
+      clip: async () => new ArrayBuffer(1),
+      speaker: { unlock: () => {}, play: async () => ({ duration: 0, ended: Promise.resolve() }), stop: () => {}, level: () => 0, destroy: () => {} },
+      ask: async (_req, on) => {
+        on({ t: 'text', v: 'Hello there.' });
+        on({ t: 'done', source: 'answer', quota: { spokenLeft: 3, voice: true }, clip: 'hello' });
+        return { offline: false };
+      },
+    });
+    m.session.toggleMic();
+    m.say('hello');
+    await vi.waitFor(() => expect(m.listens).toHaveBeenCalledTimes(2));
+    expect(m.s().announce).toBe('Listening');
   });
 });
 
@@ -227,6 +254,19 @@ describe('hearing', () => {
       await vi.advanceTimersByTimeAsync(500);
     }
     expect(m.h.onEnd).toHaveBeenCalledExactlyOnceWith('and another thing');
+  });
+
+  it('time spent on the permission prompt does not count against the turn', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'clearInterval', 'performance'] });
+    const m = mic();
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => new Promise((_, reject) => setTimeout(() => reject(new DOMException('', 'NotReadableError')), 13_000)) } });
+    m.listener.start(m.h);
+    await vi.advanceTimersByTimeAsync(13_500);
+    expect(m.h.onStart).toHaveBeenCalled();
+    expect(m.h.onEnd).not.toHaveBeenCalled();
+    m.made.at(-1)!.r.onend?.(); // recognition gives up on silence: it is started again
+    expect(m.made).toHaveLength(2);
+    expect(m.h.onEnd).not.toHaveBeenCalled();
   });
 
   it('the page says so with its own notice', () => {

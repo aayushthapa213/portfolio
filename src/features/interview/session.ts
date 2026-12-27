@@ -231,7 +231,7 @@ export function createSession(deps: Deps) {
   }
 
   /** What happens when a reply is over: listen again, or tell the visitor how to carry on. */
-  function afterReply(viaVoice: boolean) {
+  function afterReply(viaVoice: boolean, unheard: boolean) {
     if (dead) return;
     const s = get();
     set({ phase: 'idle' });
@@ -244,7 +244,7 @@ export function createSession(deps: Deps) {
       set({ on: false, focusField: s.focusField + 1 });
       return;
     }
-    if (s.on) listen();
+    if (s.on) listen(unheard);
   }
 
   /**
@@ -284,6 +284,7 @@ export function createSession(deps: Deps) {
     const my = turn;
     const ac = (abort = new AbortController());
     set({ phase: 'speaking', heard: '', notice: null });
+    let unheard = false; // of the last line, which is the one announced
     for (const line of lines) {
       if (my !== turn) return;
       line.at?.();
@@ -294,6 +295,7 @@ export function createSession(deps: Deps) {
       const id = line.id;
       const pb = await sound(async (signal) => (id ? deps.clip(id, signal) : null), ac.signal);
       if (my !== turn) return;
+      unheard = !pb;
       follow(pb);
       await Promise.all([pb?.ended, untilRevealed(() => true)]);
       if (my !== turn) return;
@@ -305,7 +307,7 @@ export function createSession(deps: Deps) {
     if (my !== turn) return;
     window.clearInterval(revealTimer);
     set({ stage: lit(get().stage), announce: lines[lines.length - 1]?.text ?? '' });
-    afterReply(false);
+    afterReply(false, unheard);
   }
 
   async function send(text: string, via: 'voice' | 'text') {
@@ -383,11 +385,14 @@ export function createSession(deps: Deps) {
     if (my !== turn) return;
     window.clearInterval(revealTimer);
     if (!atOnce) set({ announce: reply });
-    afterReply(viaEff === 'voice' && via === 'voice');
+    afterReply(viaEff === 'voice' && via === 'voice', !pb);
   }
 
-  /** Starts (or restarts) listening. Called from a tap the first time. */
-  function listen() {
+  /**
+   * Starts (or restarts) listening. Called from a tap the first time. `keep`: the last answer had no voice, so the live
+   * region is the only way a screen reader has it, and "Listening" must not replace it (the talk button says it too).
+   */
+  function listen(keep = false) {
     const s = get();
     if (!deps.canListen()) {
       set({ notice: 'no-speech', on: false, phase: 'idle', focusField: s.focusField + 1 });
@@ -398,7 +403,7 @@ export function createSession(deps: Deps) {
       return;
     }
     const my = turn;
-    set({ phase: 'asking', on: true, notice: null, heard: '', announce: 'Listening' });
+    set({ phase: 'asking', on: true, notice: null, heard: '', ...(!keep && { announce: 'Listening' }) });
     deps.listener.start({
       onStart: () => my === turn && set({ phase: 'listening' }),
       onInterim: (text) => my === turn && set({ heard: text, caption: text, revealed: text.split(/\s+/).length }),
