@@ -8,7 +8,7 @@ import { reducedMotion } from './env.ts';
 import { createStore } from 'zustand/vanilla';
 import { type AskRequest, type ProjectSlug, type Quota, type Show, type Topic } from './contract.ts';
 import * as client from './client.ts';
-import { milestones, skillGroups, STAGE_SLUGS, stageProjects, topicLine } from './facts.ts';
+import { milestones, skillGroups, STAGE_SLUGS, stageProjects, topicLine, TOPICS } from './facts.ts';
 import { canListen as canListenNow, createListener, type Listener } from './listener.ts';
 import { createSpeaker, type Speaker } from './speaker.ts';
 import { pace } from './speech.ts';
@@ -447,6 +447,8 @@ export function createSession(deps: Deps) {
     /** A topic key: facts from the page, no model, no AI speech. */
     showTopic(topic: Topic) {
       deps.speaker.unlock();
+      // Said at once: the lines themselves are only announced when the last one is over.
+      set({ announce: TOPICS.find((t) => t.topic === topic)?.label ?? 'Contact' });
       if (topic === 'projects') return api.openProject(0, true);
       if (topic === 'journey') {
         const ms = milestones();

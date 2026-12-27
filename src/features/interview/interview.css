@@ -199,6 +199,10 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
 
 /* the one frame for pictures */
 .iv-media { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 12px; background: var(--iv-raise); box-shadow: 0 0 0 1px var(--iv-line), 0 24px 60px -30px #000; }
+/* the recording and its pause button, in the picture's frame */
+.iv-clip { position: relative; overflow: hidden; }
+.iv-clip video { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.iv-clip .iv-round { position: absolute; right: 8px; bottom: 10px; }
 .iv-media-none { display: grid; place-content: center; font: var(--iv-w) var(--iv-heading) / 1 var(--iv-fd); }
 /* Something is hidden past this edge: the row there is cut and fades. */
 .iv-scroll { --f0: 0px; --f1: 0px; -webkit-mask-image: linear-gradient(transparent, #000 var(--f0), #000 calc(100% - var(--f1)), transparent); mask-image: linear-gradient(transparent, #000 var(--f0), #000 calc(100% - var(--f1)), transparent); }
@@ -208,6 +212,7 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
 .iv-scroll [data-cut]:not(:focus-visible) { opacity: 0; pointer-events: none; }
 /* The words come first: the picture takes the height they leave, up to its full 16:10. Only when even a low picture does not fit does this scroll. */
 .iv-stage { container-type: inline-size; }
+.iv-project:focus-visible { outline-offset: -2px !important; }
 .iv-project { display: grid; align-content: start; grid-template-rows: minmax(var(--shot, 96px), 62.5cqw); padding: 1px; animation: iv-swap var(--iv-t2) var(--iv-e) both; }
 .iv-project .iv-media { height: 100%; min-height: 0; aspect-ratio: auto; }
 .iv-project h3 { margin: 14px 0 4px; font: var(--iv-w) var(--iv-heading) / 1.15 var(--iv-fd); letter-spacing: var(--iv-tr2); }
@@ -371,7 +376,7 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
   .iv[data-mode='stage'] { grid-template-rows: var(--iv-bar) 112px minmax(0, 1fr) auto; }
   .iv[data-mode='stage'] .iv-talk { height: 112px; }
   /* the recording's action is mid-picture: the low frame keeps the middle */
-  .iv[data-mode='stage'] video.iv-media { object-position: center; }
+  .iv[data-mode='stage'] .iv-clip video { object-position: center; }
   .iv[data-mode='stage'] .iv-project h3 { margin-top: 8px; }
   .iv[data-mode='stage'] .iv-scroll[data-more] { --f1: 36px; }
 }

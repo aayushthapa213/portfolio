@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
+import { media } from './env.ts';
 import { PRIVACY, PRIVACY_SHORT, TOPICS } from './facts.ts';
 import { Icon } from './Icons.tsx';
 import type { Session, SessionState } from './session.ts';
@@ -41,7 +42,10 @@ export function Dock({ session, state, light, privacy, onTalk }: Props) {
     const v = text.trim();
     if (!v || !session) return;
     setText('');
-    input.current?.blur();
+    // With a mouse and keys the field stays ready for the next question (focused before the send, as focusing cuts him off).
+    // On touch it lets go, so the on-screen keyboard folds away from the answer.
+    if (media('(pointer: fine)')) input.current?.focus({ preventScroll: true });
+    else input.current?.blur();
     void session.submit(v);
   };
   const left = state.spokenLeft;
