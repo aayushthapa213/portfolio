@@ -1,4 +1,4 @@
-/** Shared by the page and the worker. Frozen: only the first mate changes it. */
+/** Shared by the page and the worker. Change it with care: both sides depend on it. */
 export type Persona = 'aayush' | 'guide';
 export type Topic = 'projects' | 'skills' | 'journey' | 'about' | 'contact';
 export type ProjectSlug = 'buildmypc' | 'lamjung-drop' | 'shopit-nepal' | 'ird-coupon-checker';
