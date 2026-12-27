@@ -97,8 +97,7 @@ export function createListener(): Listener {
       let ended = false;
       let restarts = 0;
       let lang = 'en-IN';
-      const t0 = performance.now();
-      let lastActivity = t0;
+      let lastActivity = 0;
       const finish = () => {
         if (ended) return;
         ended = true;
@@ -127,7 +126,7 @@ export function createListener(): Listener {
           analyser = null; // no meter: recognition alone still works
         }
         if (!live()) return;
-        const live0 = performance.now(); // not t0: the permission prompt does not count
+        const live0 = performance.now(); // every limit counts from here: the permission prompt does not count
         const run = () => {
           if (!live()) return;
           const r = new C();
@@ -164,7 +163,7 @@ export function createListener(): Listener {
           r.onend = () => {
             if (ended || !live()) return;
             if (text.trim()) return finish();
-            if (restarts++ < 6 && performance.now() - t0 < GIVE_UP_MS) run();
+            if (restarts++ < 6 && performance.now() - live0 < GIVE_UP_MS) run();
             else finish();
           };
           try {
@@ -180,7 +179,7 @@ export function createListener(): Listener {
           level = read();
           if (level > 0.12) lastActivity = now;
           if (now - live0 > TURN_LIMIT_MS || (text.trim() && now - lastActivity > SILENCE_MS)) finish();
-          else if (!text.trim() && now - t0 > GIVE_UP_MS) finish();
+          else if (!text.trim() && now - live0 > GIVE_UP_MS) finish();
         }, 100);
       };
       void begin();

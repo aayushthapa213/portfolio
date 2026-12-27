@@ -256,6 +256,19 @@ describe('hearing', () => {
     expect(m.h.onEnd).toHaveBeenCalledExactlyOnceWith('and another thing');
   });
 
+  it('time spent on the permission prompt does not count against the turn', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'clearInterval', 'performance'] });
+    const m = mic();
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => new Promise((_, reject) => setTimeout(() => reject(new DOMException('', 'NotReadableError')), 13_000)) } });
+    m.listener.start(m.h);
+    await vi.advanceTimersByTimeAsync(13_500);
+    expect(m.h.onStart).toHaveBeenCalled();
+    expect(m.h.onEnd).not.toHaveBeenCalled();
+    m.made.at(-1)!.r.onend?.(); // recognition gives up on silence: it is started again
+    expect(m.made).toHaveLength(2);
+    expect(m.h.onEnd).not.toHaveBeenCalled();
+  });
+
   it('the page says so with its own notice', () => {
     expect(NOTICES['speech-unavailable'].title).toMatch(/not available/);
     const m = machine();
