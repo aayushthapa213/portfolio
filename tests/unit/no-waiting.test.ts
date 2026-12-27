@@ -71,6 +71,29 @@ describe('linking a shader', () => {
   });
 });
 
+describe('taking turns at the GPU', () => {
+  it('starts the second canvas only when the first one is done, also when the first one fails', async () => {
+    const { gpuTurn } = await import('../../src/utils/gpu.ts');
+    const order: string[] = [];
+    let linked = () => {};
+    gpuTurn(() => {
+      order.push('ground');
+      return new Promise<void>((r) => (linked = r));
+    });
+    gpuTurn(() => {
+      order.push('face');
+      throw new Error('no canvas');
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    gpuTurn(() => void order.push('next'));
+    await vi.waitFor(() => expect(order).toEqual(['ground']));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(order).toEqual(['ground']);
+    linked();
+    await vi.waitFor(() => expect(order).toEqual(['ground', 'face', 'next']));
+  });
+});
+
 describe('getting the sound ready', () => {
   it('waits for the sound service before it builds the engine, and builds nothing after it is destroyed', async () => {
     const built = vi.fn();

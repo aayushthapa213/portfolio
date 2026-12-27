@@ -244,6 +244,7 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   };
   readLight();
 
+  resize(); // before the context: a canvas that has one builds its buffers again, and the page waits for that
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
   const onResize = () => {
     resize();
@@ -272,7 +273,6 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
   const onRestored = () => {
     if (!dead) location.reload(); // programs and buffers are gone: the simplest honest recovery for a decorative canvas
   };
-  resize();
   addEventListener('resize', onResize);
 
   function drawStill() {

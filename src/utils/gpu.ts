@@ -26,9 +26,14 @@ export function gpuReady(): Promise<Gpu | null> {
 }
 
 let line: Promise<unknown> = Promise.resolve();
-/** Resolves when the GPU is free, in a task of its own: two canvases that start together would block the page as one. */
-export function gpuTurn(): Promise<void> {
-  const turn = line.then(gpuReady).then(() => new Promise<void>((resolve) => window.setTimeout(resolve)));
-  line = turn;
-  return turn;
+/**
+ * Runs `work` once the GPU is free, in a task of its own. The next in line waits for what `work` returns, so a second canvas is not
+ * made while the GPU is still busy with the first one's shader: the page would stand still until it is done.
+ */
+export function gpuTurn(work: () => void | Promise<void>): void {
+  line = line
+    .then(gpuReady)
+    .then(() => new Promise<void>((resolve) => window.setTimeout(resolve)))
+    .then(work)
+    .catch((e: unknown) => console.error(e));
 }

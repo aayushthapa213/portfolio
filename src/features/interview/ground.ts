@@ -63,11 +63,8 @@ void main() {
  * The wall's surface: broad dry strokes, each a bundle of bristles that skip where the paint runs out. It yields after every
  * patch and stroke, so the painting can be spread over many short tasks.
  */
-function* paintWall(cv: HTMLCanvasElement): Generator<void, void> {
-  const { width: w, height: h } = cv;
-  // drawn on the CPU, so each step costs its time when it runs and not all at once at the upload
-  const c = cv.getContext('2d', { willReadFrequently: true });
-  if (!c) return;
+function* paintWall(c: CanvasRenderingContext2D): Generator<void, void> {
+  const { width: w, height: h } = c.canvas;
   let seed = 20250;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   c.fillStyle = 'rgb(112,120,0)';
@@ -133,15 +130,34 @@ const QUIET = ['.iv-talk', '.iv-dock', '.iv-stage', '.iv-bar'];
 
 export interface GroundHandle {
   destroy(): void;
+  /** The shader is done, or will not come: the GPU is free for the next canvas. */
+  linked: Promise<void>;
+}
+
+function fit(cv: HTMLCanvasElement): void {
+  const w = Math.max(1, innerWidth);
+  const h = Math.max(1, innerHeight);
+  if (cv.width !== w) cv.width = w;
+  if (cv.height !== h) cv.height = h;
 }
 
 export function createGround(cv: HTMLCanvasElement, reduced: boolean): GroundHandle {
+  fit(cv); // before the context: a canvas that has one builds its buffers again, and the page waits for that
   const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
-  if (!gl) return { destroy() {} };
+  if (!gl) return { destroy() {}, linked: Promise.resolve() };
+  let over = () => {};
+  const linked = new Promise<void>((resolve) => (over = resolve));
   let end = linkProgram(gl, VS, FS, (program) => {
     if (program) end = begin(cv, gl, program, reduced);
+    over();
   });
-  return { destroy: () => end() };
+  return {
+    destroy() {
+      end();
+      over();
+    },
+    linked,
+  };
 }
 
 /** Paints and lights the wall once the shader is there. Returns what stops it. */
@@ -176,20 +192,25 @@ function begin(cv: HTMLCanvasElement, g: WebGLRenderingContext, program: WebGLPr
     const wall = document.createElement('canvas');
     wall.width = innerWidth;
     wall.height = innerHeight;
-    const steps = paintWall(wall);
+    // drawn on the CPU, so each step costs its time when it runs and not all at once at the upload
+    const brush = wall.getContext('2d', { willReadFrequently: true });
+    if (!brush) return;
+    const steps = paintWall(brush);
     // a few milliseconds at a time; an earlier wall (or the CSS ground) stays up until this one is finished
     const slice = () => {
       const until = performance.now() + 8;
       let done = false;
-      while (!done && performance.now() < until) done = !!steps.next().done;
+      while (!done && performance.now() < until) {
+        done = !!steps.next().done;
+        brush.getImageData(0, 0, 1, 1); // a canvas only notes a stroke until someone looks: looking now makes its time count
+      }
       if (!done) {
         job = window.setTimeout(slice);
         return;
       }
       g.bindTexture(g.TEXTURE_2D, texture);
       // its pixels, not the canvas itself: handing over a canvas makes the page wait for the GPU
-      const pixels = wall.getContext('2d')?.getImageData(0, 0, wall.width, wall.height);
-      if (!pixels) return;
+      const pixels = brush.getImageData(0, 0, wall.width, wall.height);
       g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, pixels);
       for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR]] as const) g.texParameteri(g.TEXTURE_2D, k, v);
       ready = true;
@@ -199,8 +220,7 @@ function begin(cv: HTMLCanvasElement, g: WebGLRenderingContext, program: WebGLPr
   };
 
   const size = () => {
-    cv.width = Math.max(1, innerWidth);
-    cv.height = Math.max(1, innerHeight);
+    fit(cv);
     g.viewport(0, 0, cv.width, cv.height);
     g.uniform2f(u.res, cv.width, cv.height);
     g.uniform1f(u.scale, 1);
