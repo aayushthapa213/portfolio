@@ -27,21 +27,25 @@ const loadStage = () => import('./stages/Stage.tsx').then((m) => (stageView = m.
  */
 function Stage(props: ComponentProps<StageView>) {
   const [View, setView] = useState<StageView | undefined>(() => stageView);
-  const [failed, setFailed] = useState<{ error: unknown }>();
+  const [failed, setFailed] = useState(false);
+  const [retried, setRetried] = useState(false);
   useEffect(() => {
     if (View) return;
     let live = true;
-    loadStage().then((v) => live && setView(() => v), (error: unknown) => live && setFailed({ error }));
+    loadStage().then((v) => live && setView(() => v), () => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [View]);
-  if (failed) throw failed.error;
+  }, [View, retried]);
+  const retry = () => {
+    setFailed(false);
+    setRetried(true);
+  };
   // The frame is here at once: Close must not wait for the rest, which can take seconds on a slow start.
   const { stage, session } = props;
   const title = STAGE_TITLES[stage.kind];
   return (
-    <section key={stage.kind} className="iv-stage" aria-label={title} aria-busy={!View || undefined} data-kind={stage.kind}>
+    <section key={stage.kind} className="iv-stage" aria-label={title} aria-busy={(!View && !failed) || undefined} data-kind={stage.kind}>
       <header className="iv-stage-bar">
         <h2>{title}</h2>
         {stage.kind === 'projects' && (
@@ -54,6 +58,15 @@ function Stage(props: ComponentProps<StageView>) {
         </button>
       </header>
       {View && <View {...props} />}
+      {failed && (
+        // A second failure is most likely a new release: the old file is gone, and only a fresh page knows the new one.
+        <div className="iv-stage-failed" role="alert">
+          <p>This part did not load.</p>
+          <button type="button" className="iv-btn" onClick={retried ? () => location.reload() : retry}>
+            {retried ? 'Reload the page' : 'Try again'}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

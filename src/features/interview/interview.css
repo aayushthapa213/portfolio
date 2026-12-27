@@ -212,6 +212,7 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
 .iv-scroll [data-cut]:not(:focus-visible) { opacity: 0; pointer-events: none; }
 /* The words come first: the picture takes the height they leave, up to its full 16:10. Only when even a low picture does not fit does this scroll. */
 .iv-stage { container-type: inline-size; }
+.iv-stage-failed { flex: 1; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--iv-muted); }
 .iv-project:focus-visible { outline-offset: -2px !important; }
 .iv-project { display: grid; align-content: start; grid-template-rows: minmax(var(--shot, 96px), 62.5cqw); padding: 1px; animation: iv-swap var(--iv-t2) var(--iv-e) both; }
 .iv-project .iv-media { height: 100%; min-height: 0; aspect-ratio: auto; }
