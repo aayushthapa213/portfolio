@@ -35,7 +35,7 @@ describe('content validation', () => {
   it('ships only the owner-approved profile facts (approved by him + published on aayush04.com.np)', () => {
     const approved = Object.entries(content.profile).filter(([, v]) => v !== TODO);
     expect(approved.map(([k]) => k).sort()).toEqual(
-      ['approach', 'email', 'github', 'headline', 'interests', 'linkedin', 'location', 'name', 'origin', 'resumePdf', 'summary'],
+      ['approach', 'direction', 'email', 'github', 'headline', 'interests', 'linkedin', 'location', 'name', 'origin', 'resumePdf', 'summary'],
     );
   });
 
