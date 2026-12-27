@@ -1,6 +1,6 @@
 /* global fetch, Buffer, URL, setTimeout, WebSocket */
 // Captures the project billboards' slide atlases from the two live sites, in headless Chrome.
-//   node scripts/capture-boards.mjs
+//   node scripts/capture-boards.mjs [board]      one board by name, such as shopit-nepal; every board without it
 // Writes public/world2/boards/<id>-2048.webp (Tier 2) and <id>-1024.webp (Tier 1): four 16:9 slides in a 2 x 2 grid,
 // read left to right, top row first. Only public pages; nothing behind a login.
 import { spawn } from 'node:child_process';
@@ -18,8 +18,14 @@ const BOARDS = {
   'shopit-nepal': {
     origin: 'https://shopit-nepal-ach1.vercel.app',
     pages: ['/', '/categories', '/c/daily-groceries', '/c/snacks'],
+    // The shop is dark by itself only from 7 PM to 6 AM in Kathmandu, and its front page keeps moving unless asked not to.
+    storage: { 'shopit-theme': 'dark' },
+    still: true,
   },
 };
+
+const only = process.argv[2];
+if (only && !Object.hasOwn(BOARDS, only)) throw new Error(`No board ${only}; there is ${Object.keys(BOARDS).join(' and ')}`);
 
 const chromePath = [
   process.env.CHROME_PATH,
@@ -64,7 +70,12 @@ try {
   const out = new URL('../public/world2/boards/', import.meta.url);
   mkdirSync(out, { recursive: true });
 
-  for (const [name, { origin, pages }] of Object.entries(BOARDS)) {
+  for (const [name, { origin, pages, storage, still }] of Object.entries(BOARDS)) {
+    if (only && name !== only) continue;
+    await send('Emulation.setEmulatedMedia', { features: still ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [] });
+    const script = storage && (await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `if (location.origin === ${JSON.stringify(origin)}) Object.assign(localStorage, ${JSON.stringify(storage)})`,
+    }));
     await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
     const slides = [];
     for (const page of pages) {
@@ -78,6 +89,7 @@ try {
       slides.push((await send('Page.captureScreenshot', { format: 'png' })).data);
       console.log(name, path);
     }
+    if (script) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script.identifier });
     await send('Page.navigate', { url: 'about:blank' });
     await sleep(400);
     for (const [width, quality] of [[2048, 0.8], [1024, 0.76]]) {
