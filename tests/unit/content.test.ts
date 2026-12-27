@@ -21,7 +21,7 @@ describe('skills', () => {
     const grouped = skillGroups();
     expect(grouped.map((g) => g.title)).toEqual(['Frontend', 'Backend and cloud', 'AI and data', '3D']);
     expect(grouped.flatMap((g) => g.skills.map((s) => s.name)).sort()).toEqual(content.skills.map((s) => s.name).sort());
-    expect(grouped[2]!.skills.map((s) => s.name)).toEqual(['Tesseract.js', 'Python', 'Pandas', 'scikit-learn', 'TensorFlow / Keras', 'Statsmodels', 'face_recognition', 'OpenCV'].sort((a, b) => content.skills.findIndex((s) => s.name === a) - content.skills.findIndex((s) => s.name === b)));
+    expect(grouped[2]!.skills.map((s) => s.name)).toEqual(['Workers AI', 'Tesseract.js', 'Python', 'Pandas', 'scikit-learn', 'TensorFlow / Keras', 'Statsmodels', 'face_recognition', 'OpenCV'].sort((a, b) => content.skills.findIndex((s) => s.name === a) - content.skills.findIndex((s) => s.name === b)));
     expect(grouped[3]!.skills.map((s) => s.name)).toEqual(['Three.js', 'React Three Fiber']);
   });
 });

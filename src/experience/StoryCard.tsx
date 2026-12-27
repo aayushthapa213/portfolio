@@ -15,7 +15,7 @@ const { profile } = content;
 export const STATION_SKILLS = {
   web: ['TypeScript', 'React', 'Next.js', 'Tailwind CSS', 'Node.js', 'Express', 'NestJS', 'PostgreSQL', 'MongoDB', 'Zustand'],
   data: ['Python', 'Pandas', 'scikit-learn', 'TensorFlow / Keras', 'Statsmodels', 'face_recognition', 'OpenCV', 'Flask', 'Streamlit'],
-  tools: ['Cloudflare Workers', 'Three.js', 'React Three Fiber', 'Tesseract.js'],
+  tools: ['Cloudflare Workers', 'Workers AI', 'Three.js', 'React Three Fiber', 'Tesseract.js'],
 } as const;
 
 /** A station's skills under their evidence labels, each with the projects that show it. */
