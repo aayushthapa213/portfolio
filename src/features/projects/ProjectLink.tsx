@@ -1,4 +1,4 @@
-import { openProject, projectHash } from '../../utils/nav.ts';
+import { openProject, projectHref } from '../../utils/nav.ts';
 
 interface Props {
   slug: string;
@@ -9,11 +9,11 @@ interface Props {
   children: React.ReactNode;
 }
 
-/** A real link (deep-linkable); a plain click adds a history entry that Esc and Back can undo. */
+/** A real link to the project's own page; a plain click adds a history entry that Esc and Back can undo. */
 export function ProjectLink({ slug, className, label, onOpen, children }: Props) {
   return (
     <a
-      href={projectHash(slug)}
+      href={projectHref(slug)}
       className={className}
       aria-label={label}
       data-project-link={slug}

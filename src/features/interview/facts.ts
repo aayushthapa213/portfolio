@@ -4,6 +4,7 @@
  * written: the "What I did" slot stays empty until approved text exists.
  */
 import { journey } from './brain/journey.ts';
+import { shotPath } from '../../data/caseStudy.ts';
 import { content } from '../../data/content.ts';
 import { valueOf } from '../../data/select.ts';
 import type { Project } from '../../data/types.ts';
@@ -23,7 +24,10 @@ export const STAGE_SLUGS: readonly ProjectSlug[] = ['buildmypc', 'lamjung-drop',
 export const isStageSlug = (s: string): s is ProjectSlug => (STAGE_SLUGS as readonly string[]).includes(s);
 
 /** A real screenshot, 1440x900. This site has one too, but no place on its own stage. */
-export const shotOf = (slug: string) => (isStageSlug(slug) || slug === 'this-portfolio' ? `${import.meta.env.BASE_URL}images/demos/${slug}-desktop.webp` : null);
+export const shotOf = (slug: string) => {
+  const path = shotPath(slug);
+  return path && import.meta.env.BASE_URL + path;
+};
 
 export interface StageProject {
   slug: ProjectSlug;
@@ -42,9 +46,6 @@ export interface StageProject {
 }
 
 const text = (p: Project, k: 'name' | 'summary') => valueOf(p[k]) ?? '';
-
-/** Said again at the top of the case study, above the picture. Its summary carries the same words everywhere else. */
-export const CAVEAT: Partial<Record<ProjectSlug, string>> = { 'shopit-nepal': 'This is a personal rebuild, not the official site.' };
 
 export function stageProjects(): StageProject[] {
   return STAGE_SLUGS.flatMap((slug) => {

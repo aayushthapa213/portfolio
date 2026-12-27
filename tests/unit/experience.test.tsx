@@ -333,9 +333,9 @@ describe('gallery exhibits', () => {
     expect(links().map((a) => a.textContent)).toEqual(walked.map((p) => textOf(p.name)));
     for (const [i, link] of links().entries()) {
       const { slug } = walked[i]!;
-      expect(link.getAttribute('href')).toBe(`#projects/${slug}`);
+      expect(link.getAttribute('href')).toBe(`/projects/${slug}/`);
       await user.click(link);
-      expect(location.hash).toBe(`#projects/${slug}`);
+      expect(location.pathname + location.hash).toBe(`/projects/${slug}/`);
     }
   });
 
@@ -426,7 +426,7 @@ describe('workshop and chamber', () => {
     expect(within(card).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
       [...new Set(skills.map((s) => s.evidence))],
     );
-    expect(hrefs(card).sort()).toEqual(skills.flatMap((s) => s.projects.map((slug) => `#projects/${slug}`)).sort());
+    expect(hrefs(card).sort()).toEqual(skills.flatMap((s) => s.projects.map((slug) => `/projects/${slug}/`)).sort());
   });
 
   it('offers the education timeline at the workshop door', async () => {
@@ -436,7 +436,7 @@ describe('workshop and chamber', () => {
 
   it('shows one chamber card, holding only what the data calls an experiment', async () => {
     const card = await openCard('chamber_1', 'Look: experiments', 'Experiments');
-    expect(hrefs(card)).toEqual(['#projects/ml-data-experiments']);
+    expect(hrefs(card)).toEqual(['/projects/ml-data-experiments/']);
     expect(card.textContent).not.toContain('TODO');
   });
 
