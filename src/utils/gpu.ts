@@ -12,7 +12,12 @@ let asked: Promise<Gpu | null> | null = null;
 export function gpuReady(): Promise<Gpu | null> {
   asked ??= new Promise((resolve) => {
     if (typeof Worker === 'undefined') return resolve(null);
-    const worker = new Worker(new URL('./gpuProbe.worker.ts', import.meta.url), { type: 'module' });
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./gpuProbe.worker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      return resolve(null);
+    }
     const done = (gpu: Gpu | null) => {
       window.clearTimeout(timer);
       worker.terminate();

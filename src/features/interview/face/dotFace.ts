@@ -346,8 +346,6 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     addEventListener('pointercancel', onLeave);
     addEventListener('blur', onLeave);
     document.documentElement.addEventListener('pointerleave', onLeave);
-    canvas.addEventListener('webglcontextlost', onLost);
-    canvas.addEventListener('webglcontextrestored', onRestored);
 
     const glide = (dt: number) => {
       const b = box.getBoundingClientRect();
@@ -471,6 +469,9 @@ export function createFace(canvas: HTMLCanvasElement, box: HTMLElement, pts: Fac
     }
     raf = requestAnimationFrame(frame);
   };
+  // from here on, not from the first frame: the GPU can let go while the shader still links
+  canvas.addEventListener('webglcontextlost', onLost);
+  canvas.addEventListener('webglcontextrestored', onRestored);
   stopLink = linkProgram(gl, VS, FS, (pr) => {
     if (pr) begin(pr);
     else gl.getExtension('WEBGL_lose_context')?.loseContext();

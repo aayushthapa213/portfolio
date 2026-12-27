@@ -94,6 +94,33 @@ describe('taking turns at the GPU', () => {
   });
 });
 
+describe('when the GPU lets go', () => {
+  it('hides the face at once if its context is lost while the shader still links: a lost canvas paints white', async () => {
+    const { createFace } = await import('../../src/features/interview/face/dotFace.ts');
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    // every call answers, and the link is never done
+    const gl = new Proxy({}, { get: (_, name) => (name === 'getExtension' ? () => ({ COMPLETION_STATUS_KHR: 1, loseContext() {} }) : name === 'getProgramParameter' || name === 'isContextLost' ? () => false : () => ({})) });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl as never);
+    const canvas = document.createElement('canvas');
+    const pts = { meta: { eyes: [[400, 400], [600, 400]], mouth: [500, 700], spacing: 5, cropW: 500 }, count: 1, data: new Float32Array(15), stride: 15 };
+    const face = createFace(canvas, document.createElement('div'), pts as never, { reduced: false, intro: false } as never);
+    nextFrame();
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    expect(canvas.style.visibility).toBe('hidden');
+    face.destroy();
+  });
+
+  it('carries on without the worker where one cannot be made', async () => {
+    vi.stubGlobal('Worker', class { constructor() { throw new Error('refused'); } });
+    const { gpuTurn } = await import('../../src/utils/gpu.ts');
+    const work = vi.fn();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    gpuTurn(work);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(work).toHaveBeenCalledOnce();
+  });
+});
+
 describe('getting the sound ready', () => {
   it('waits for the sound service before it builds the engine, and builds nothing after it is destroyed', async () => {
     const built = vi.fn();
