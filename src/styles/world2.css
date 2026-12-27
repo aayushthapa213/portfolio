@@ -559,7 +559,7 @@ body:has(.w2-hud[data-letterbox='true']) .aj-launch {
 }
 
 /*
- * The captain's HUD: dark warm glass pills with cream text, amber for the one primary action. The blur is only drawn
+ * The HUD: dark warm glass pills with cream text, amber for the one primary action. The blur is only drawn
  * on a desktop in the full tier; over a live canvas it is recomposited every frame, which a phone cannot spare.
  */
 

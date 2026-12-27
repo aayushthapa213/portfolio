@@ -1,11 +1,11 @@
-// src/world2/contracts.ts: shared contract for the world2 tracks. Only the first mate changes it.
+// src/world2/contracts.ts: the contract between the parts of world2. Change it with care.
 import type { RobotState } from '../experience/robot/adapters.ts';
 export type Vec3 = [number, number, number];
 export type Tier = 1 | 2;
 export type AreaId = 'gate' | 'studio_lane' | 'bazaar' | 'chautara' | 'workshop_yard' | 'river_ghat' | 'hill_view' | 'ping_ground';
 export type ChapterId = 'c1_finding' | 'c2_stories' | 'c3_code' | 'c4_pipal' | 'c5_contact';
 export type AnchorKind = 'board' | 'seat' | 'chapter_cam' | 'robot_wait' | 'landmark' | 'villager' | 'trigger';
-/** public/models/env/town.layout.json, written by Track W from Blender. Metres; origin centre; +y up; north = -z. */
+/** public/models/env/town.layout.json, written from Blender. Metres; origin centre; +y up; north = -z. */
 export interface LayoutFile {
   version: 1;
   size: [number, number];
@@ -21,7 +21,7 @@ export type RobotCue =
   | { do: 'face'; at: string }          // anchor id or 'visitor'
   | { do: 'state'; state: RobotState };
 export interface ChapterBeat { speaker: 'robot' | string; say: string; clip?: string; cue?: RobotCue; cam?: string; holdMs?: number }
-/** clip: a narration id, played from public/audio/world2/vo/<clip>.mp3. Track P implements; Track C only calls. */
+/** clip: a narration id, played from public/audio/world2/vo/<clip>.mp3. The content code implements it; the director only calls it. */
 export type ScoreCue = 'valley' | 'pipal' | 'glow';
 export interface WorldAudio {
   unlock(): void;                                                    // call inside a tap or key handler
@@ -35,7 +35,7 @@ export interface WorldAudio {
 }
 export interface Chapter { id: ChapterId; n: number; title: string; area: AreaId; trigger: string; beats: ChapterBeat[] }
 export interface BoardContent { id: string; anchor: string; title: string; line: string; atlas: { t1: string; t2: string }; link: string | null; talk: boolean }
-/** Track C implements and passes these to WorldContent; Track P only calls them. */
+/** The director implements these and passes them to WorldContent, which only calls them. */
 export interface WorldApi {
   layout: LayoutFile; tier: Tier; reduced: boolean;
   robot: { cue(cue: RobotCue): Promise<void> };

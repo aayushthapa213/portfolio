@@ -44,7 +44,7 @@ function useAfter(start: boolean, ms: number): boolean {
   return done;
 }
 
-/** The real-browser check supplies its own small village and chapters here, so it does not depend on other tracks. */
+/** The real-browser check supplies its own small village and chapters here, so it does not depend on the real content. */
 interface Fixture {
   layout?: LayoutFile;
   chapters?: Chapter[];

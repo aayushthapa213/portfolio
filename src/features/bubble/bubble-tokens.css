@@ -1,4 +1,4 @@
-/* Bubble tokens: names only, every value comes from src/styles/tokens.css (Track B owns those). */
+/* Bubble tokens: names only, every value comes from src/styles/tokens.css. */
 :root {
   --bubble-bg: var(--color-paper);
   --bubble-ink: var(--color-deep-ink);

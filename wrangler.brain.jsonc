@@ -16,8 +16,8 @@
   // Nothing is stored about a request: no request log (it would hold the visitor's IP and headers), no console log.
   "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
   "logpush": false,
-  // Daily AI budget and visitor limits (worker/budget.ts). Before rolling back past this migration, read the
-  // rollback note in the v9 brain report.
+  // Daily AI budget and visitor limits (worker/budget.ts). Cloudflare cannot roll back past this migration
+  // (docs/DEPLOY.md).
   "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "Budget" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Budget"] }],
   "ratelimits": [

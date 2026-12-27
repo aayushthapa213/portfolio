@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $lock = Join-Path $env:LOCALAPPDATA 'hermes\cache\scratch\blender.lock'
-$blender = 'C:\Users\Student\Tools\blender-4.5.17-windows-x64\blender.exe'
+$blender = "$env:USERPROFILE\Tools\blender-4.5.17-windows-x64\blender.exe"
 $envOut = Join-Path $repo 'public\models\env'
 $acquired = $false
 $variants = @(@{ name = 'full'; file = 'town.glb' }, @{ name = 'lite'; file = 'town@1024.glb' })

@@ -13,7 +13,7 @@ export const WORLD_PLACES = [
 export type WorldPlaceId = (typeof WORLD_PLACES)[number]['id'];
 export interface WorldLandmark { id: string; position: Vec3; description: string; placeId: WorldPlaceId }
 
-/** Approved descriptions only; exposed for Track B's describeLandmark tool. */
+/** Approved descriptions only; exposed for a describeLandmark tool. */
 export const WORLD_LANDMARKS: readonly WorldLandmark[] = [
   { id: 'lm_cave_mouth', position: [0, 2, 13] as Vec3, description: 'The valley entrance beside the spring.', placeId: 'intro' },
   { id: 'lm_editing_studio', position: [-7.5, 1.6, 3] as Vec3, description: 'The Editing Studio tells how Aayush moved from video editing toward software.', placeId: 'story' },

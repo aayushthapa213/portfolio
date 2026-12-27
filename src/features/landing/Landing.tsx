@@ -20,7 +20,7 @@ export interface LiveRobotProps {
   onFail: () => void;
 }
 
-/** Track B's chat panel listens for this; the landing only asks for it. */
+/** The chat panel listens for this; the landing only asks for it. */
 export const OPEN_CHAT = 'aj:open-chat';
 
 const WaveIcon = () => (

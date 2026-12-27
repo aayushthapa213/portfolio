@@ -1,5 +1,5 @@
 /**
- * The village itself: town.glb from Track W. Both tiers open on the phone-sized export, which is half the bytes; a
+ * The village itself: town.glb from Blender. Both tiers open on the phone-sized export, which is half the bytes; a
  * desktop then fetches the full one behind the running view and swaps it in. Each file's shaders are compiled before
  * it is shown, so neither arrival freezes the picture. If no file loads, a plain ground with the layout's paths and
  * walls is drawn, so the world is always walkable.

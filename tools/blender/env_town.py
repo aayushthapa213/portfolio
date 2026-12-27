@@ -811,7 +811,7 @@ def buildings(b):
 
 
 def board(b, anchor):
-    """Frame and posts stand behind the anchor plane: Track P draws the 4 x 2.25 m screen 3 cm in front of it."""
+    """Frame and posts stand behind the anchor plane: the page draws the 4 x 2.25 m screen 3 cm in front of it."""
     x, y, z = anchor['position']
     f = Frame(x, 0, z, anchor['yaw'])
     b.box('metal', (0, y - 1.30, -0.16), (4.5, 2.6, 0.22), f, color=(0.09, 0.10, 0.10), ao=False)

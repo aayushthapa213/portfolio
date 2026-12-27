@@ -11,7 +11,7 @@ import {
 import { useUi } from "./runtime.ts";
 
 /**
- * "Now playing at the chautara": the visible YouTube player for the captain's song. YouTube asks that its player is
+ * "Now playing at the chautara": the visible YouTube player for the chosen song. YouTube asks that its player is
  * never hidden or tiny while it plays, so the card holds the real embed. It exists only while the visitor is near
  * the pipal and the embed has not failed (then our own loop plays and there is nothing to show).
  */

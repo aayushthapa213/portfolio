@@ -1,3 +1,3 @@
-/** Track P (story and sound): chapters, billboards and the chautara. */
+/** Story and sound: chapters, billboards and the chautara. */
 export { setContentPaused } from './control.ts';
 export { BOARDS, CHAPTERS } from './story.ts';

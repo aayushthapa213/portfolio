@@ -4,7 +4,7 @@
 # Blender 4.5 LTS, Cycles CPU. Not part of npm build or CI.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-BLENDER="${BLENDER:-/c/Users/Student/Tools/blender-4.5.17-windows-x64/blender.exe}"
+BLENDER="${BLENDER:-$HOME/Tools/blender-4.5.17-windows-x64/blender.exe}"
 run() { "$BLENDER" -b -t 4 --factory-startup --python-exit-code 1 --python "$@"; }
 
 # Cave first (it is also the landing hero). Pass scene names to build a subset; delete out/vista.exr after valley edits.

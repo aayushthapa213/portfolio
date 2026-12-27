@@ -3,7 +3,7 @@
  * (src/experience/bubble/MouthTracker.tsx) and the speech bubble reads it. No three at runtime: this is part of the landing bundle.
  */
 import type { Vector3 } from 'three'; // eslint-disable-line no-restricted-imports -- a type only, nothing is bundled
-// eslint-disable-next-line no-restricted-imports -- Track C's anchor registry; it imports three for types only
+// eslint-disable-next-line no-restricted-imports -- the anchor registry; it imports three for types only
 import { getRobotMouthWorldPosition } from '../../experience/robot/mouthAnchor.ts';
 
 interface Vec {

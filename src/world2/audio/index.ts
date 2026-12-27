@@ -108,7 +108,7 @@ function syncSong() {
   const g = graph;
   if (!g) return;
   const silent = muted || !musicOn;
-  // The captain's song plays through YouTube's embed; our own loop only covers for it when the embed fails.
+  // The chosen song plays through YouTube's embed; our own loop only covers for it when the embed fails.
   const viaYoutube = songNearYoutube(songAmount, !silent, ducked);
   const level = silent || viaYoutube ? 0 : songAmount * (ducked ? SONG.ducked : SONG.level);
   if (!song) {

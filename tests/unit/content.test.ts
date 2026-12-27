@@ -32,7 +32,7 @@ describe('content validation', () => {
     expect(countTodos(content)).toBeGreaterThan(0);
   });
 
-  it('ships only the owner-approved profile facts (captain-approved + published on aayush04.com.np)', () => {
+  it('ships only the owner-approved profile facts (approved by him + published on aayush04.com.np)', () => {
     const approved = Object.entries(content.profile).filter(([, v]) => v !== TODO);
     expect(approved.map(([k]) => k).sort()).toEqual(
       ['approach', 'email', 'github', 'headline', 'interests', 'linkedin', 'location', 'name', 'origin', 'resumePdf', 'summary'],

@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$blender = 'C:\Users\Student\Tools\blender-4.5.17-windows-x64\blender.exe'
+$blender = "$env:USERPROFILE\Tools\blender-4.5.17-windows-x64\blender.exe"
 $asset = Join-Path $repo 'public\models\aayush-jr.glb'
 $optimized = Join-Path $repo 'public\models\aayush-jr.optimized.glb'
 $code = 0

@@ -1,4 +1,4 @@
-/** Everything Track P puts in the world. Render inside the R3F Canvas. */
+/** Everything the story puts in the world. Render inside the R3F Canvas. */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import type { AreaId, WorldContentProps } from '../contracts.ts';

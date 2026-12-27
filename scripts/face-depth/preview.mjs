@@ -17,7 +17,7 @@ const depth = (await raw(sharp(join(dir, 'depth.png')).extractChannel(0))).data;
 const mask = (await raw(sharp(join(dir, 'mask.png')).extractChannel(0))).data;
 const local = (await raw(sharp(photo).greyscale().blur(8).extractChannel(0))).data;
 
-/** A preview crop, not Track A's: from above the hair to the upper chest. */
+/** A preview crop: from above the hair to the upper chest. */
 const CROP = [90, 250, 1035, 1750];
 const [X0, Y0, X1, Y1] = CROP;
 const at = (map, x, y) => map[Math.max(0, Math.min(H - 1, Math.round(y))) * W + Math.max(0, Math.min(W - 1, Math.round(x)))];

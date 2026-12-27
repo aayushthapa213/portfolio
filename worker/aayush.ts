@@ -2,7 +2,7 @@
 import { MAX_SPOKEN_CHARS } from '../src/features/interview/contract.ts';
 
 /**
- * Approved facts only (src/data verified fields, approved-facts.md of 2026-12-16, the v9 update of 2026-12-22, and what a
+ * Approved facts only (src/data verified fields, the approved fact list of 2026-12-16, the v9 update of 2026-12-22, and what a
  * visitor can see on the four live sites, checked 2026-12-24 and 2026-12-26, the project code, checked 2026-12-27, and what this site itself does). No project status, no family, and
  * not the word the title rule bans. The robot's FACTS in prompt.ts are separate and unchanged.
  */

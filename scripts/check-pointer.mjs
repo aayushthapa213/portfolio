@@ -27,7 +27,7 @@ const VIEWPORTS = [
   { name: '1440x900', width: 1440, height: 900, mobile: false, scale: 1 },
   { name: '390x844', width: 390, height: 844, mobile: true, scale: 3 },
 ];
-// A free port: several worktrees run this at once, and on a fixed port one run would test another's build.
+// A free port: several checkouts may run this at once, and on a fixed port one run would test another's build.
 const PORT = await new Promise((resolve) => {
   const probe = createServer().listen(0, '127.0.0.1', () => {
     const { port } = probe.address();
@@ -562,7 +562,7 @@ async function checkWorld2({ send, evaluate, vp }) {
     }
   }
 
-  // The captain's song: the card appears only near the pipal, and its buttons are real.
+  // The chosen song: the card appears only near the pipal, and its buttons are real.
   report(await evaluate(`!document.querySelector('.w2-song') && !document.querySelector('iframe[src*="youtube"]')`), 'no song card or YouTube frame away from the chautara');
   await evaluate('Object.assign(window.__w2.visitor, { x: 2, z: -4, yaw: 0 })');
   const nearPipal = await soon(`!!document.querySelector('.w2-song')`, 8000);

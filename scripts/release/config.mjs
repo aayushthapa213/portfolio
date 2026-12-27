@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** The reviewed step a (branch fm/v9-cutover-a). */
+/** The reviewed step a (the live site plus the Budget class). */
 const STEP_A = 'd275e80';
 
 export const REHEARSAL_NAME = 'aayush04-rehearsal';

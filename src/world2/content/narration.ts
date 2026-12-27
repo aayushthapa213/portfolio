@@ -1,7 +1,7 @@
 /**
  * Every line the robot says in world2, by clip id. One source for the subtitles and for the recordings:
  * `WORLD2=1 node scripts/render-voice-clips.mjs` renders public/audio/world2/vo/<id>.mp3 from this table.
- * DRAFT until the captain approves the script. Facts about Aayush come from approved-facts.md only.
+ * DRAFT until Aayush approves the script. Facts about Aayush come from the approved fact list only.
  * After editing a line, re-render just that id: `WORLD2=1 CLIPS=c2-02 node scripts/render-voice-clips.mjs`.
  */
 export const NARRATION = {

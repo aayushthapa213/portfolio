@@ -1,6 +1,6 @@
 /**
  * One visit to world2: wires the Director to the runtime (camera shots, robot jobs, walking, words, sound) and builds
- * the WorldApi that Track P's content calls. No React and no three.js, so the HUD and the canvas share it.
+ * the WorldApi that the story content calls. No React and no three.js, so the HUD and the canvas share it.
  */
 import { areaFor, PLACE_TABLE } from '../data/worldBridge.ts';
 import { arrivalStore } from '../stores/arrivalStore.ts';

@@ -1,4 +1,4 @@
-/** One LED hoarding: the screen face only (Track W models the frame and posts). */
+/** One LED hoarding: the screen face only (the town model has the frame and posts). */
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {

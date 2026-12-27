@@ -16,7 +16,7 @@ import { clearSpot } from './space.ts';
 import { makeTufts } from './tufts.ts';
 import { getOff, getOn, ping } from './store.ts';
 
-// TODO(audio): a rope creak on each pass and children's laughter on a high swing, once the captain takes audio up again.
+// TODO(audio): a rope creak on each pass and children's laughter on a high swing, when audio is taken up again.
 
 /** Within this many metres the Ride button shows. */
 const REACH = 7.5;

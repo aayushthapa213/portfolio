@@ -17,7 +17,7 @@ export const PRESETS = {
   film: { hp: 220, peak: [1200, 3], lp: 4200, drive: 2, wobble: true, room: [0.45, 0.16] },
 } satisfies Record<string, Preset>;
 
-/** The captain picks from voice-samples.html; "Warm radio" until then. */
+/** "Warm radio" until Aayush picks another. */
 export const VOICE_PRESET: keyof typeof PRESETS = 'radio';
 
 function impulse(ctx: BaseAudioContext, seconds: number): AudioBuffer {

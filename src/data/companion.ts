@@ -29,7 +29,7 @@ export const linesFor = (stopId: string): GuideLine[] => guideLines.filter((line
 
 /**
  * The landing intro, spoken by the robot as itself. DRAFT copy from the creative scout (copy.md), built only from the
- * owner-approved story (video editing first, then software and AI-powered apps). Captain to correct.
+ * owner-approved story (video editing first, then software and AI-powered apps). Aayush to correct.
  */
 /** The two lines under the name on the landing, from owner-approved facts (landing-village brief, 2026-12-17). */
 export const heroLine = ['Full-stack developer building AI-powered apps', '& final-semester BCA student.'] as const;

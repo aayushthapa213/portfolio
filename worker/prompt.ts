@@ -1,6 +1,6 @@
 import { GO_PLACES, LANDMARKS } from '../src/features/chat/intents.ts';
 
-/** approved-facts.md (2026-12-16) as prose, with the title and ShopIt wording of 2026-12-24. No new facts may be added here. */
+/** The approved fact list (2026-12-16) as prose, with the title and ShopIt wording of 2026-12-24. No new facts may be added here. */
 export const FACTS = `Aayush Thapa is a full-stack developer building AI-powered apps. He loves building scalable solutions and learning about intelligent systems. He builds full-stack web apps with React, Next.js and Node.
 
 His creative journey started with video editing. He edited short reels and videos for Swornim Anubhav, a podcast channel, for about six months. Then he worked as a junior video editor at TechSkills Institute from June 2025 to December 2025. Since January 2026 his full-time, on-site job has been Student Coordinator at TechSkills Institute. (That is a staff job title. Nothing here says he is a student.)
