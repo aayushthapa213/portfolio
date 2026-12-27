@@ -9,6 +9,7 @@ import { MAX_SPOKEN_CHARS, type AskEvent, type AskRequest, type Quota, type Spea
 import { aayushMessages, sentenceGate, UNKNOWN_LINE, withEarlier } from './aayush.ts';
 import { budgetClient, type BudgetClient, type BudgetNamespace } from './budget.ts';
 import { systemPrompt } from './prompt.ts';
+import { serveRange } from './range.ts';
 import { deltas, isQuotaError, markerFilter, newMeter, sse, type Meter } from './stream.ts';
 
 interface Limiter {
@@ -354,6 +355,7 @@ async function tts(req: Request, env: Env): Promise<Response> {
 export const handler = {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
+    if (pathname.startsWith('/videos/') && env.ASSETS) return serveRange(req, env.ASSETS);
     if (!pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(req) : json({ error: 'not-found' }, 404);
     if (pathname === '/api/health' && req.method === 'GET') return json({ ok: true, chat: CHAT_MODEL, voice: `${TTS_MODEL}:${TTS_SPEAKER}` });
     if (pathname === '/api/quota' && req.method === 'GET') return sameOrigin(req) ? quota(req, env) : json({ error: 'forbidden' }, 403);
