@@ -374,11 +374,14 @@ a.iv-btn { box-shadow: inset 0 -2px 0 var(--iv-act), inset 0 1px 0 rgb(255 240 2
   .iv-row { padding: 5px 5px 10px; border-radius: 22px; }
   .iv-wave { height: 17px; }
   /* a shorter top and picture, and a shorter fade: a project's description ends in view, the tool list scrolls */
-  .iv[data-mode='stage'] { grid-template-rows: var(--iv-bar) 112px minmax(0, 1fr) auto; }
-  .iv[data-mode='stage'] .iv-talk { height: 112px; }
+  .iv[data-mode='stage'] { grid-template-rows: var(--iv-bar) 100px minmax(0, 1fr) auto; }
+  .iv[data-mode='stage'] .iv-talk { height: 100px; }
+  /* lower again, so a two-line tool list is read without scrolling */
+  .iv[data-mode='stage'] .iv-project { --shot: 84px; }
+  .iv[data-mode='stage'] .iv-stack { margin-top: 4px !important; }
   /* the recording's action is mid-picture: the low frame keeps the middle */
   .iv[data-mode='stage'] .iv-clip video { object-position: center; }
-  .iv[data-mode='stage'] .iv-project h3 { margin-top: 8px; }
+  .iv[data-mode='stage'] .iv-project h3 { margin: 6px 0 2px; }
   .iv[data-mode='stage'] .iv-scroll[data-more] { --f1: 36px; }
 }
 /* short windows and phones on their side */
