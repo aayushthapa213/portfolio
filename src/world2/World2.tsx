@@ -8,7 +8,7 @@ import { AgXToneMapping, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3, typ
 import { onContextLost } from '../experience/contextLoss.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { GO_TO_EVENT, roamStore } from '../stores/roamStore.ts';
-import { parseHash } from '../utils/nav.ts';
+import { currentRoute } from '../utils/nav.ts';
 import { audio } from './audio/index.ts';
 import { BOARDS, CHAPTERS } from './content/index.ts';
 import type { BoardContent, Chapter, LayoutFile, Tier } from './contracts.ts';
@@ -146,7 +146,7 @@ function Visit({ layout }: { layout: LayoutFile }) {
     const onGoTo = (e: Event) => s.goToPlace((e as CustomEvent<string>).detail);
     window.addEventListener(GO_TO_EVENT, onGoTo);
     const waiting = roamStore.getState().setMounted(true);
-    const linked = parseHash(location.hash);
+    const linked = currentRoute();
     const place = waiting ?? (linked.view === 'journey' ? linked.place : null);
     if (place && place !== 'intro') s.goToPlace(place);
     return () => {

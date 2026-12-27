@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { isMissingPath, parseHash, subscribeHash, type Route } from '../utils/nav.ts';
+import { currentAddress, routeAt, subscribeHash, type Route } from '../utils/nav.ts';
 
 export function useRoute(): Route {
-  const hash = useSyncExternalStore(subscribeHash, () => (isMissingPath() ? null : location.hash), () => '');
-  return useMemo(() => (hash === null ? { view: 'missing' } : parseHash(hash)), [hash]);
+  const address = useSyncExternalStore(subscribeHash, currentAddress, () => import.meta.env.BASE_URL);
+  return useMemo(() => routeAt(address), [address]);
 }

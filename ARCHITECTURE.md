@@ -13,7 +13,7 @@ src/
   data/         typed content, read helpers (select.ts), validation schema (schema.ts)
   stores/       experienceStore, uiStore (Zustand)
   hooks/        useRoute
-  utils/        nav.ts (hash routes and history)
+  utils/        nav.ts (routes and history)
   styles/       design tokens and global styles
 scripts/        content validation, bundle size budget
 tests/unit/     content, state, routes, render smoke tests
@@ -33,7 +33,8 @@ same data in CI.
 | Hash | View |
 |---|---|
 | (empty) | Opening screen |
-| `#projects`, `#projects/SLUG` | Grid, case study dialog |
+| `#projects` | Grid |
+| `/projects/SLUG/`, older `#projects/SLUG` | Case study dialog; the path also has a static page (`scripts/pages.ts`) |
 | `#skills` | Skills and background |
 | `#chapters`, `#chapters/ID` | Chapter map, 2D chapter view |
 | `#resume`, `#resume/print` | Résumé, printable résumé |

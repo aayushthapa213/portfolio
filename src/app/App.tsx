@@ -11,7 +11,7 @@ import { CaseStudy } from '../features/projects/CaseStudy.tsx';
 import { useRoute } from '../hooks/useRoute.ts';
 import { useExperience } from '../stores/experienceStore.ts';
 import { uiStore } from '../stores/uiStore.ts';
-import { parseHash, type Route } from '../utils/nav.ts';
+import { currentRoute, tidyCanonical, type Route } from '../utils/nav.ts';
 import { setSuspended } from '../features/interview/lifecycle.ts';
 import { SoundProvider } from '../features/sound/index.ts';
 import { ChatHost } from '../features/chat/index.ts';
@@ -60,6 +60,7 @@ export function App() {
 
   useEffect(() => {
     document.title = titleOf(route);
+    tidyCanonical(route);
   }, [route]);
 
   // A new view starts at the top with focus on its heading.
@@ -85,7 +86,7 @@ export function App() {
       root.style.overflow = overflow;
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       // Leaving for another view (or a 2D fallback) is handled by the view change above.
-      if (viewKey(parseHash(location.hash)) !== entry) return;
+      if (viewKey(currentRoute()) !== entry) return;
       window.scrollTo(0, y);
       const back = main.current?.querySelector<HTMLElement>('[data-enter-world]') ?? main.current?.querySelector<HTMLElement>('h1');
       back?.focus({ preventScroll: true });

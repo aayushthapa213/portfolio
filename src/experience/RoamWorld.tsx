@@ -6,7 +6,7 @@ import { WORLD_LANDMARK_TO_CHAT, WORLD_PLACE_TO_CHAT, worldPlaceFor } from '../d
 import { setLookedAtProvider } from '../features/chat/landmark.ts';
 import { experienceStore, useExperience } from '../stores/experienceStore.ts';
 import { GO_TO_EVENT, roamStore } from '../stores/roamStore.ts';
-import { openProject, parseHash, setWorldPlace } from '../utils/nav.ts';
+import { currentRoute, openProject, setWorldPlace } from '../utils/nav.ts';
 import { renderBudget } from './tiers.ts';
 import { WORLD_LANDMARKS, WORLD_PLACES, getLookedAtLandmark, setLookedAtLandmark, type WorldPlaceId } from './worldMap.ts';
 import { onContextLost } from './contextLoss.ts';
@@ -211,7 +211,7 @@ export default function RoamWorld() {
     const onGuide = (e: Event) => guideTo((e as CustomEvent<string>).detail);
     const waiting = roamStore.getState().setMounted(true);
     // A request from the chat wins; otherwise a #journey/<place> link says where to stand.
-    const route = parseHash(location.hash);
+    const route = currentRoute();
     const linked = route.view === 'journey' && route.place ? worldPlaceFor(route.place) : null;
     if (waiting) guideTo(waiting);
     else if (linked && linked !== 'intro') guideTo(linked);

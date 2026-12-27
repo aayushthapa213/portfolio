@@ -1,23 +1,11 @@
 import { ExternalLink } from '../../components/accessibility/ExternalLink.tsx';
 import { TodoMark, Value } from '../../components/accessibility/Value.tsx';
 import { Dialog } from '../../components/overlays/Dialog.tsx';
+import { CAVEAT, LIVE_DEMO, PRIVATE_REPOSITORY, SECTIONS, shotAlt } from '../../data/caseStudy.ts';
 import { isShown, repoLinks, textOf, valueOf } from '../../data/select.ts';
 import type { Project } from '../../data/types.ts';
-import { CAVEAT, isStageSlug, shotOf } from '../interview/facts.ts';
+import { shotOf } from '../interview/facts.ts';
 import { closeProject } from '../../utils/nav.ts';
-
-const SECTIONS = [
-  ['summary', 'Purpose'],
-  ['contribution', 'Collaboration'],
-  ['stack', 'Technology'],
-  ['problem', 'Problem'],
-  ['implementation', 'Implementation'],
-  ['architecture', 'Architecture'],
-  ['decisions', 'Key decisions'],
-  ['tradeoffs', 'Trade-offs'],
-  ['limitations', 'Limitations'],
-  ['nextSteps', 'Next steps'],
-] as const;
 
 function Links({ project }: { project: Project }) {
   const code = repoLinks(project);
@@ -31,10 +19,10 @@ function Links({ project }: { project: Project }) {
       {showLive && (
         <li className="flex min-h-11 flex-wrap items-center gap-2">
           {live ? (
-            <ExternalLink href={live}>Live demo</ExternalLink>
+            <ExternalLink href={live}>{LIVE_DEMO}</ExternalLink>
           ) : (
             <>
-              Live demo: <TodoMark />
+              {LIVE_DEMO}: <TodoMark />
             </>
           )}
         </li>
@@ -44,7 +32,7 @@ function Links({ project }: { project: Project }) {
           {code.length ? (
             code.map((link) => <ExternalLink key={link.url} href={link.url}>{link.name}</ExternalLink>)
           ) : isPrivate ? (
-            'Private repository'
+            PRIVATE_REPOSITORY
           ) : (
             <TodoMark />
           )}
@@ -70,9 +58,9 @@ export function CaseStudy({ project }: { project: Project }) {
       <h2 id="case-study-title" className="text-4xl leading-tight sm:text-5xl">
         {textOf(project.name)}
       </h2>
-      {isStageSlug(project.slug) && CAVEAT[project.slug] && <p className="mt-3 text-stone">{CAVEAT[project.slug]}</p>}
+      {CAVEAT[project.slug] && <p className="mt-3 text-stone">{CAVEAT[project.slug]}</p>}
       <Links project={project} />
-      {shot && <img className="shot mt-4" src={shot} width={1440} height={900} alt={`${textOf(project.name)} home page`} />}
+      {shot && <img className="shot mt-4" src={shot} width={1440} height={900} alt={shotAlt(textOf(project.name))} />}
       {isShown(project.media) && (
         <section className="mt-8">
           <h3 className="sub-heading">Screenshots</h3>

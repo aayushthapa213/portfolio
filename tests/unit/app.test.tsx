@@ -6,6 +6,7 @@ import { App } from '../../src/app/App.tsx';
 import { connectNavigation } from '../../src/app/navBridge.ts';
 import { content } from '../../src/data/content.ts';
 import { uiStore } from '../../src/stores/uiStore.ts';
+import { closeProject, closeWorld, openProject, openWorld } from '../../src/utils/nav.ts';
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {}); // not implemented by jsdom
@@ -75,7 +76,7 @@ describe('shell', () => {
 
   it.each([
     ['#', 'Aayush Thapa | Full-stack developer building AI-powered apps'], ['#projects', 'Projects | Aayush Thapa'], ['#resume', 'Résumé | Aayush Thapa'],
-    ['#contact', 'Contact | Aayush Thapa'], ['#projects/this-portfolio', 'This portfolio | Aayush Thapa'],
+    ['#contact', 'Contact | Aayush Thapa'], ['#projects/this-portfolio', 'This portfolio | Aayush Thapa'], ['/projects/this-portfolio/', 'This portfolio | Aayush Thapa'],
   ])('%s has its own browser title', (hash, title) => {
     go(hash);
     expect(document.title).toBe(title);
@@ -108,7 +109,7 @@ describe('shell', () => {
     const trigger = screen.getByRole('link', { name: /Open case study.*buildmypc/ });
     await user.click(trigger);
     const dialog = await screen.findByRole('dialog');
-    expect(location.hash).toBe('#projects/buildmypc');
+    expect(location.pathname + location.hash).toBe('/projects/buildmypc/');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.getAttribute('aria-labelledby')).toBe('case-study-title');
     expect(dialog.contains(document.activeElement)).toBe(true);
@@ -136,13 +137,54 @@ describe('shell', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('opens a deep-linked case study and closes back to the grid', async () => {
+  it.each(['/#projects/lamjung-drop', '/projects/lamjung-drop/', '/projects/lamjung-drop'])('opens the case study at %s and closes back to the grid', async (address) => {
     const user = userEvent.setup();
-    go('#projects/lamjung-drop');
+    go(address);
     expect(screen.getByRole('dialog')).toBeTruthy();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement?.getAttribute('data-project-link')).toBe('lamjung-drop');
+    expect(location.pathname + location.hash).toBe('/#projects');
+  });
+
+  it('goes home from a case study opened by its own address, and into the world and out again', async () => {
+    go('/projects/lamjung-drop/?lite=1');
+    // The page underneath cannot be clicked, but its way home must already leave the case study's address.
+    expect(document.querySelector('.site-mark')!.getAttribute('href')).toBe('/?lite=1');
+    act(() => closeProject());
+    expect(screen.getByRole('link', { name: /Back to the start/ }).getAttribute('href')).toBe('#');
+    expect(location.pathname + location.search + location.hash).toBe('/?lite=1#projects');
+    act(() => openWorld());
+    expect(location.pathname + location.search + location.hash).toBe('/?lite=1#journey');
+    act(() => closeWorld());
+    await waitFor(() => expect(location.hash).toBe('#projects'));
+    expect(h1s()[0]!.textContent).toBe('My projects');
+    // Straight from the case study's address into the world, with no entry of ours to go back to.
+    act(() => history.replaceState(null, '', '/projects/lamjung-drop/?lite=1#journey'));
+    act(() => closeWorld());
+    expect(location.pathname + location.search + location.hash).toBe('/?lite=1');
+  });
+
+  it('keeps the query under an open case study', () => {
+    go('/?world=1#projects');
+    act(() => openProject('buildmypc'));
+    expect(location.pathname + location.search).toBe('/projects/buildmypc/?world=1');
+  });
+
+  it('gives the open case study its own canonical address, and the home page its own again', () => {
+    const link = Object.assign(document.createElement('link'), { rel: 'canonical', href: 'https://aayush04.com.np/' });
+    document.head.append(link);
+    go('/projects/buildmypc/');
+    expect(link.href).toBe('https://aayush04.com.np/projects/buildmypc/');
+    act(() => closeProject());
+    expect(link.href).toBe('https://aayush04.com.np/');
+    link.remove();
+  });
+
+  it('says a mistyped project is not here', () => {
+    go('/projects/buildmypcc/');
+    expect(h1s().map((h) => h.textContent)).toEqual(['There is no page here']);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('links all public repositories in the ML experiments case study', () => {
