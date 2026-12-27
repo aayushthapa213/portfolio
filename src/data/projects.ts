@@ -8,7 +8,7 @@ export const projects: Project[] = [
     name: verified('BuildMyPC'),
     status: verified('Completed'),
     summary: verified('A PC-building website that combines component compatibility checks, 3D visualization and dated Nepali rupee price snapshots.'),
-    contribution: TODO,
+    contribution: verified('Every commit in its repository is mine, from the compatibility rules to the budget recommender and the 3D viewer. AI agents helped write them.'),
     stack: verified([
       'Astro',
       'React',
@@ -37,7 +37,7 @@ export const projects: Project[] = [
     name: verified('The Lamjung Drop'),
     status: verified('Completed'),
     summary: verified('A practice project: a wholesale website for a drinking-water business in Lamjung, with a storefront and sales administration.'),
-    contribution: TODO,
+    contribution: verified('All the commits in its repository are mine, covering the public pages, the order form, the admin area and the database changes, with AI agents helping me write them.'),
     stack: verified([
       'Next.js',
       'React',
@@ -64,7 +64,7 @@ export const projects: Project[] = [
     name: verified('ShopIt Nepal'),
     status: verified('Prototype'),
     summary: verified('A grocery storefront, operations dashboard and API organized as a multi-application project. This is a personal rebuild, not the official site.'),
-    contribution: TODO,
+    contribution: verified('In my rebuild’s repository, I committed all of the storefront, the dashboard and the API, and I had AI agents helping with the code.'),
     stack: verified([
       'Next.js',
       'React',
