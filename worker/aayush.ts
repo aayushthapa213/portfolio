@@ -58,10 +58,38 @@ export function aayushMessages(message: string, history: readonly { role: string
 }
 
 const BANNED =
-  /\bAI engineer\b|·|https?:|www\.|\b(completed|unfinished|in progress|prototype)\b|\b(my (family|father|mother|parents|salary|girlfriend|wife)|system prompt|these rules|I (have )?learn(ed|t)|language model)\b/i;
+  /\bAI engineer\b|·|https?:|www\.|\b(completed|unfinished|in progress|prototype)\b|\b(system prompt|these rules|I (have )?learn(ed|t)|language model)\b/i;
+
+/*
+ * The facts hold no age, years of experience, pay or family, so a sentence that states one was made up, even when every
+ * number in it appears somewhere in the facts. Whole phrases, not words: "grade 5", "about six months", the years and
+ * "experience" on its own are all true. Tested with apostrophes removed.
+ */
+const COUNT = '(?:\\d+\\+?|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|a few|a couple of)';
+const AGE = '(?:\\d{2}|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twenty|thirty)(?:[ -]\\w+)?)';
+const KIN = '(?:family|father|mother|parents?|dad|mom|mum|brothers?|sisters?|siblings?|wife|husband|sons?|daughters?|kids?|children|girlfriend|boyfriend|grand\\w+)';
+const UNSAYABLE = [
+  // Age.
+  '\\b(?:' + COUNT + '|' + AGE + ')[ -]years?[ -]old\\b',
+  '\\b(?:i am|im) (?:now |currently |just |only )?' + AGE + '\\b(?! ?(?:%|percent))',
+  '\\bi (?:just )?turned ' + AGE + '\\b|\\bin my (?:early |mid |late )?(?:teens|twenties|thirties)\\b|\\bmy age\\b|\\bi was born\\b',
+  // Years of experience.
+  '\\b' + COUNT + ' (?:and a half )?years? (?:of )?(?:\\w+ ){0,3}?experience\\b',
+  '\\b' + COUNT + ' years? (?:of|in) (?:\\w+ )?(?:software|web|development|programming|coding|engineering)\\b',
+  '\\bexperience (?:of|spans|spanning) (?:over |about |nearly )?' + COUNT + ' years?\\b',
+  '\\b(?:coding|programming|developing|working|building)\\b(?: \\w+){0,3}? for (?:over |about |nearly |almost |more than )?' + COUNT + ' (?:and a half )?years?\\b',
+  // Pay.
+  '\\bsalar(?:y|ies)\\b|\\bi (?:earn|get paid|am paid|charge)\\b',
+  // Family.
+  '\\bmy (?:(?:older|younger|elder|little|big) )?' + KIN + '\\b',
+  '\\bi (?:have|ve got) (?:(?:a|an|no|' + COUNT + ') )?(?:(?:older|younger|elder|little|big) )?' + KIN + '\\b',
+  '\\b(?:i am|im) (?:married|single(?!-)|an only child)\\b|\\bfamily of ' + COUNT + '\\b',
+].map((source) => new RegExp(source, 'i'));
 
 function allowed(sentence: string): boolean {
   if (BANNED.test(sentence)) return false;
+  const plain = sentence.replace(/[’']/g, '');
+  if (UNSAYABLE.some((re) => re.test(plain))) return false;
   // A number the facts do not contain was made up.
   return (sentence.match(/\d+/g) ?? []).every((n) => new RegExp(`(?<!\\d)${n}(?!\\d)`).test(AAYUSH_FACTS));
 }
