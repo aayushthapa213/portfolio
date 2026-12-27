@@ -124,9 +124,11 @@ export function Interview() {
     const el = root.current;
     if (suspended || !vv || !el) return;
     const fit = () => el.style.setProperty('--iv-vvh', vv.height + 'px');
-    fit();
+    // asked in the next frame: asked here, it would lay out the new page inside React's first long task
+    const first = requestAnimationFrame(fit);
     vv.addEventListener('resize', fit);
     return () => {
+      cancelAnimationFrame(first);
       vv.removeEventListener('resize', fit);
       el.style.removeProperty('--iv-vvh');
     };

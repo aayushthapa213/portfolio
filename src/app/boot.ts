@@ -1,5 +1,8 @@
 /** Capability detection. Decides whether the 3D journey is offered; the page always starts in 2D. */
-import { allows3d, experienceStore, readSavedFallback, readSavedQuality, type Quality, type Tier } from '../stores/experienceStore.ts';
+import { allows3d, experienceStore, gpuBridge, readSavedFallback, readSavedQuality, type Quality, type Tier } from '../stores/experienceStore.ts';
+import { gpuReady } from '../utils/gpu.ts';
+import { askGpu, type Gpu } from '../utils/gpuProbe.ts';
+import { currentRoute, HASH_EVENT } from '../utils/nav.ts';
 
 export interface GpuSignals {
   webgl2: boolean;
@@ -38,25 +41,8 @@ export function decideQuality({ tier, liteParam, saved }: QualityInputs): Qualit
   return tier === 0 ? 'lite' : 'high';
 }
 
-/** WebGL2 probe; releases its context. */
-export function probeGpu(): { webgl2: boolean; renderer: string } {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (!gl) return { webgl2: false, renderer: '' };
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return { webgl2: true, renderer };
-  } catch {
-    return { webgl2: false, renderer: '' };
-  }
-}
-
-/** Runs once before first render and keeps reduced motion live. Returns stop(). */
-export function boot(): () => void {
-  const { webgl2, renderer } = probeGpu();
+function decide({ webgl2, renderer }: Gpu): void {
   const nav = navigator as Navigator & { deviceMemory?: number };
-  const mq = matchMedia('(prefers-reduced-motion: reduce)');
   const tier = tierFromSignals({
     webgl2,
     renderer,
@@ -71,14 +57,35 @@ export function boot(): () => void {
     saved: readSavedQuality(),
   });
   const fallback2d = readSavedFallback();
-  experienceStore.setState({
-    tier,
-    fallback2d,
-    quality,
-    reducedMotion: mq.matches,
-    canRender3d: allows3d(quality, tier, fallback2d),
-  });
+  experienceStore.setState({ tier, fallback2d, quality, canRender3d: allows3d(quality, tier, fallback2d) });
+}
+
+/**
+ * Runs once before first render and keeps reduced motion live. What the GPU can do is asked in a worker while the landing shows,
+ * because the answer can take a while and the landing does not need it. Any other view, or a way into the world, needs it at once.
+ */
+export function boot(): () => void {
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  experienceStore.setState({ reducedMotion: mq.matches });
   const onChange = (e: MediaQueryListEvent) => experienceStore.setState({ reducedMotion: e.matches });
   mq.addEventListener('change', onChange);
-  return () => mq.removeEventListener('change', onChange);
+
+  const events = ['popstate', 'hashchange', HASH_EVENT];
+  let known = false;
+  const settle = (gpu?: Gpu | null) => {
+    if (known) return;
+    known = true;
+    for (const e of events) window.removeEventListener(e, ask);
+    decide(gpu ?? askGpu(document.createElement('canvas')));
+  };
+  const ask = () => settle();
+  gpuBridge.settle = ask;
+  // added before the views listen, so a new view already finds the answer
+  for (const e of events) window.addEventListener(e, ask);
+  if (currentRoute().view === 'home') void gpuReady().then(settle);
+  else ask();
+  return () => {
+    mq.removeEventListener('change', onChange);
+    for (const e of events) window.removeEventListener(e, ask);
+  };
 }

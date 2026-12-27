@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { gpuTurn } from '../../utils/gpu.ts';
 import { reducedMotion } from './env.ts';
 import { createGround } from './ground.ts';
 
@@ -9,9 +10,12 @@ export function Atmosphere({ active, grain }: { active: boolean; grain: string }
     if (!active) return;
     // after first paint: the words and controls never wait for the GPU to start
     let ground: ReturnType<typeof createGround> | null = null;
-    const timer = window.setTimeout(() => canvas.current && (ground = createGround(canvas.current, reducedMotion())), 80);
+    let stopped = false;
+    void gpuTurn().then(() => {
+      if (!stopped && canvas.current) ground = createGround(canvas.current, reducedMotion());
+    });
     return () => {
-      window.clearTimeout(timer);
+      stopped = true;
       ground?.destroy();
     };
   }, [active]);

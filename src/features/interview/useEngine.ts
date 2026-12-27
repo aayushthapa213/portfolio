@@ -1,5 +1,6 @@
 import { reducedMotion } from './env.ts';
 import { useEffect, useMemo, useRef } from 'react';
+import { gpuTurn } from '../../utils/gpu.ts';
 import { createCursor } from './cursor.ts';
 import { grainTile } from './dust.ts';
 import type { FaceHandle } from './face/dotFace.ts';
@@ -34,7 +35,9 @@ export function useEngine(session: Session | null, state: SessionState, live: bo
     let stopped = false;
     const timer = window.setTimeout(async () => {
       const [pts, mod] = await Promise.all([loadPoints(innerWidth < 720, ac.signal), import('./face/dotFace.ts')]);
-      if (stopped || !pts || !canvas.current || !box.current) return;
+      if (stopped || !pts) return;
+      await gpuTurn();
+      if (stopped || !canvas.current || !box.current) return;
       face.current = mod.createFace(canvas.current, box.current, pts, { reduced: reducedMotion(), intro: introRef.current });
     }, 60);
     return () => {

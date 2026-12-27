@@ -1,4 +1,4 @@
-import { experienceStore } from '../../stores/experienceStore.ts';
+import { experienceStore, gpuBridge } from '../../stores/experienceStore.ts';
 import { openWorld } from '../../utils/nav.ts';
 
 /**
@@ -6,6 +6,7 @@ import { openWorld } from '../../utils/nav.ts';
  * Phones also ask for browser fullscreen, which only works from a click; where unsupported it does nothing.
  */
 export function enterWorld(e: React.MouseEvent): void {
+  gpuBridge.settle?.();
   if (!experienceStore.getState().canRender3d || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   startWorld();

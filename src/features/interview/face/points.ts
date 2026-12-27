@@ -44,7 +44,23 @@ export function unpack(file: ArrayBuffer): FacePoints {
     const v = view.getUint16(o + 2, true) / (meta.grid ?? 1000);
     const eye = turn ? view.getUint8(o + 13) : 0;
     const kind = eye >> 6;
-    data.set([u, v, view.getUint8(o + 4) / 100, view.getUint8(o + 5) / 100, view.getUint8(o + 6) / 255, view.getUint8(o + 7) / 255, view.getUint8(o + 8) / 255, kind || (PARTS[eye] ?? 0), rnd(), turn ? turn.zMin + (view.getUint8(o + 9) / 255) * (turn.zMax - turn.zMin) : 0, turn ? (view.getUint8(o + 10) / 255) * 6 - 3 : 0, turn ? view.getUint8(o + 11) / 255 : 0.5, turn ? view.getUint8(o + 12) / 255 : 0, kind ? ((eye & 63) / 63) * (meta.travel ?? 0) : 0, turn ? view.getUint8(o + 14) / 255 : 0], i * 15);
+    // written one by one: a list for each of the thousands of dots is slow on a phone
+    const at = i * 15;
+    data[at] = u;
+    data[at + 1] = v;
+    data[at + 2] = view.getUint8(o + 4) / 100;
+    data[at + 3] = view.getUint8(o + 5) / 100;
+    data[at + 4] = view.getUint8(o + 6) / 255;
+    data[at + 5] = view.getUint8(o + 7) / 255;
+    data[at + 6] = view.getUint8(o + 8) / 255;
+    data[at + 7] = kind || (PARTS[eye] ?? 0);
+    data[at + 8] = rnd();
+    data[at + 9] = turn ? turn.zMin + (view.getUint8(o + 9) / 255) * (turn.zMax - turn.zMin) : 0;
+    data[at + 10] = turn ? (view.getUint8(o + 10) / 255) * 6 - 3 : 0;
+    data[at + 11] = turn ? view.getUint8(o + 11) / 255 : 0.5;
+    data[at + 12] = turn ? view.getUint8(o + 12) / 255 : 0;
+    data[at + 13] = kind ? ((eye & 63) / 63) * (meta.travel ?? 0) : 0;
+    data[at + 14] = turn ? view.getUint8(o + 14) / 255 : 0;
   }
   return { meta, count: n, data, stride: 15 };
 }

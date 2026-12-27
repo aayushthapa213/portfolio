@@ -4,6 +4,7 @@
  * Reduced motion: drawn once, still. Without WebGL the plain CSS ground shows.
  */
 import { onFrame } from './frame.ts';
+import { linkProgram } from './shader.ts';
 import { signals } from './signals.ts';
 
 const VS = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -132,25 +133,19 @@ const QUIET = ['.iv-talk', '.iv-dock', '.iv-stage', '.iv-bar'];
 
 export interface GroundHandle {
   destroy(): void;
-  running(): boolean;
 }
 
 export function createGround(cv: HTMLCanvasElement, reduced: boolean): GroundHandle {
   const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
-  const none: GroundHandle = { destroy() {}, running: () => false };
-  if (!gl) return none;
-  const g = gl;
-  const sh = (type: number, src: string) => {
-    const s = g.createShader(type)!;
-    g.shaderSource(s, src);
-    g.compileShader(s);
-    return s;
-  };
-  const program = g.createProgram()!;
-  const shaders = [sh(g.VERTEX_SHADER, VS), sh(g.FRAGMENT_SHADER, FS)];
-  for (const s of shaders) g.attachShader(program, s);
-  g.linkProgram(program);
-  if (!g.getProgramParameter(program, g.LINK_STATUS)) return none;
+  if (!gl) return { destroy() {} };
+  let end = linkProgram(gl, VS, FS, (program) => {
+    if (program) end = begin(cv, gl, program, reduced);
+  });
+  return { destroy: () => end() };
+}
+
+/** Paints and lights the wall once the shader is there. Returns what stops it. */
+function begin(cv: HTMLCanvasElement, g: WebGLRenderingContext, program: WebGLProgram, reduced: boolean): () => void {
   g.useProgram(program);
   const buffer = g.createBuffer();
   g.bindBuffer(g.ARRAY_BUFFER, buffer);
@@ -192,7 +187,10 @@ export function createGround(cv: HTMLCanvasElement, reduced: boolean): GroundHan
         return;
       }
       g.bindTexture(g.TEXTURE_2D, texture);
-      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, wall);
+      // its pixels, not the canvas itself: handing over a canvas makes the page wait for the GPU
+      const pixels = wall.getContext('2d')?.getImageData(0, 0, wall.width, wall.height);
+      if (!pixels) return;
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, pixels);
       for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR]] as const) g.texParameteri(g.TEXTURE_2D, k, v);
       ready = true;
       redraw();
@@ -268,20 +266,15 @@ export function createGround(cv: HTMLCanvasElement, reduced: boolean): GroundHan
     document.documentElement.addEventListener('pointerleave', onOut);
     stop = onFrame(draw);
   }
-  return {
-    running: () => stop !== null,
-    destroy() {
-      stop?.();
-      stop = null;
-      window.clearInterval(settle);
-      window.clearTimeout(job);
-      removeEventListener('resize', onResize);
-      removeEventListener('pointermove', onMove);
-      document.documentElement.removeEventListener('pointerleave', onOut);
-      g.deleteProgram(program);
-      for (const s of shaders) g.deleteShader(s);
-      g.deleteBuffer(buffer);
-      g.deleteTexture(texture);
-    },
+  return () => {
+    stop?.();
+    window.clearInterval(settle);
+    window.clearTimeout(job);
+    removeEventListener('resize', onResize);
+    removeEventListener('pointermove', onMove);
+    document.documentElement.removeEventListener('pointerleave', onOut);
+    g.deleteProgram(program);
+    g.deleteBuffer(buffer);
+    g.deleteTexture(texture);
   };
 }

@@ -2,7 +2,7 @@
 export function grainTile(): string {
   const g = document.createElement('canvas');
   g.width = g.height = 140;
-  const c = g.getContext('2d');
+  const c = g.getContext('2d', { willReadFrequently: true }); // kept off the GPU: to read it back from there the page would wait
   if (!c) return '';
   const id = c.createImageData(140, 140);
   for (let i = 0; i < id.data.length; i += 4) {

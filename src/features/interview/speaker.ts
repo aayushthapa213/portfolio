@@ -9,7 +9,7 @@ export interface Playback {
 }
 
 export interface Speaker {
-  /** Builds the audio engine ahead of time (about 50 ms of blocked page), so the first tap does not pay for it. It stays silent. */
+  /** Builds the audio engine ahead of time, so the first tap does not pay for it. It stays silent. */
   warm?(): void;
   /** Call inside a tap or key handler: browsers only start audio from one. */
   unlock(): void;
@@ -47,13 +47,21 @@ export function createSpeaker(): Speaker {
   let stopCurrent: (() => void) | null = null;
   /** Counts stops. A play() that was decoding when one happened must not start. */
   let stops = 0;
+  let gone = false;
   const ensure = () => {
     if (typeof AudioContext === 'undefined') return null;
     ctx ??= new AudioContext();
     return ctx;
   };
   return {
-    warm: () => void ensure(),
+    warm() {
+      // The browser starts its sound service with the first question about sound. A new AudioContext makes the page wait for that;
+      // the list of devices does not. It asks no permission, and the list itself is not used.
+      const started = navigator.mediaDevices?.enumerateDevices?.() ?? Promise.resolve();
+      void started.catch(() => {}).then(() => {
+        if (!gone) ensure();
+      });
+    },
     unlock() {
       const c = ensure();
       if (c && c.state === 'suspended') void c.resume();
@@ -116,6 +124,7 @@ export function createSpeaker(): Speaker {
       return Math.min(1, Math.sqrt(sum / buf.length) * 4);
     },
     destroy() {
+      gone = true;
       this.stop();
       void ctx?.close().catch(() => {});
       ctx = null;
