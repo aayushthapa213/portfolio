@@ -1,96 +1,96 @@
-# aayush04
+# aayush04: the portfolio of Aayush Thapa
 
-The portfolio of Aayush Thapa. The long-term idea is a short, cinematic 3D journey; the product is the
-portfolio itself: projects, skills, background, résumé and contact, readable as normal HTML.
+**Live: [aayush04.com.np](https://aayush04.com.np/)**
 
-## Status
+A portfolio you can talk to. The home page is an AI version of Aayush, drawn as a face of small dots, that
+answers questions by voice or text about projects, skills and education. A 3D village covers the same story
+on foot. Every project also has a plain HTML case study.
 
-| Phase | Scope | State |
+![The home page: a portrait drawn with dots beside the words "Hi, I'm Aayush. Ask me anything."](public/images/share-aayush.jpg)
+
+React, TypeScript and Vite on one Cloudflare Worker with Workers AI and a Durable Object. three.js for the
+village, raw WebGL for the face.
+
+## Worth reading
+
+| What | How it works | Code |
 |---|---|---|
-| 1 | 2D portfolio shell | Built; most owner content still pending |
-| 2 | 3D foundation (canvas, one grey-box scene, fallback) | Built; not yet tested across devices |
-| 3 | Vertical slice (Prologue, Valley and Terrace, one Gallery pedestal) | Built; not tested on a physical phone |
-| 4 to 5 | Remaining chapters, polish and release | Not started |
+| Answers stay on approved facts | Common questions get written answers with no model call. The rest go to Llama 3.1 8B with a fixed list of facts. Earlier replies sent by the browser are dropped, so a forged one cannot steer it. | [worker/brain.ts](worker/brain.ts), [worker/aayush.ts](worker/aayush.ts) |
+| Sentence gate | Model text is released one whole sentence at a time. A sentence with a banned phrase, a link, a number the facts do not hold, or a claim about age, experience, pay or family is never sent. | `sentenceGate` in [worker/aayush.ts](worker/aayush.ts) |
+| Budget and visitor limits | One Durable Object counts the day's AI allowance, a few voice questions per visit and caps per address. Addresses are kept only as a salted HMAC, and the salt is deleted with the day. | [worker/budget.ts](worker/budget.ts) |
+| Signed speech | The AI version only speaks a reply that the server signed for that visit, once, within two minutes. | [worker/budget.ts](worker/budget.ts) |
+| No conversation stored | The Worker writes no transcript and its request logs are off. The browser keeps recent turns so follow-up questions work. | [wrangler.brain.jsonc](wrangler.brain.jsonc) |
+| The dot face | One `gl.POINTS` draw call. Head turn, blinks and lip shapes are computed for the vertex shader; without WebGL the same dots are drawn still on a 2D canvas. | [src/features/interview/face/](src/features/interview/face/) |
+| Voice and captions | The browser's speech recognition listens, a stock synthetic voice replies, and the caption reveals words in step with the audio. Without recognition you type. | [src/features/interview/](src/features/interview/) |
+| The 3D village | React Three Fiber, loaded only on entry. Terrain and houses are built by Blender scripts, the snow range from real elevation data, and effects step down when frames get slow. | [src/world2/](src/world2/), [tools/blender/](tools/blender/) |
+| A static page per project | The build writes `projects/<slug>/index.html` with its own title, link preview, JSON-LD and full text. | [scripts/pages.ts](scripts/pages.ts) |
+| Bundle budget | CI fails if the first-load JavaScript, all JavaScript or the fonts exceed their limits. | [scripts/check-bundle-size.mjs](scripts/check-bundle-size.mjs) |
 
-Unapproved content shows as `TODO — OWNER INPUT REQUIRED`. The site is not ready for release while any of
-those remain. The 3D scenes are grey-boxes, and there is no audio yet. Accessibility has not been
-checked with automated tooling or assistive technology.
+[ARCHITECTURE.md](ARCHITECTURE.md) has the routes, data flow and deployment.
 
-## The 3D journey
+## How it was made
 
-**Enter the world** (or `#journey`) opens it full screen when the device has hardware WebGL2 and quality is not
-Lite; High is the default. Otherwise the same content shows in 2D. On-screen buttons change the view, talk to
-Kiri and open the map. A menu leads to projects, résumé, contact and quality settings. The arrow keys and `M`
-work while the world is focused; `Esc` closes one layer, then exits, as do the Exit button and browser Back.
+AI agents were used to design, code and check this project, and Aayush makes the decisions. The site says the
+same: "I use AI agents to build faster, and I make the decisions."
 
-## Design
+## Run it
 
-See [docs/design/DIRECTION.md](docs/design/DIRECTION.md). Fonts are self-hosted (SIL OFL 1.1);
-`node scripts/subset-fonts.mjs` rebuilds the Newsreader cuts.
-
-## Run
-
-Needs Node 22.18 or newer (CI uses 24) and npm.
+Node 22.18 or newer (CI uses 24) and npm.
 
 ```sh
 npm ci
-npm run dev        # local server
+npm run dev        # site only; the AI answers from the local list of common questions
 npm run build      # production build into dist/
-npm run preview    # serve the build
+npm run preview    # serve the build, still without the Worker
 ```
 
-## Check
+With the AI, after a build:
+
+```sh
+npx wrangler dev -c wrangler.brain.jsonc   # http://127.0.0.1:8787
+```
+
+This needs a Cloudflare login, and model calls spend the account's Workers AI allowance, even locally.
+
+## Check it
 
 ```sh
 npm run typecheck
 npm run lint
 npm test
-npm run validate:content   # schema and content rules; reports how many fields are still TODO
-npm run size               # JavaScript size budget, after a build
+npm run validate:content             # content schema and rules
+npm run build
+npm run size                         # the bundle budget, after a build
+node scripts/check-chat-e2e.mjs      # the real Worker and Durable Object code with a mocked model
+npm run check:pointer                # real mouse and touch events in Chrome, after a build
 ```
 
-## Editing content
+The last one needs Chrome; set `CHROME=<path>` if it is not found.
 
-Content lives in `src/data/`. A field is either `TODO` or `{ value, verified: true }`. Use the second form only
-for facts the owner has approved. A private repository never carries a URL.
+## Edit the content
 
-## Dependencies
+- Facts shown on pages live in [src/data/](src/data/). A field is either `TODO` or `{ value, verified: true }`.
+  A `TODO` field is left out of the production site (`?drafts` shows it). A private repository never gets a link.
+- What the AI may say is written separately: `AAYUSH_FACTS` in [worker/aayush.ts](worker/aayush.ts), the written
+  answers in [src/features/interview/brain/answers.ts](src/features/interview/brain/answers.ts), and the village
+  robot's facts in [worker/prompt.ts](worker/prompt.ts). Work history is in `brain/journey.ts` beside the answers.
+- After changing a fact: `node scripts/write-fallback.mjs` (the text shown before JavaScript, and the sitemap) and
+  `npm run resume:pdf` (the résumé PDF). Tests fail while either is out of date.
 
-Runtime: `react`, `react-dom`, `zustand`, and for the lazily loaded 3D journey only:
+## Honest limits
 
-| 3D dependency | Why |
-|---|---|
-| `three` | WebGL renderer and scene graph |
-| `@react-three/fiber` | The scene as React components, with disposal on unmount |
-| `@react-three/drei` | `ContactShadows`, the soft ground shadow on High quality |
-| `gsap` | Camera moves between shots (core only). GreenSock's standard "no charge" licence, not an OSI licence |
+- The facts given to the model limit it, and the sentence gate is a pattern filter. Neither proves an answer true:
+  a wrong claim with no number and no listed phrase can get through.
+- The sentence gate covers the AI version. The village robot relies on its prompt and fixed lines.
+- The voice is a stock model voice, not Aayush's. Speech input is handled by the browser's own speech service,
+  which not every browser has.
+- The limits run on a free daily allowance. When it is spent, the AI voice stops and model questions can get an
+  "I'm tired" line.
+- The village robot's speech endpoint takes any short text. Its own limits are what bound it.
+- The same facts live in several files and have to be kept in step by hand.
+- Unit tests run in jsdom. The repository has no automated accessibility audit.
 
-| Dev dependency | Why |
-|---|---|
-| `vite`, `@vitejs/plugin-react`, `typescript`, `@types/*` | Build and type checking (`@types/three` for the scene) |
-| `tailwindcss`, `@tailwindcss/vite` | Styling and design tokens |
-| `eslint`, `@eslint/js`, `typescript-eslint` | Lint and import boundaries |
-| `@fontsource-variable/newsreader`, `@fontsource-variable/schibsted-grotesk`, `@fontsource/jetbrains-mono` | The self-hosted fonts |
-| `subset-font` | Cuts Newsreader down to size (run by hand) |
-| `zod` | Content validation in scripts and tests; never shipped to the browser |
-| `vitest`, `jsdom` | Unit tests |
-| `@testing-library/react`, `/dom`, `/user-event` | Render tests for keyboard behaviour: Esc, focus trap, focus return |
+## Credits
 
-## 3D assets
-
-`public/models/kiri.glb` is generated from `tools/blender/kiri.py` with Blender 4.5 or newer:
-
-```sh
-blender -b --python tools/blender/kiri.py
-npx -y @gltf-transform/cli optimize public/models/kiri.glb public/models/kiri.optimized.glb --compress false --simplify false --flatten false --join false --instance false --palette false --texture-compress false
-node -e "const fs=require('node:fs'); fs.copyFileSync('public/models/kiri.optimized.glb','public/models/kiri.glb'); fs.unlinkSync('public/models/kiri.optimized.glb')"
-```
-
-The export contract is a single `Kiri` root, feet at the origin, front facing glTF +Z, +Y up, applied
-transforms, a six-joint skin and the `Idle` and `Look` animation clips. The model stays within 8,000
-triangles and 300 KB. Its restrained red core uses `KHR_materials_emissive_strength`. The script
-creates one embedded 128×128 map for 0.55–0.85 roughness variation and samples it for subtle body
-speckle; all geometry,
-materials and previews are original and script-generated, with no third-party assets. The asset is
-self-made and carries no third-party licence. Optimization leaves compression and simplification off
-and preserves the single root node.
+Third-party models, sounds, textures, fonts and data are listed in [docs/CREDITS.md](docs/CREDITS.md). The
+repository has no licence file, so no permission to reuse its code or content is granted by one.
