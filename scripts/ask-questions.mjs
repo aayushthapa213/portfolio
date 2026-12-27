@@ -1,5 +1,6 @@
 // Asks the AI Aayush a list of questions and fails if a reply holds anything it must not say.
 //   node scripts/ask-questions.mjs <base url> <questions.json> [--only=3,5] [--out=replies.json] [--count]
+// The repository's set is tests/unit/ai-questions.json (npm test checks it with no network; this is the live run, by hand).
 // questions.json: [{ id, question, expected, must_not_say: [] }]. --count sends nothing: it says how many questions would
 // reach the model (the rest have recorded answers). A model reply costs about 6 neurons of the account's 10,000 a day.
 /* global fetch, URL */
