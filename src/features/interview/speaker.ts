@@ -45,6 +45,8 @@ export function createSpeaker(): Speaker {
   let analyser: AnalyserNode | null = null;
   let buf: Uint8Array<ArrayBuffer> | null = null;
   let stopCurrent: (() => void) | null = null;
+  /** Counts stops. A play() that was decoding when one happened must not start. */
+  let stops = 0;
   const ensure = () => {
     if (typeof AudioContext === 'undefined') return null;
     ctx ??= new AudioContext();
@@ -60,12 +62,14 @@ export function createSpeaker(): Speaker {
       const c = ensure();
       if (!c) return null;
       this.stop();
+      const mine = stops; // taken after our own stop(), or every sound would cancel itself
       let decoded: AudioBuffer;
       try {
         decoded = await c.decodeAudioData(audio.slice(0));
       } catch {
         return null;
       }
+      if (mine !== stops) return null;
       const source = c.createBufferSource();
       source.buffer = decoded;
       analyser = c.createAnalyser();
@@ -98,6 +102,7 @@ export function createSpeaker(): Speaker {
       return { duration: decoded.duration, ended, spoken };
     },
     stop() {
+      stops++;
       const s = stopCurrent;
       stopCurrent = null;
       s?.();
