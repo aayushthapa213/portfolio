@@ -36,6 +36,14 @@ const about = (name: string): RegExp =>
     `^(?:(?:tell me (?:more )?(?:about)|what(?:s| is| about)|how about|show(?: me)?|open|see|explain|describe|i want to (?:see|know about)) )?(?:the |your )?(?:${name})(?: (?:project|website|site|app|tool))?$`,
   );
 
+/** "What did you do yourself in X?", "what was your part in X", "did you build X alone?" */
+const who = (name: string): RegExp[] => [
+  new RegExp(`^what (?:parts? )?did you (?:yourself )?(?:do|build|make|write|contribute)(?: yourself| on your own)? (?:in|on|for|of|to) (?:the |your )?(?:${name})(?: yourself| on your own)?$`),
+  new RegExp(`^what (?:was|is) your (?:own )?(?:part|role|contribution) (?:in|on) (?:the |your )?(?:${name})$`),
+  new RegExp(`^did you (?:build|make|do|write|code) (?:the |your )?(?:${name}) (?:all )?(?:alone|yourself|by yourself|on your own|solo|with (?:anyone|someone|help))$`),
+];
+const IRD = 'ird(?: bill)?(?: coupon)?(?: checker)?|(?:bill )?coupon checker';
+
 export const ANSWERS: Answer[] = [
   // First, so no other pattern can answer these.
   line('private', 'That’s personal, so I’ll leave it there. Ask me about my projects, skills or studies.', [
@@ -82,8 +90,20 @@ export const ANSWERS: Answer[] = [
   line('shopit-nepal', 'ShopIt Nepal is my personal rebuild of the grocery store, not the official site. It has a storefront, a dashboard and an API, built with Next.js, NestJS and PostgreSQL.', [
     about('shop ?it( nepal)?|grocery (store|site|website)'),
   ], project('shopit-nepal')),
+  // Who built it. A project name picks its line; "it" or "this" names none, so that line is true of any of them.
+  line('part-buildmypc', 'Every commit in the BuildMyPC repository is mine, from the compatibility rules to the recommender and the 3D viewer. AI agents helped write them.',
+    who('build ?my ?pc|pc builder'), project('buildmypc')),
+  line('part-lamjung', 'The Lamjung Drop commits are all mine: public pages, order form, admin area and database changes. AI agents helped me write them.',
+    who('lamjung(?: drop)?(?: website| site)?'), project('lamjung-drop')),
+  line('part-shopit', 'In my ShopIt rebuild, I committed all of the storefront, dashboard and API, with AI agents helping with the code.',
+    who('shop ?it(?: nepal)?(?: website| site)?'), project('shopit-nepal')),
+  line('part-solo', 'Not alone: AI agents helped me. I use them to build faster, and I make the decisions. I also built the coupon checker together with Yanish.', [
+    /^did you (build|make|do|write|code) (it|this|that|these|them|everything|(this|the|your) (site|website|portfolio)|(all )?(of )?(your |the )?projects) (all )?(alone|yourself|by yourself|on your own|solo)$/,
+    ...who('(?:this|the) (?:site|website|portfolio)'),
+  ]),
   // Built together with Yanish; who did which part is not said.
-  line('ird-together', 'I built the IRD Bill Coupon Checker together with Yanish.', [
+  line('ird-together', 'I built the IRD Bill Coupon Checker together with Yanish, with help from AI agents.', [
+    ...who(IRD),
     /\b(did|do) you (build|make|do) (the )?(ird( bill)?( coupon)?( checker)?|(bill )?coupon checker) (all )?(alone|yourself|by yourself|on your own|solo|with (anyone|someone|help))\b/,
     /\bwho (did you (build|make) (the )?(ird|(bill )?coupon)( bill)?( coupon)?( checker)? with|(else )?(built|made|worked on) (the )?(ird|(bill )?coupon)( bill)?( coupon)?( checker)?)\b/,
   ], project('ird-coupon-checker')),
@@ -172,12 +192,12 @@ export const ANSWERS: Answer[] = [
   line('role-wanted', 'I want to work in AI engineering or development, building AI-powered apps. If that fits your team, email me.', [
     /^((what|which) (kind of |type of |sort of )?(role|job|work|position)s? (do you want|are you (looking for|after|interested in|seeking|open to))|what do you want to (do|work (on|as))|(your )?(dream|ideal|preferred) (job|role))( next)?$/,
   ], { topic: 'contact' }),
-  // Missing facts: freelance, notice and rates, contribution per project, lessons learned, any part in a company.
+  // Missing facts: freelance, notice and rates, which part of a shared project, lessons learned, any part in a company.
   line('unknown', 'I don’t have that yet, but you can email me.', [
     /\b(co ?)?founder\b|\b(do|did) (you|aayush) (own|found)\b|\b(do|did) you (start|run) (the )?(lamjung|water|shop ?it|techskills)\b|\bwho (owns|founded|runs)\b|\b(are you|is aayush) the (owner|ceo|boss)\b/,
     // Terms of work nobody has approved: freelance, notice, pay rates, and whether he has had an internship.
     /\b(freelanc\w*|notice period|your notice|your ((hourly|daily|day|pay) )?rates?|(do|would) you charge(?!( (users|people|anyone|money))? (for|to use)( using)?( the| this| your)? (build ?my ?pc|lamjung drop|shop ?it|ird|coupon|bill coupon)\b)|(your|expected|desired) (pay|compensation|ctc|stipend)|(pay|compensation) expectations?)\b|\b(did|have|do) you\b.*\binternships?\b/,
-    /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|did you (build|make) (it|this|that) (alone|yourself)|(which|what) parts? .*\bdid (you|yanish) (build|make|do|write|work on)|what did yanish (build|make|do|write)|lessons?|what did you learn|certificates?|certifications?)\b/,
+    /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|(which|what) parts? .*\bdid (you|yanish) (build|make|do|write|work on)|what did yanish (build|make|do|write)|lessons?|what did you learn|certificates?|certifications?)\b/,
   ], { topic: 'contact' }),
   line('tired', 'I can’t think up new answers right now. Tap a topic to keep going, or email me.', []),
 ];

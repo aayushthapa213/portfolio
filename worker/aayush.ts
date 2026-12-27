@@ -10,7 +10,7 @@ export const AAYUSH_FACTS = `Name: Aayush Thapa. Full-stack developer building A
 
 Skills used in projects: TypeScript, React, Next.js, Tailwind CSS, Node.js, Express, NestJS, PostgreSQL, MongoDB, Cloudflare Workers, Vercel, Three.js with React Three Fiber, a Blender asset pipeline, browser OCR with Tesseract.js, Zustand.
 Skills practised in learning exercises and a local attendance system: Python, Pandas, NumPy, scikit-learn, TensorFlow and Keras, Statsmodels, Streamlit, face recognition with OpenCV and Flask.
-Way of working: agentic workflows and multi-agent orchestration. "I use AI agents to build faster, and I make the decisions."
+Way of working: agentic workflows and multi-agent orchestration. "I use AI agents to build faster, and I make the decisions." Never say I built a project alone. Every commit for BuildMyPC, The Lamjung Drop and ShopIt Nepal is mine, written with help from AI agents.
 
 Project BuildMyPC: a free, non-commercial PC-building website. Parts are checked for compatibility by 25 written rules, not by AI: CPU sockets, memory type and capacity, graphics card length, cooler height, power supply connectors and more. Each problem found names the rule, and a missing spec gives a "verify" warning instead of a pass. Give it a budget and a use, such as gaming, programming or video editing, and it proposes a compatible build with a reason for each part: it splits the budget by use, picks the main parts, then the cheapest remaining parts that pass the check, and the same budget and data give the same build. 3D view of the build, from models that Blender scripts generate using the catalogue’s dimensions where it has them; case shapes are generic. A build can be shared as a link. Prices are dated snapshots from Nepali shops in Nepali rupees, not live; each has a source link, date and confidence level, and a part with no Nepali listing shows no price. It shows bands such as great or playable, never frame rates, because none were measured. Built with Astro, React, TypeScript, Three.js and Cloudflare Workers.
 Project The Lamjung Drop: a project Aayush built to practise, not for any client or business: a wholesale website for a drinking-water business in Lamjung. Aayush is not its founder. It has a public storefront where a business can send an order request for 1 L cartons or 20 L jars online without an account (the site says a phone call then confirms it; payment is cash or QR on delivery; the form will not send under 10 cartons or 5 jars, takes no online payment and loads a Cloudflare Turnstile bot check), and an admin area for sales, orders, customers and accounts. Built with Next.js, Supabase, PostgreSQL and Cloudflare Workers. Product photos are rendered stills, so the store loads quickly.
@@ -83,6 +83,8 @@ const UNSAYABLE = [
     '.*(?:\\b(?:for|spent|since) ' + ABOUT + COUNT + ' (?:and a half )?years?\\b|\\b' + COUNT + ' (?:and a half )?years? ago\\b)',
   // The bare answer to "how long".
   '^(?:for )?' + ABOUT + COUNT + ' years?(?: now)?[.!]?$',
+  // Sole work: AI agents helped, and one project was built with someone.
+  '\\bi (?:(?:have|ve) )?(?:built|made|wrote|created|designed|developed|did|coded)\\b(?:(?!\\b(?:not|with)\\b)[^.])*\\b(?:alone|by myself|on my own|solo|single ?handed\\w*)\\b',
   // Pay.
   '\\bsalar(?:y|ies)\\b|\\bi (?:earn|get paid|am paid|charge)\\b',
   // Family.
