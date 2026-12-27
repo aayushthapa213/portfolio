@@ -20,7 +20,8 @@ export const profile: Profile = {
   },
   approach: { value: 'I use AI agents to build faster, and I make the decisions.', verified: true },
   values: TODO,
-  direction: TODO,
+  // Published on the live site and its résumé page.
+  direction: { value: 'Open to AI engineering and development roles', verified: true },
   certificates: TODO,
   portrait: TODO,
   github: { value: 'https://github.com/aayushthapa213', verified: true },

@@ -118,9 +118,9 @@ export const projects: Project[] = [
     problem: TODO,
     implementation: verified('The AI answers only from a fixed list of approved facts, with a limit on voice questions per visit and a daily AI budget.'),
     architecture: verified('The site is built with React and TypeScript, with Three.js for the village. The AI runs on Cloudflare Workers with Workers AI.'),
-    decisions: TODO,
-    tradeoffs: TODO,
-    limitations: TODO,
+    decisions: verified('Model text is released one whole sentence at a time, and earlier replies sent by the browser are dropped.'),
+    tradeoffs: verified('The AI runs on a free daily allowance. When it is spent, the AI voice stops.'),
+    limitations: verified('The voice is a stock model voice, not mine. Speech input uses the browser’s own speech service, which not every browser has.'),
     nextSteps: TODO,
   },
   {
