@@ -118,6 +118,17 @@ const BEDS = [
 /** Ribbon widths in the town model, by path id. */
 const PATH_WIDTH: Record<string, number> = { main: 3.6, ghat: 2.7, bazaar_loop: 3.4 };
 
+/**
+ * A terraced hill beyond each side of the village, high enough to show over the roofs from the gate:
+ * centre x and z, radius, height, shape, tree size. Both stand further out than they look, with their feet off the
+ * places a visitor can stand (the west one used to cover the workshop, the east one the Ping ground).
+ */
+export const SIDE_HILLS = [[-141, -97.4, 80, 66, -108, 1.25], [144.5, -87.4, 100, 70, 116, 1.25]] as const;
+
+/** How far a side hill reaches from its centre, at step `k` of its height and angle `a`. */
+export const hillRing = (radius: number, phase: number, k: number, a: number, steps = 15) =>
+  radius * (1 - k / (steps + 1)) * (1 + 0.13 * Math.sin(a * 3 + phase) + 0.07 * Math.sin(a * 7 + k * 0.3));
+
 function build(rt: Runtime, tier: Tier, scene: Scene): { group: Group; dispose: () => void } {
   const r = dice(31);
   const rich = tier === 2;
@@ -275,14 +286,11 @@ function build(rt: Runtime, tier: Tier, scene: Scene): { group: Group; dispose: 
       true,
     );
 
-  // A terraced hill beyond each side of the village, high enough to show over the roofs from the gate.
   const hp: number[] = [], hc: number[] = [], hi: number[] = [];
   const pines: [number, number, number, number, number][] = [];
-  // The east one is drawn larger and further out than it looks, so that from the gate it is the same hill and its foot
-  // stays off the Ping ground.
-  for (const [cx, cz, radius, top, phase, scale] of [[-108, -62, 78, 52, -108, 1], [144.5, -87.4, 100, 70, 116, 1.25]] as const) {
+  for (const [cx, cz, radius, top, phase, scale] of SIDE_HILLS) {
     const steps = 15, seg = 40, start = hp.length / 3;
-    const ring = (k: number, a: number) => radius * (1 - k / (steps + 1)) * (1 + 0.13 * Math.sin(a * 3 + phase) + 0.07 * Math.sin(a * 7 + k * 0.3));
+    const ring = (k: number, a: number) => hillRing(radius, phase, k, a, steps);
     for (let k = 0; k <= steps; k++)
       for (let lip = 0; lip < 2; lip++)
         for (let s = 0; s <= seg; s++) {
