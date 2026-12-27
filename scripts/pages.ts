@@ -36,7 +36,7 @@ function caseStudy(p: Project, base: string): string {
   const shot = shotPath(p.slug);
   const lines = [
     `<h1>${escape(nameOf(p))}</h1>`,
-    `<p>${link(base, ME)}</p>`,
+    `<p><a href="${base}" style="text-decoration:underline;text-underline-offset:4px">${escape(ME)}</a></p>`,
     '<div id="first-more">',
     ...(CAVEAT[p.slug] ? [`<p>${escape(CAVEAT[p.slug]!)}</p>`] : []),
     ...(links.length ? ['<ul>', ...links.map((l) => `  <li>${l}</li>`), '</ul>'] : []),
