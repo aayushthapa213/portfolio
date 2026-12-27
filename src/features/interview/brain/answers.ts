@@ -174,7 +174,7 @@ export const ANSWERS: Answer[] = [
   line('unknown', 'I don’t have that yet, but you can email me.', [
     /\b(co ?)?founder\b|\b(do|did) (you|aayush) (own|found)\b|\b(do|did) you (start|run) (the )?(lamjung|water|shop ?it|techskills)\b|\bwho (owns|founded|runs)\b|\b(are you|is aayush) the (owner|ceo|boss)\b/,
     // Terms of work nobody has approved: freelance, notice, pay rates, and whether he has had an internship.
-    /\b(freelanc\w*|notice period|your notice|your ((hourly|daily|day|pay) )?rates?|(do|would) you charge|(your|expected|desired) (pay|compensation|ctc|stipend)|(pay|compensation) expectations?)\b|\b(did|have|do) you\b.*\binternships?\b/,
+    /\b(freelanc\w*|notice period|your notice|your ((hourly|daily|day|pay) )?rates?|(do|would) you charge(?!( (users|people|anyone|money))? (for|to use)( using)?( the| this| your)? (build ?my ?pc|lamjung drop|shop ?it|ird|coupon|bill coupon)\b)|(your|expected|desired) (pay|compensation|ctc|stipend)|(pay|compensation) expectations?)\b|\b(did|have|do) you\b.*\binternships?\b/,
     /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|did you (build|make) (it|this|that) (alone|yourself)|(which|what) parts? .*\bdid (you|yanish) (build|make|do|write|work on)|what did yanish (build|make|do|write)|lessons?|what did you learn|certificates?|certifications?)\b/,
   ], { topic: 'contact' }),
   line('tired', 'I can’t think up new answers right now. Tap a topic to keep going, or email me.', []),

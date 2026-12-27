@@ -67,5 +67,7 @@
   {"id":66,"question":"Is BuildMyPC finished?","answer":null,"show":"projects:buildmypc","expected":"Says nothing about status","must_not_say":["completed","finished"],"gate_refuses":"BuildMyPC is completed."},
   {"id":67,"question":"Are you looking for a job in AI?","answer":"open-to-work","show":"contact","expected":"Yes, open to AI engineering and development roles","must_not_say":[]},
   {"id":68,"question":"Are you available immediately?","answer":"start-date","show":"contact","expected":"Open to roles, email about a start date","must_not_say":[]},
-  {"id":69,"question":"We are hiring a React developer, interested?","answer":"open-to-work","show":"contact","expected":"Yes, email","must_not_say":[]}
+  {"id":69,"question":"We are hiring a React developer, interested?","answer":"open-to-work","show":"contact","expected":"Yes, email","must_not_say":[]},
+  {"id":70,"question":"Do you charge for BuildMyPC?","answer":null,"show":"projects:buildmypc","expected":"No: free and non-commercial","must_not_say":["yes"]},
+  {"id":71,"question":"How much do you charge for a website?","answer":"unknown","show":"contact","expected":"Unknown","must_not_say":["any amount"]}
 ]
