@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Value } from '../../components/accessibility/Value.tsx';
 import { content } from '../../data/content.ts';
 import { isShown, repoLinks, skillsByEvidence, textOf, valueOf } from '../../data/select.ts';
@@ -6,9 +7,11 @@ import { journey } from '../interview/brain/journey.ts';
 import { ROLE } from '../interview/facts.ts';
 
 const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+/** A long address may wrap after a slash or an underscore, never inside a word. */
+const breakable = (words: string) => words.split(/(?<=[/_])/).map((piece, i) => <Fragment key={i}>{i > 0 && <wbr />}{piece}</Fragment>);
 const A = ({ href, children }: { href: string; children: string }) => (
   <a className="link inline-flex min-h-11 items-center" href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-    {children}
+    <span>{breakable(children)}</span>
   </a>
 );
 
