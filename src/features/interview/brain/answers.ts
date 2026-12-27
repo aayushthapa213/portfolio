@@ -154,7 +154,7 @@ export const ANSWERS: Answer[] = [
     /^(contact|(how (can|do) (i|we) )?(contact|reach|message|email)( you| him| aayush)?|(your )?(email|e mail|linkedin|contact)( address| id| details| info)?|what is your (email|linkedin)( address)?|whats your (email|linkedin)|get in touch|lets (talk|connect))$/,
   ], { topic: 'contact' }),
   line('start-date', 'Yes, I’m open to AI engineering and development roles. I’m in a full-time staff job now, so email me about a start date.', [
-    /\b(when|how soon) (can|could) you (start|join)\b|\b(can|could) you (start|join) (right away|immediately|now|soon|today)\b|^(start|join)( us)? (right away|immediately|now|soon|today)$/,
+    /\b(when|how soon) (can|could) you (start|join)\b|\b(can|could) you (start|join) (right away|immediately|now|soon|today)\b|^(start|join)( us)? (right away|immediately|now|soon|today)$|^are you (available|free) (to (start|join) )?(right away|immediately|soon)$/,
   ], { topic: 'contact' }),
   line('why-hire', 'Four of my projects are live for you to try. I build with TypeScript, React, Next.js and Node. I use AI agents to build faster, and I make the decisions.', [
     /\bwhy (should|would) (we|i|someone|anyone|a company) (hire|choose|pick) (you|aayush)\b|\bwhy hire (you|aayush)\b/,
@@ -164,8 +164,8 @@ export const ANSWERS: Answer[] = [
     /^(?!.*\b(freelanc\w*|notice|rates?|student|studying)\b)(((are you|would you be|will you be) (currently )?(open to|available for|looking for|interested in|seeking|up for)|((would|will|do|can|could) you )?(consider|take|accept|want)) .*\b(internships?|intern|full ?time|remote(ly)?)\b|((can|could|would|will) you )?(work|join) (remotely|full ?time)\b|(what is |whats )?your availability$)/,
   ], { topic: 'contact' }),
   line('open-to-work', 'Yes, I’m open to AI engineering and development roles. Email is the best way to reach me.', [
-    /^((are you )?(currently |still )?(looking for|seeking|open to) (a |an |any )?((new|ai|ml|software|web|full ?stack|front ?end|back ?end|junior|entry level|engineering|developer|development|and|or) )*(work|jobs?|roles?|positions?|opportunit(y|ies)|offers?)( right now| at the moment)?|are you (currently )?(available|hireable)( for (work|hire|(a |an )?(new )?(job|role|position)))?|are you available to hire|can (i|we) hire you|are you open to being hired|do you (want|need) (a )?(job|work))$/,
-    /^(we are|were) (hiring|looking for)( an?( (junior|ai|software|web|full ?stack|front ?end|back ?end))* (developer|engineer|intern))?( are you (interested|available))?$/,
+    /^((are you )?(currently |still )?(looking for|seeking|open to) (a |an |any )?((new|ai|ml|software|web|full ?stack|front ?end|back ?end|junior|entry level|engineering|developer|development|and|or) )*(work|jobs?|roles?|positions?|opportunit(y|ies)|offers?)( in (ai|ml|tech|software|development|engineering|web|ai engineering|software (development|engineering)|web development))?( right now| at the moment)?|are you (currently )?(available|hireable)( for (work|hire|(a |an )?(new )?(job|role|position)))?|are you available to hire|can (i|we) hire you|are you open to being hired|do you (want|need) (a )?(job|work))$/,
+    /^(we are|were) (hiring|looking for)( an?( (junior|ai|ml|software|web|full ?stack|front ?end|back ?end|react|next ?js|node( ?js)?|typescript|python))* (developer|engineer|intern))?(( are you)? (interested|available))?$/,
   ], { topic: 'contact' }),
   line('role-wanted', 'I want to work in AI engineering or development, building AI-powered apps. If that fits your team, email me.', [
     /^((what|which) (kind of |type of |sort of )?(role|job|work|position)s? (do you want|are you (looking for|after|interested in|seeking|open to))|what do you want to (do|work (on|as))|(your )?(dream|ideal|preferred) (job|role))( next)?$/,

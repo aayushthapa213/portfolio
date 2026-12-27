@@ -44,6 +44,10 @@ describe('recruiter questions reach an approved line or the model', () => {
     }
   });
 
+  it.each(['Are you looking for a job in AI?', 'Are you available immediately?', 'We are hiring a React developer, interested?'])('offline: "%s" gets the open-to-roles answer', (q) =>
+    expect(answerOffline(q).text).toMatch(/^Yes, I’m open to AI engineering and development roles/),
+  );
+
   it('offline: no "Yes" to freelance, rates or anything that only mentions "available"', () => {
     for (const q of ['are you available for freelance work?', 'what is your notice period', 'what is your hourly rate'])
       expect(answerOffline(q).text, q).not.toMatch(/^Yes/);
