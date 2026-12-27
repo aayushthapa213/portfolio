@@ -164,7 +164,8 @@ export const ANSWERS: Answer[] = [
     /^(?!.*\b(freelanc\w*|notice|rates?|student|studying)\b)(((are you|would you be|will you be) (currently )?(open to|available for|looking for|interested in|seeking|up for)|(would|will|do|can|could) you (consider|take|accept|want)) .*\b(internships?|intern|full ?time|remote(ly)?)\b|((can|could|would|will) you )?(work|join) (remotely|full ?time)\b|(what is |whats )?your availability$)/,
   ], { topic: 'contact' }),
   line('open-to-work', 'Yes, I’m open to AI engineering and development roles. Email is the best way to reach me.', [
-    /^((are you )?(currently |still )?(looking for|seeking|open to) (a |any )?(new )?(work|jobs?|roles?|opportunit(y|ies)|offers?)( right now| at the moment)?|are you (currently )?(available|hireable)( for (work|hire))?|are you available to hire|can (i|we) hire you|are you open to being hired|do you (want|need) (a )?(job|work))$/,
+    /^((are you )?(currently |still )?(looking for|seeking|open to) (a |an |any )?((new|ai|ml|software|web|full ?stack|front ?end|back ?end|junior|entry level|engineering|developer|development|and|or) )*(work|jobs?|roles?|positions?|opportunit(y|ies)|offers?)( right now| at the moment)?|are you (currently )?(available|hireable)( for (work|hire|(a |an )?(new )?(job|role|position)))?|are you available to hire|can (i|we) hire you|are you open to being hired|do you (want|need) (a )?(job|work))$/,
+    /^(we are|were) (hiring|looking for)( an?( (junior|ai|software|web|full ?stack|front ?end|back ?end))* (developer|engineer|intern))?( are you (interested|available))?$/,
   ], { topic: 'contact' }),
   line('role-wanted', 'I want to work in AI engineering or development, building AI-powered apps. If that fits your team, email me.', [
     /^((what|which) (kind of |type of |sort of )?(role|job|work|position)s? (do you want|are you (looking for|after|interested in|seeking|open to))|what do you want to (do|work (on|as))|(your )?(dream|ideal|preferred) (job|role))( next)?$/,
@@ -172,7 +173,8 @@ export const ANSWERS: Answer[] = [
   // Missing facts: freelance, notice and rates, contribution per project, lessons learned, any part in a company.
   line('unknown', 'I don’t have that yet, but you can email me.', [
     /\b(co ?)?founder\b|\b(do|did) (you|aayush) (own|found)\b|\b(do|did) you (start|run) (the )?(lamjung|water|shop ?it|techskills)\b|\bwho (owns|founded|runs)\b|\b(are you|is aayush) the (owner|ceo|boss)\b/,
-    /\b(hire|hiring|available|availability|open to|looking for (a )?(job|work)|freelance|internship|notice period|rate)\b/,
+    // Terms of work nobody has approved: freelance, notice, pay rates, and whether he has had an internship.
+    /\b(freelanc\w*|notice period|your notice|your ((hourly|daily|day|pay) )?rates?|(do|would) you charge|(your|expected|desired) (pay|compensation|ctc|stipend)|(pay|compensation) expectations?)\b|\b(did|have|do) you\b.*\binternships?\b/,
     /\b(your (role|contribution|part)|what did you (do|contribute) (on|in|for)|did you (build|make) (it|this|that) (alone|yourself)|(which|what) parts? .*\bdid (you|yanish) (build|make|do|write|work on)|what did yanish (build|make|do|write)|lessons?|what did you learn|certificates?|certifications?)\b/,
   ], { topic: 'contact' }),
   line('tired', 'I can’t think up new answers right now. Tap a topic to keep going, or email me.', []),
